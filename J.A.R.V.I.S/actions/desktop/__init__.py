@@ -1,1 +1,0 @@
-"""actions.desktop — domain package."""
