@@ -1,5 +1,194 @@
 # J.A.R.V.I.S. — MARK LXI
 
+Assistente de desktop para Windows, organizado em módulos de IA, áudio/voz, visão computacional, automação, segurança, produtividade e integrações. O projeto adota um modelo **offline-first**: recursos locais podem funcionar com Ollama e ferramentas locais, enquanto integrações em nuvem são opcionais.
+
+> **Estado desta documentação:** preparada a partir da cópia `J.A.R.V.I.S(1).zip` examinada em 28/11/2026. O ZIP de patch associado não altera o `.env`, dados pessoais, biometria, bancos de memória ou o repositório remoto.
+
+## 1. Arquitetura
+
+A inicialização padrão é feita pelo pacote `main` (não por um `main.py` na raiz):
+
+```text
+INICIAR.bat
+  └─ cria/usa .venv e instala requirements.txt se PyQt6 não estiver instalado
+      └─ python -m main
+          └─ main/__main__.py
+              └─ main/lifecycle.py
+                  └─ main/app.py
+                      ├─ ui/             interface desktop Qt (PyQt6)
+                      ├─ dashboard/      painel/serviços web (FastAPI)
+                      ├─ core/           inicialização, autenticação, segurança e action loader
+                      ├─ providers/      provedores de LLM, STT e TTS
+                      ├─ actions/        funcionalidades agrupadas por domínio
+                      ├─ memory/         memória e dados persistentes
+                      └─ mcp_servers/    servidores MCP opcionais
+```
+
+Principais grupos de `actions/`:
+
+| Pasta | Responsabilidade |
+|---|---|
+| `ai_core/` | LLM, memória cognitiva, planejamento, programação assistida e modo local |
+| `desktop/` | Controle de janelas, tela, teclado, mouse, OCR e aplicativos |
+| `finance_shopping/` | Consultas financeiras, orçamento e carrinho assistido |
+| `productivity/` | Arquivos, reuniões, rotinas, lembretes e documentos |
+| `security/` | Câmeras, rede local, auditoria e alertas |
+| `smarthome/` | Tuya, Wake-on-LAN e automação residencial |
+| `system/` | Recursos, processos, bateria e comandos do sistema |
+| `web_media/` | Pesquisa web, mídia, Telegram, WhatsApp Web e webhooks |
+| `misc/` | Utilitários diversos |
+
+A interface Qt está em `ui/`; o painel web é servido pelos módulos em `dashboard/`. As integrações remotas são opcionais: Telegram usa configuração própria; WhatsApp é automatizado pelo navegador e não é uma integração Cloud API oficial.
+
+## 2. Pré-requisitos
+
+### Recomendação para Windows
+
+- Windows 11 (Windows 10 pode funcionar, mas não é o alvo prioritário desta cópia).
+- Python **3.12 x64 recomendado** como ponto de partida conservador para o conjunto de dependências nativas legado.
+- Python 3.13: o projeto importa `audioop`, removido da biblioteca padrão; o `requirements.txt` inclui `audioop-lts` para essa versão. Algumas extensões nativas ainda podem exigir validação individual.
+- Python 3.14: **não declarado como plenamente compatível**. O instalador avisa quando a versão excede a faixa revisada, mas permite continuar; valide instalação, áudio, visão e biometria antes de uso normal.
+- Git é opcional para atualização/desenvolvimento.
+
+### Ferramentas externas (conforme os recursos utilizados)
+
+| Ferramenta | Necessidade |
+|---|---|
+| [Ollama](https://ollama.com/) | Necessário para usar modelos LLM locais por Ollama. Instale o aplicativo separadamente. |
+| FFmpeg | Recomendado para conversão de áudio/vídeo, especialmente cadastro e conversão de voz. Deve estar no `PATH`. |
+| Tesseract OCR | Necessário para os caminhos de OCR que usam `pytesseract`; instalar o programa além do pacote Python. |
+| Playwright browsers | Necessário para automações de navegador; depois do `pip install`, execute `python -m playwright install chromium firefox`. |
+| AudioRelay | Opcional; se não estiver instalado, o sistema tenta usar o microfone padrão. |
+| OBS Studio | Opcional para o servidor MCP do OBS. Ative o WebSocket no próprio OBS. |
+| Blender / Godot | Opcionais para os recursos de bridge 3D. |
+| Ollama model | Para o perfil offline padrão, baixe o modelo configurado, por exemplo `ollama pull qwen2.5:7b`. |
+
+Câmeras iCSee/VMS, dispositivos Tuya, Telegram, Kaggle e OBS exigem configuração adicional e credenciais próprias. Não são pré-requisitos para abrir a interface principal.
+
+## 3. Instalação no Windows
+
+Abra PowerShell na pasta raiz do projeto.
+
+### 3.1 Criar o ambiente virtual
+
+Com Python 3.12 instalado:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip setuptools wheel
+```
+
+Se o PowerShell bloquear a ativação, use diretamente o executável do ambiente:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade pip setuptools wheel
+```
+
+### 3.2 Instalar dependências base
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Dependências opcionais:
+
+```powershell
+# Voz e modelos locais adicionais
+.\.venv\Scripts\python.exe -m pip install -r requirements-local.txt
+
+# Módulos de maior porte (instale somente quando necessários)
+.\.venv\Scripts\python.exe -m pip install -r requirements-heavy.txt
+
+# Motores do navegador Playwright
+.\.venv\Scripts\python.exe -m playwright install chromium firefox
+```
+
+O arquivo `requirements-heavy.txt` não fixa `torch`/`torchvision`: escolha a instalação CPU ou CUDA adequada no seletor oficial do [PyTorch](https://pytorch.org/get-started/locally/). O módulo legado `face-recognition` permanece comentado porque depende de `dlib` e sua instalação no Windows pode exigir wheels/compilação específicos.
+
+### 3.3 Configurar o `.env`
+
+1. Copie `.env.example` para `.env` na raiz.
+2. Preencha somente as integrações que pretende utilizar.
+3. Configure uma senha mestra forte e exclusiva para o ambiente.
+4. Não copie tokens para arquivos `.py`, prints, logs ou repositórios.
+
+O `.env` está listado no `.gitignore`. Mantenha-o fora de commits e de ZIPs compartilhados. O J.A.R.V.I.S. também possui `core/secrets.py`, que tenta carregar credenciais de variáveis de ambiente, `.env` e armazenamentos locais.
+
+**Atenção de segurança:** a auditoria da cópia encontrou valores/hash de fallback de autenticação embutidos em módulos antigos. A criação do `.env.example` não remove esses fallbacks. Antes de expor o assistente a outras pessoas, revise os itens críticos de `AUDITORIA_PROJETO.md` e não habilite variáveis de bypass biométrico.
+
+## 4. Como iniciar
+
+Com o ambiente virtual e as dependências já instalados:
+
+```powershell
+.\.venv\Scripts\python.exe -m main
+```
+
+Ou execute pelo Explorador de Arquivos:
+
+```text
+INICIAR.bat
+```
+
+O arquivo `main/__main__.py` declara o fluxo de inicialização com criação da interface e solicitação de autenticação na própria UI. O runtime passa por `main/lifecycle.py` e `main/app.py`.
+
+Se o programa fechar durante o primeiro início, execute o comando pelo PowerShell para manter o log visível. Não remova as verificações de autenticação para contornar falhas: consulte primeiro a mensagem de erro e os logs.
+
+## 5. Modo local (Ollama)
+
+1. Instale e inicie o Ollama separadamente.
+2. Baixe o modelo desejado, por exemplo:
+
+```powershell
+ollama pull qwen2.5:7b
+```
+
+3. No `.env`, confira `OLLAMA_HOST`, `OFFLINE_OLLAMA_MODEL` e `JARVIS_FORCE_LOCAL`.
+4. Reinicie o J.A.R.V.I.S. e verifique os logs do provedor selecionado.
+
+O modelo é um processo/aplicativo externo: instalar `requirements.txt` não instala nem baixa modelos Ollama. Piper também precisa do arquivo de voz `.onnx` correspondente disponível no caminho configurado.
+
+## 6. Interface e integrações
+
+- **Interface desktop:** `ui/` (PyQt6), com janela, painéis, tema, HUD e visualização de câmera.
+- **Dashboard:** `dashboard/server.py` usa FastAPI; utilize o endereço/porta exibidos no log de inicialização. Não exponha o painel diretamente à internet sem revisão de autenticação, origem, CSRF e firewall.
+- **Telegram:** configure `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` somente se utilizar o bot.
+- **WhatsApp Web:** requer sessão do navegador e dependências de automação; o código prevê uma etapa de confirmação antes do envio. Não é a API oficial WhatsApp Cloud.
+- **MCP/OBS/iCSee:** os servidores ficam em `mcp_servers/` e podem exigir software externo ativo.
+
+## 7. Testes e diagnóstico
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests -q
+```
+
+Para verificar a sintaxe do instalador:
+
+```powershell
+.\.venv\Scripts\python.exe -m py_compile setup.py
+```
+
+A instalação base não garante que cada câmera, modelo, driver, aplicativo externo ou dispositivo físico esteja disponível. Verifique os logs e teste cada integração isoladamente.
+
+## 8. Estrutura de configuração e segurança
+
+- `.env`: credenciais locais; não compartilhar.
+- `.env.example`: modelo sem credenciais reais.
+- `config/`: configurações e arquivos locais.
+- `memory/`: estado persistente, memória e biometria; não compartilhar sem revisão.
+- `backups/`, `cache/` e `__pycache__/`: artefatos locais; não são necessários para instalação limpa.
+
+Para uma revisão técnica dos pontos identificados nesta cópia — inclusive confirmações humanas, comandos administrativos, compras assistidas e stubs — consulte [`AUDITORIA_PROJETO.md`](AUDITORIA_PROJETO.md).
+
+---
+
+## Documentação técnica agregada anterior
+
+O conteúdo abaixo foi mantido para preservar as referências técnicas que já estavam incorporadas no README anterior.
+
+# J.A.R.V.I.S. — MARK LXI
+
 Documentação unificada do projeto.
 
 ## Índice
@@ -390,7 +579,7 @@ Assistente de desktop multiplataforma (Windows/Linux/macOS), offline-first, auto
 Todo handler retorna `done` / `failed` / `ask` de `core.outcome`. Subprocessos com `timeout=`. Imports pesados lazy.
 
 ## Segurança
-- Senha mestra padrão configurável: `JARVIS_MASTER_PASSWORD` (default legado de testes: 123jarvis834).
+- Senha mestra padrão configurável: `JARVIS_MASTER_PASSWORD` (default legado de testes: [REMOVIDO — fallback de senha legado]).
 - Protocolo 190 **nunca** pede senha.
 - Modo viagem exige senha para abrir portão.
 - `core/redaction.py` mascara tokens em logs.
