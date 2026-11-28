@@ -1,0 +1,53 @@
+========================================
+  J.A.R.V.I.S. MARK LXI — COMO INICIAR
+========================================
+
+Configure a API pelo arquivo .env antes de iniciar:
+  GEMINI_API_KEY=SUACHAVEAQUI
+
+--- OPCAO 1: duplo clique ---
+  INICIAR.bat
+
+--- OPCAO 2: PowerShell ---
+
+cd pasta\J.A.R.V.I.S
+
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+# ffmpeg (se ainda nao tiver)
+winget install Gyan.FFmpeg
+
+Remove-Item -Force .\config\secrets.vault -ErrorAction SilentlyContinue
+
+# SUBIR (projeto novo usa pacote main/)
+python -m main
+
+--- proximas vezes ---
+cd pasta\J.A.R.V.I.S
+.\.venv\Scripts\Activate.ps1
+python -m main
+
+--- NOVAS ACTIONS (SECURITY / AI CORE / FINANCE / PRODUCTIVITY) ---
+- Ativar detector de encomendas no portao / Verificar pacote no portao
+- Auditar anomalias das cameras / Verificar movimento estranho hoje
+- Verificar intrusos no wifi / Bloquear dispositivo desconhecido na rede
+- Rodar auditoria noturna de codigo / Gerar relatorio de performance das actions
+- Mudar tom de voz para alerta / Ativar voz modo noturno
+- Criar branch de experimento / Salvar checkpoint git / Fazer rollback do codigo
+- Escanear nota fiscal / Registrar cupom fiscal por qr code
+- Cacar assinaturas esquecidas / Verificar servicos recorrentes nao usados
+- Briefing matinal / Resumo do meu dia
+
+--- NOVAS ACTIONS (SECURITY / AI CORE / FINANCE / PRODUCTIVITY) ---
+- Ativar detector de encomendas no portao / Verificar pacote no portao
+- Auditar anomalias das cameras / Verificar movimento estranho hoje
+- Verificar intrusos no wifi / Bloquear dispositivo desconhecido na rede
+- Rodar auditoria noturna de codigo / Gerar relatorio de performance das actions
+- Mudar tom de voz para alerta / Ativar voz modo noturno
+- Criar branch de experimento / Salvar checkpoint git / Fazer rollback do codigo
+- Escanear nota fiscal / Registrar cupom fiscal por qr code
+- Cacar assinaturas esquecidas / Verificar servicos recorrentes nao usados
+- Briefing matinal / Resumo do meu dia
