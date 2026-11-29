@@ -14,16 +14,14 @@ def cacador_assinaturas_esquecidas(parameters=None, player=None, session_memory=
 TOOL = {
     "name": "cacador_assinaturas_esquecidas",
     "description": (
-        "Analisa extrato CSV/OFX/TXT informado pelo usuário, identifica cobranças em meses distintos "
-        "com valores relativamente estáveis e estima custo anual potencial. Não cancela serviços. "
+        "Analisa transacoes recorrentes no extrato bancario, cruza com habitos de uso reais "
+        "e estima a economia anual ao cancelar assinaturas esquecidas. "
         "Use para 'cacar assinaturas esquecidas', 'verificar servicos recorrentes nao usados'."
     ),
     "parameters": {
         "type": "OBJECT",
         "properties": {
-            "min_months": {"type": "NUMBER", "description": "Mínimo de meses distintos com cobrança (padrão: 3)."},
-            "path": {"type": "STRING", "description": "Caminho do extrato CSV/OFX/TXT/PDF com texto."},
-            "text": {"type": "STRING", "description": "Conteúdo do extrato colado."},
+            "min_months": {"type": "NUMBER", "description": "Minimo de meses repetidos (padrao: 2)"},
         },
         "required": [],
     },

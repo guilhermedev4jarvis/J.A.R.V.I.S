@@ -90,6 +90,9 @@ def run(parameters=None, **_ctx) -> str:
         _se2 = _safety_scan(src)
         if _se2:
             return failed("criador_skill_por_voz", f"{label}: {_se2}")
+        _se2 = _safety_scan(src)
+        if _se2:
+            return failed("criador_skill_por_voz", f"{label}: {_se2}")
     dest_dir = _project_root() / "actions" / category
     dest_dir.mkdir(parents=True, exist_ok=True)
     pub_path = dest_dir / f"{name}.py"
@@ -98,14 +101,6 @@ def run(parameters=None, **_ctx) -> str:
         return failed("criador_skill_por_voz", f"já existe {pub_path.name}; passe overwrite=true")
     pub_path.write_text(pub, encoding="utf-8")
     impl_path.write_text(impl, encoding="utf-8")
-    # Capture display paths before hot_reload: the reload may replace this
-    # module's globals while the current function is still returning.
-    project_root = _project_root()
-    try:
-        public_rel = str(pub_path.relative_to(project_root))
-        impl_rel = str(impl_path.relative_to(project_root))
-    except ValueError:
-        public_rel, impl_rel = pub_path.name, impl_path.name
     reload_msg = "hot_reload não acionado"
     try:
         from actions.system import hot_reload as hr
@@ -121,7 +116,7 @@ def run(parameters=None, **_ctx) -> str:
         "criador_skill_por_voz",
         name=name,
         category=category,
-        public=public_rel,
-        impl=impl_rel,
+        public=str(pub_path.relative_to(_project_root())),
+        impl=str(impl_path.relative_to(_project_root())),
         reload=reload_msg,
     )

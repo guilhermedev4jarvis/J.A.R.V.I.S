@@ -329,17 +329,6 @@ def memory_compactor(parameters: dict | None = None, **_ctx) -> str:
             backup=backup_name or "none",
         )
 
-    # ── daily Markdown + SQLite digest (non-destructive) ────────────────────
-    if action in ("compact_daily", "daily_digest", "episodic_daily"):
-        try:
-            from memory.episodic_store import compact_day, stats as episodic_stats
-            day = params.get("date") or None
-            result = compact_day(day)
-            return done("memory_compactor", action="compact_daily", **result,
-                        index=episodic_stats())
-        except Exception as e:
-            return failed("memory_compactor", f"daily compaction failed: {type(e).__name__}: {e}")
-
     # ── gc only ───────────────────────────────────────────────────────────
     if action in ("gc", "garbage_collect"):
         collected = gc.collect()

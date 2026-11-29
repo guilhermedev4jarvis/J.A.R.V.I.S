@@ -1,4 +1,0 @@
-{"ts": "2026-11-22T18:32:15+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795372335.1360946}}
-{"ts": "2026-11-22T18:32:15+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
-{"ts": "2026-11-22T18:32:15+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
-{"ts": "2026-11-22T18:32:15+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}

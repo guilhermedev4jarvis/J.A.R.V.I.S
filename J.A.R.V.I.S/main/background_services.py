@@ -5,7 +5,6 @@ import logging
 from typing import Any, Callable, Optional
 
 _log = logging.getLogger("jarvis.background")
-_memory_compactor = None
 
 
 def _boot(label: str, fn: Callable[[], Any]) -> None:
@@ -75,20 +74,12 @@ def start_all(player: Any = None) -> None:
         from core.mcp_client import boot_mcp_async
         boot_mcp_async(timeout=8.0)
 
-    def _memory_daily():
-        global _memory_compactor
-        from memory.episodic_store import DailyCompactor
-        if _memory_compactor is None:
-            _memory_compactor = DailyCompactor()
-        _memory_compactor.start()
-
     def _heal():
         from actions.system._self_healing import start_watchdog
         start_watchdog()
 
     _boot("Self-healing watchdog", _heal)
     _boot("MCP servers", _mcp)
-    _boot("Daily episodic memory compactor", _memory_daily)
     _boot("Kaggle credentials", _kaggle)
     _boot("Telegram commander", _tg)
     _boot("Anti-sabotagem energia", _pwr)

@@ -10,10 +10,10 @@ during that gap is how an assistant hears its own last sentence and answers
 itself. This module lets the tail drop our own voice while still passing a user
 who replies instantly, instead of blanket-muting.
 
-Interrupting mid-sentence by voice is also enabled by the microphone callback.
-The guard requires consecutive evidence and adapts the threshold to the room.
-Acoustic performance still needs verification on the user's actual microphone,
-speakers/headphones, and room before relying on it for hands-free operation.
+Interrupting mid-sentence by voice is the other thing it can do, and everything
+needed for it is here and tested — but it depends on the listener's room, so it
+stays switched off until it can be tried on real hardware. See the note in
+`_listen_audio` for how little it takes to turn back on.
 
 The problem with a level test
 -----------------------------
@@ -50,8 +50,6 @@ agnostic, which matters here: the microphone runs at 16 kHz and playback at
 from __future__ import annotations
 
 import time
-import threading
-from functools import wraps
 
 import numpy as np
 
@@ -95,14 +93,6 @@ _WARMUP = 16          # blocks (~1 s) of listening before judging anyone
 _RELEARN_RUN = 28     # a 'voice' lasting this long means the room changed
 
 
-def _synchronized(method):
-    @wraps(method)
-    def wrapper(self, *args, **kwargs):
-        with self._lock:
-            return method(self, *args, **kwargs)
-    return wrapper
-
-
 def band_energies(pcm, sr: int) -> np.ndarray:
     """Raw energy per speech band — the fingerprint we compare.
 
@@ -132,7 +122,6 @@ class EchoGuard:
     """
 
     def __init__(self) -> None:
-        self._lock = threading.RLock()
         self._hist: list[tuple[float, np.ndarray, float]] = []   # (t, bands, level)
         self._gain = 0.6          # mic level per unit of output level; learned
         self._seen = 0            # how many echo blocks the estimate has seen
@@ -180,25 +169,17 @@ class EchoGuard:
         return _BLOCKS_NORMAL if self.reliable else _BLOCKS_NOISY
 
     @property
-    def interrupt_ready(self) -> bool:
-        """True only after a sustained, room-calibrated user-speech run."""
-        return self._run >= self.required_blocks
-
-    @property
     def last_similarity(self) -> float:
         """1.0 = fully explained by our own output, 0.0 = nothing to do with it."""
         return self._last_sim
 
-    @_synchronized
     def reset(self) -> None:
-        """Playback stopped — drop playback history and pending voice evidence."""
+        """Playback stopped — drop the history, keep what was learned."""
         self._hist.clear()
         self._last_sim = 0.0
-        self._run = 0
 
     # ── the two entry points ────────────────────────────────────────────────
 
-    @_synchronized
     def note_output(self, pcm, sr: int, level: float, when: float | None = None) -> None:
         """Record a slice of what is being played, for later comparison."""
         try:
@@ -210,7 +191,6 @@ class EchoGuard:
         except Exception:
             pass          # never let bookkeeping disturb playback
 
-    @_synchronized
     def is_user_speech(self, pcm, sr: int, level: float,
                        when: float | None = None) -> bool:
         """True if this microphone block is a different voice, not our echo."""
@@ -231,12 +211,7 @@ class EchoGuard:
                 self._run = 0
                 return False
             if not self._hist:
-                # No usable playback reference (e.g. headphones). Sustained
-                # audible input is treated as user speech, then main/app.py
-                # applies the consecutive-block threshold before interrupting.
-                self._run += 1
-                if self._run > _RELEARN_RUN:
-                    self._run = 0
+                # Nothing playing that we know of — anything audible is theirs.
                 return True
 
             t = time.monotonic() if when is None else when
@@ -264,14 +239,6 @@ class EchoGuard:
 
             # Nothing in the window explained it at all — that is not our sound.
             if best_level <= 0.0:
-                # Mic hears sound that does not correlate with our output. This
-                # is the normal headphones/no-acoustic-echo case; count it as
-                # positive evidence rather than leaving interrupt_ready false.
-                self._run += 1
-                if self._run > _RELEARN_RUN:
-                    self._residuals.clear()
-                    self._run = 0
-                    return False
                 return True
 
             # Learning happens in two stages, and the order matters both times.

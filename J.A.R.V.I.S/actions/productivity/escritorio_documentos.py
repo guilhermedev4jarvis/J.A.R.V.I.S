@@ -11,7 +11,7 @@ def escritorio_documentos(parameters=None, player=None, session_memory=None, **c
 
 TOOL = {
     "name": "escritorio_documentos",
-    "description": ("Gera contrato/recibo/currículo/documento em DOCX/PDF por voz; salva localmente sem compartilhar automaticamente."),
+    "description": ("Gera contrato/recibo/currículo/documento em DOCX/PDF por voz; salva e envia no Telegram."),
     "parameters": {
         "type": "OBJECT",
         "properties": {

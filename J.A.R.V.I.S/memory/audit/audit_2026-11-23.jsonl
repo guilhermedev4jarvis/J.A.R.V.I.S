@@ -1,8 +1,0 @@
-{"ts": "2026-11-23T19:42:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795462974.9914587}}
-{"ts": "2026-11-23T19:42:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
-{"ts": "2026-11-23T19:42:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
-{"ts": "2026-11-23T19:42:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
-{"ts": "2026-11-23T19:42:55+00:00", "kind": "clima_alert", "tool": "radar_climatico_rp", "user": "", "extra": {"alert": true, "storm": false, "max_precip_mm": 0.1, "max_prob": 82, "max_gust": 33.1, "city": "São José do Rio Preto - SP"}}
-{"ts": "2026-11-23T19:42:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "weather.storm_alert", "max_precip_mm": 0.1, "max_prob": 82, "max_gust": 33.1, "city": "São José do Rio Preto - SP", "storm": false, "ts": 1795462975.7480896}}
-{"ts": "2026-11-23T19:42:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "event": "weather.storm_alert"}}
-{"ts": "2026-11-23T19:42:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "kind": "telegram"}}

@@ -20,10 +20,6 @@ TOOL = {
         "properties": {
             "action": {"type": "STRING"},
             "query": {"type": "STRING"},
-            "path": {"type": "STRING", "description": "Caminho local do arquivo PNG."},
-            "file": {"type": "STRING"},
-            "ocr": {"type": "BOOLEAN", "description": "Executa OCR local opcional se pytesseract estiver instalado."},
-            "language": {"type": "STRING"},
         },
         "required": [],
     },

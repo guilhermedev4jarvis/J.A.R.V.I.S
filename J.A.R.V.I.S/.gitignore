@@ -1,43 +1,23 @@
-# Arquivos de ambiente e segredos
 .env
-.env.*
-!.env.example
-*.pem
-*.key
-secrets/
-
-# Python
+config/api_keys.json
+config/secrets.vault
+config/*.backup_*
+memory/biometrics/**
+!memory/biometrics/README.txt
+memory/audit/**
+memory/backups/**
+memory/*.db
+memory/*.db-*
+memory/*.json
+memory/*.jsonl
+memory/*.csv
+memory/teste_cameras/**
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-venv/
-.venv/
-env/
-ENV/
 .pytest_cache/
-.mypy_cache/
-
-# Logs e bancos de dados locais
-*.log
-logs/
-*.db
-*.sqlite
-*.sqlite3
-
-# Modelos, áudios e datasets locais
-models/*.onnx
-models/*.bin
-*.wav
-*.mp3
-datasets/
-training_datasets/
-training_models/
-
-# IDEs e Sistema Operacional
-.vscode/
-.idea/
+.venv/
+venv/
+*.zip
+*.bak
+*.backup_*
 .DS_Store
-Thumbs.db
- 

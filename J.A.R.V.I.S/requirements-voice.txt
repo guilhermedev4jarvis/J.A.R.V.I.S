@@ -1,3 +1,0 @@
-# Instalação opcional, somente para wake-word offline e captura local.
-openwakeword>=0.6,<1
-onnxruntime>=1.17,<2

@@ -8,30 +8,27 @@ from typing import Any
 from core.outcome import ask, done, failed
 
 
-def _extract_pdf(path: Path, max_pages: int = 40) -> tuple[str, int]:
+def _extract_pdf(path: Path) -> str:
     try:
         from pypdf import PdfReader
-        reader = PdfReader(str(path), strict=False)
-        total_pages = len(reader.pages)
-        return "\n".join((page.extract_text() or "") for page in reader.pages[:max_pages]), total_pages
+        reader = PdfReader(str(path))
+        return "\n".join((page.extract_text() or "") for page in reader.pages[:40])
     except Exception:
         pass
     try:
         import PyPDF2
         with open(path, "rb") as f:
-            reader = PyPDF2.PdfReader(f, strict=False)
-            total_pages = len(reader.pages)
-            return "\n".join((p.extract_text() or "") for p in reader.pages[:max_pages]), total_pages
+            reader = PyPDF2.PdfReader(f)
+            return "\n".join((p.extract_text() or "") for p in reader.pages[:40])
     except Exception:
         pass
     try:
         import fitz
         doc = fitz.open(str(path))
-        total_pages = doc.page_count
-        return "\n".join((doc.load_page(i).get_text() or "") for i in range(min(max_pages, total_pages))), total_pages
+        return "\n".join((doc.load_page(i).get_text() or "") for i in range(min(40, doc.page_count)))
     except Exception:
         pass
-    return "", 0
+    return ""
 
 
 def _heuristic_summary(text: str) -> dict[str, Any]:
@@ -77,19 +74,10 @@ def run(parameters=None, **_ctx) -> str:
         return ask("resumo_pdf_contrato", "Informe o caminho do PDF (path=...).")
     path = Path(path_s).expanduser()
     if not path.is_file():
-        return failed("resumo_pdf_contrato", "Arquivo PDF não encontrado.")
-    try:
-        if path.stat().st_size > 40 * 1024 * 1024:
-            return failed("resumo_pdf_contrato", "O PDF excede o limite de 40 MB.")
-        if path.stat().st_size <= 0:
-            return failed("resumo_pdf_contrato", "O PDF está vazio.")
-    except OSError as exc:
-        return failed("resumo_pdf_contrato", f"Não foi possível acessar o arquivo: {exc}")
-    text, total_pages = _extract_pdf(path, max_pages=40)
+        return failed("resumo_pdf_contrato", f"arquivo não encontrado: {path}")
+    text = _extract_pdf(path)
     if not text.strip():
-        return failed("resumo_pdf_contrato", "Não foi possível extrair texto. O PDF pode ser digitalizado; OCR não está habilitado nesta ação.", pages=total_pages)
+        return failed("resumo_pdf_contrato", "Falha ao extrair texto. Instale pypdf ou pymupdf.")
     structured = _heuristic_summary(text)
     llm = _llm_summary(text)
-    return done("resumo_pdf_contrato", file_name=path.name, pages=total_pages, pages_processed=min(total_pages, 40),
-                summary=llm or structured, structured=structured,
-                note="Resumo informativo automatizado; confira o documento original e procure orientação profissional para decisões jurídicas.")
+    return done("resumo_pdf_contrato", path=str(path), summary=llm or structured, structured=structured)

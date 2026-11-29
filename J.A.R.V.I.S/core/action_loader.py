@@ -132,13 +132,6 @@ def _opt_text(value) -> Optional[str]:
     return text or None
 
 
-def _safe_timeout(value) -> float:
-    try:
-        return max(1.0, min(600.0, float(value or 30.0)))
-    except (TypeError, ValueError):
-        return 30.0
-
-
 @dataclass
 class ActionRecord:
     name: str
@@ -159,8 +152,6 @@ class ActionRecord:
     #          is in force. Nothing is deleted: Gemini still gets the full text.
     tier: Optional[str] = None
     brief: Optional[str] = None
-    risk: str = "review"
-    timeout_s: float = 30.0
 
 
 class ActionRegistry:
@@ -203,30 +194,12 @@ class ActionRegistry:
         rec = self._actions.get(name)
         if rec is None or not rec.valid:
             return f"Action '{name}' is not available."
-        from core.action_contracts import ExecutionTimer, normalize_parameters
-        from core.outcome import failed, unverified
         try:
-            normalized = normalize_parameters(rec.parameters, parameters or {})
-        except (TypeError, ValueError) as exc:
-            return failed(name, f"Parâmetros inválidos: {exc}")
-        timer = ExecutionTimer()
-        try:
-            result = _call_handler(rec.handler, normalized, ctx or {})
-            elapsed = timer.elapsed_ms
-            if elapsed > max(1000.0, rec.timeout_s * 1000.0):
-                self._logger(f"Action '{name}' exceeded latency budget: {elapsed:.0f} ms (budget {rec.timeout_s:.1f}s)")
-            if isinstance(result, str) and result.strip():
-                return result
-            if isinstance(result, (dict, list, tuple)):
-                import json
-                return unverified(name, "handler returned structured data without an explicit outcome status",
-                                  result=json.dumps(result, ensure_ascii=False, default=str)[:6000],
-                                  duration_ms=round(elapsed, 1))
-            return unverified(name, "handler returned no explicit result", duration_ms=round(elapsed, 1))
+            return _call_handler(rec.handler, parameters, ctx or {}) or "Done."
         except Exception as e:
-            self._logger(f"Action '{name}' crashed during run(): {type(e).__name__}: {e}")
+            self._logger(f"Action '{name}' crashed during run(): {e}")
             traceback.print_exc()
-            return failed(name, f"Falha interna: {type(e).__name__}: {e}")
+            return f"Tool '{name}' failed: {e}"
 
 
 def _call_handler(fn: Callable, parameters: dict, ctx: dict) -> str:
@@ -274,9 +247,7 @@ def _validate(module, filename: str) -> ActionRecord:
                         behavior=_opt_upper(tool.get("behavior"), _BEHAVIORS),
                         scheduling=_opt_upper(tool.get("scheduling"), _SCHEDULING),
                         tier=_opt_tier(tool.get("tier")),
-                        brief=_opt_text(tool.get("brief")),
-                        risk=str(tool.get("risk") or "review").strip().lower(),
-                        timeout_s=_safe_timeout(tool.get("timeout_s")))
+                        brief=_opt_text(tool.get("brief")))
 
 
 def discover_actions(actions_dir: Path, reserved_names: set[str] | None = None,

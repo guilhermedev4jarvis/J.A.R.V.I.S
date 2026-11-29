@@ -1,2 +1,0 @@
-{"ts": "2026-11-11T12:18:00+00:00", "kind": "tool", "tool": "file_controller", "user": "", "args": {"action": "delete", "path": "/tmp/x", "password": "***"}, "result": "status=done", "extra": {"risk": "destructive", "confirmed": false}}
-{"ts": "2026-11-11T12:18:00+00:00", "kind": "confirm", "tool": "shutdown", "user": "", "args": {"action": "shutdown"}, "extra": {"accepted": true}}

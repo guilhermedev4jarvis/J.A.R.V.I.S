@@ -1,6 +1,0 @@
-{
-  "offline": true,
-  "llm": "ollama",
-  "stt": "whisper_local",
-  "tts": "piper"
-}

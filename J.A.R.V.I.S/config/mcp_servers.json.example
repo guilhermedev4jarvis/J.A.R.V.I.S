@@ -126,17 +126,6 @@
       "description": "Automação de navegador Playwright.",
       "requires_internet": true,
       "timeout_sec": 60
-    },
-    "streamable_http_example": {
-      "enabled": false,
-      "transport": "streamable_http",
-      "url": "http://127.0.0.1:8000/mcp",
-      "headers": {
-        "Authorization": "Bearer ${LOCAL_MCP_TOKEN}"
-      },
-      "description": "Exemplo desabilitado de conexão MCP via Streamable HTTP; configure URL e token local.",
-      "requires_internet": false,
-      "timeout_sec": 30
     }
   }
 }

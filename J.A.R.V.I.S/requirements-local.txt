@@ -1,6 +1,11 @@
-# Recursos locais opcionais de voz e transcrição.
+# Recursos de IA e voz executados localmente. Instale depois de requirements.txt.
+# Ollama é um aplicativo externo e não é instalado por este arquivo.
+
 faster-whisper>=1.0,<2
-piper-tts>=1.2,<2
+openai-whisper>=20231117
+vosk>=0.3.45,<1
 soundfile>=0.12,<1
-pyttsx3>=2.90,<3
-audioop-lts>=0.2; python_version >= "3.13"
+miniaudio>=1.59,<2
+scipy>=1.11,<2
+piper-tts>=1.2,<2
+kokoro>=0.9,<1
