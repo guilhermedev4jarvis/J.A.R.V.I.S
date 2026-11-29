@@ -1,12 +1,6 @@
-# Recursos opcionais de maior porte. Instale somente quando usar esses módulos.
-
+# Extras pesados: instale somente quando usar os recursos correspondentes.
+openai-whisper>=20231117
+scipy>=1.11,<2
 chromadb>=0.5,<2
-realesrgan>=0.3.0
-
-# ATENÇÃO — dependências de instalação problemática no Windows/Python recente:
-# face-recognition depende de dlib. O projeto upstream não oferece suporte oficial
-# ao Windows; verifique wheels e compatibilidade antes de tentar instalar.
-# face-recognition
-#
-# torch/torchvision não são fixados aqui: instale a build CPU ou CUDA adequada
-# diretamente pelo seletor oficial do PyTorch para seu hardware e driver.
+pytesseract>=0.3.10,<1
+mcp>=2.0,<3

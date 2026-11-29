@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -42,6 +43,7 @@ def _rpc_call(script: Path, messages: list[dict]) -> list[dict]:
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
+        env={**os.environ, "JARVIS_MCP_LEGACY_JSONRPC": "1"},
     )
     payload = "\n".join(json.dumps(m) for m in messages) + "\n"
     out, err = proc.communicate(payload, timeout=15)

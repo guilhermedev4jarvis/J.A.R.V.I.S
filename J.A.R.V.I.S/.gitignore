@@ -1,4 +1,5 @@
-.env
+.env*
+!.env.example
 config/api_keys.json
 config/secrets.vault
 config/*.backup_*
