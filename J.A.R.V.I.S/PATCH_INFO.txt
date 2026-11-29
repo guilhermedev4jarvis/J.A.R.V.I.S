@@ -1,23 +1,16 @@
-PATCH DE DOCUMENTACAO E DEPENDENCIAS — J.A.R.V.I.S. MARK LXI
+J.A.R.V.I.S — PATCH PWA REMOTA MOBILE-FIRST
 
-APLICACAO
-1. Feche o J.A.R.V.I.S.
-2. Faça backup dos arquivos atuais que serão substituídos.
-3. Extraia este ZIP DENTRO da pasta raiz do projeto (a pasta onde ficam INICIAR.bat, main/, actions/ e core/), preservando os caminhos.
-4. O ZIP não contém nem substitui .env. O seu .env atual permanece intacto.
-5. Revise .env.example e copie-o para .env apenas se ainda não possuir configuração própria. Não substitua seu .env existente.
-6. Para instalar apenas a base: python -m pip install -r requirements.txt
-7. Opcionais: python -m pip install -r requirements-local.txt ou requirements-heavy.txt.
-8. Valide o instalador: python -m py_compile setup.py
+Aplicação:
+1. Faça uma cópia de segurança da pasta atual do projeto.
+2. Extraia este ZIP na raiz de J.A.R.V.I.S, preservando a estrutura de diretórios.
+3. NÃO substitua seu arquivo .env ou .env.env. O servidor gera JARVIS_ACCESS_TOKEN
+   no primeiro início se não encontrar uma chave já configurada.
+4. Execute pelo ponto de entrada normal: py -m main
 
-ARQUIVOS NESTE PATCH
-- requirements.txt (reorganizado por categorias e sem duplicação OpenCV)
-- requirements-local.txt (extras de áudio/STT/TTS local)
-- requirements-heavy.txt (extras pesados opcionais)
-- .env.example (somente nomes e exemplos não secretos)
-- README.md (guia de instalação em português + conteúdo técnico anterior preservado; credenciais legadas removidas)
-- AUDITORIA_PROJETO.md (resultados da análise estática e plano de correção)
-- setup.py (corrigido e com instalação das camadas separadas)
+A PWA inicia em http://127.0.0.1:8765. Para acesso fora do próprio PC, configure
+JARVIS_REMOTE_HOST=0.0.0.0 em .env/.env.env e use uma VPN/túnel privado HTTPS.
+Não exponha a porta diretamente à internet.
 
-IMPORTANTE
-Este patch não altera os módulos de segurança/ações do assistente. As melhorias críticas apontadas em AUDITORIA_PROJETO.md são recomendações para um patch próprio, com testes específicos.
+O pacote não contém API keys, senhas, JARVIS_ACCESS_TOKEN, perfis biométricos,
+bancos de memória, caches nem backups.
+Consulte REMOTE_PWA_SETUP.md para configuração, segurança e limitações.

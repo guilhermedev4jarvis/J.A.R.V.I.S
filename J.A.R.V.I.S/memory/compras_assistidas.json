@@ -1,0 +1,17 @@
+{
+  "store_domain": "mercadolivre.com.br",
+  "store_key": "mercado livre",
+  "budget": "80.00",
+  "items": [
+    {
+      "name": "mouse Logitech",
+      "price": "a confirmar",
+      "url": "https://www.mercadolivre.com.br"
+    }
+  ],
+  "shipping_estimate": null,
+  "status": "cart_in_progress_visao",
+  "fluxo": "visao",
+  "descricao_ok": false,
+  "descricao_motivo": "Nenhum termo da busca (mouse, logitech) apareceu na descrição."
+}

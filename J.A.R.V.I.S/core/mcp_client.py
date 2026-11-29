@@ -15,6 +15,8 @@ import json
 import os
 import sys
 import traceback
+import threading
+from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -45,18 +47,54 @@ class MCPTool:
 @dataclass
 class MCPServerState:
     name: str
-    command: str
+    command: str = ""
     args: list[str] = field(default_factory=list)
+    transport: str = "stdio"
+    url: str = ""
     env: dict[str, str] = field(default_factory=dict)
     tools: list[MCPTool] = field(default_factory=list)
     error: str = ""
     # session handle kept alive for the process lifetime (best-effort)
     _session: Any = None
     _cm: Any = None
+    _http_client: Any = None
 
 
 _servers: dict[str, MCPServerState] = {}
 _logger: Callable[[str], None] = print
+_LOOP: asyncio.AbstractEventLoop | None = None
+_LOOP_THREAD: threading.Thread | None = None
+_LOOP_READY = threading.Event()
+_LOOP_LOCK = threading.Lock()
+
+
+def _ensure_loop() -> asyncio.AbstractEventLoop:
+    """Return one long-lived loop so MCP sessions are used on their owner loop."""
+    global _LOOP, _LOOP_THREAD
+    with _LOOP_LOCK:
+        if _LOOP is not None and _LOOP.is_running():
+            return _LOOP
+        _LOOP_READY.clear()
+
+        def runner() -> None:
+            global _LOOP
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            _LOOP = loop
+            _LOOP_READY.set()
+            loop.run_forever()
+            pending = asyncio.all_tasks(loop)
+            for task in pending:
+                task.cancel()
+            if pending:
+                loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+            loop.close()
+
+        _LOOP_THREAD = threading.Thread(target=runner, name="jarvis-mcp-loop", daemon=True)
+        _LOOP_THREAD.start()
+    if not _LOOP_READY.wait(5.0) or _LOOP is None:
+        raise RuntimeError("MCP event loop did not start")
+    return _LOOP
 
 
 def set_logger(fn: Callable[[str], None]) -> None:
@@ -106,16 +144,22 @@ def _load_server_list() -> list[dict]:
             for s in servers:
                 if not isinstance(s, dict):
                     continue
-                if not s.get("name") or not s.get("command"):
+                if not s.get("name") or s.get("enabled") is False:
                     continue
-                if s.get("enabled") is False:
+                transport = str(s.get("transport") or ("streamable_http" if s.get("url") or s.get("endpoint") else "stdio")).lower()
+                if transport in ("http", "streamable-http", "streamablehttp"):
+                    transport = "streamable_http"
+                if transport not in ("stdio", "streamable_http", "sse"):
                     continue
-                # expand ${VAR} and ${VAR:-default} in env values
-                env = {}
-                for k, v in (s.get("env") or {}).items():
-                    env[k] = _expand_env(str(v))
+                if transport == "stdio" and not s.get("command"):
+                    continue
+                if transport != "stdio" and not (s.get("url") or s.get("endpoint")):
+                    continue
                 item = dict(s)
-                item["env"] = env
+                item["transport"] = transport
+                item["url"] = str(s.get("url") or s.get("endpoint") or "").strip()
+                item["env"] = {str(k): _expand_env(str(v)) for k, v in (s.get("env") or {}).items()}
+                item["headers"] = {str(k): _expand_env(str(v)) for k, v in (s.get("headers") or {}).items()}
                 out.append(item)
             return out
     return []
@@ -172,69 +216,106 @@ def _json_schema_to_gemini(schema: dict | None) -> dict:
 
 async def _connect_one(cfg: dict) -> MCPServerState:
     name = _sanitize(str(cfg.get("name") or "server"))
+    transport = str(cfg.get("transport") or "stdio").lower()
     command = str(cfg.get("command") or "").strip()
-    args = list(cfg.get("args") or [])
+    args = [str(v) for v in (cfg.get("args") or [])]
     env = {str(k): str(v) for k, v in (cfg.get("env") or {}).items()}
-    state = MCPServerState(name=name, command=command, args=args, env=env)
-
-    if not command:
-        state.error = "missing command"
-        return state
+    url = str(cfg.get("url") or "").strip()
+    state = MCPServerState(name=name, command=command, args=args, env=env, transport=transport, url=url)
 
     try:
-        from mcp import ClientSession, StdioServerParameters
-        from mcp.client.stdio import stdio_client
-    except Exception as e:
-        state.error = f"mcp package not installed: {e}"
+        from mcp import ClientSession
+        if transport == "stdio":
+            from mcp import StdioServerParameters
+            from mcp.client.stdio import stdio_client
+        elif transport == "streamable_http":
+            from mcp.client.streamable_http import streamable_http_client
+        elif transport == "sse":
+            from mcp.client.sse import sse_client
+        else:
+            state.error = f"unsupported transport: {transport}"
+            return state
+    except Exception as exc:
+        state.error = f"MCP SDK indisponível ou incompatível: {type(exc).__name__}: {exc}"
         return state
 
-    merged_env = {**os.environ, **env}
-    params = StdioServerParameters(command=command, args=args, env=merged_env)
-
+    stack = AsyncExitStack()
     try:
-        cm = stdio_client(params)
-        read, write = await cm.__aenter__()
+        if transport == "stdio":
+            if not command:
+                raise ValueError("transport stdio requires 'command'")
+            # Let the SDK provide its platform allow-list (PATH/HOME/etc.) and
+            # pass only server-specific variables from the explicit config.
+            # Copying the full parent environment can leak unrelated API keys.
+            params = StdioServerParameters(command=command, args=args, env=env or None)
+            read, write = await stack.enter_async_context(stdio_client(params))
+        else:
+            if not url.startswith(("http://", "https://")):
+                raise ValueError("MCP endpoint must be an http(s) URL")
+            headers = {str(k): str(v) for k, v in (cfg.get("headers") or {}).items()}
+            client = None
+            if headers and transport == "streamable_http":
+                # MCP SDK 2.x uses httpx2.AsyncClient for Streamable HTTP.
+                # Do not silently substitute httpx.AsyncClient: the transport
+                # types are not interchangeable even though their APIs look alike.
+                import httpx2
+                client = httpx2.AsyncClient(
+                    headers=headers,
+                    timeout=httpx2.Timeout(30.0, read=300.0),
+                )
+                await stack.enter_async_context(client)
+            if transport == "streamable_http":
+                kwargs = {"http_client": client} if client is not None else {}
+                streams = await stack.enter_async_context(streamable_http_client(url, **kwargs))
+            else:
+                kwargs = {"headers": headers} if headers else {}
+                streams = await stack.enter_async_context(sse_client(url, **kwargs))
+            if not isinstance(streams, (tuple, list)) or len(streams) < 2:
+                raise RuntimeError("MCP transport did not provide read/write streams")
+            read, write = streams[0], streams[1]
+
         session = ClientSession(read, write)
-        await session.__aenter__()
+        await stack.enter_async_context(session)
         await session.initialize()
         listed = await session.list_tools()
         tools = []
-        for t in getattr(listed, "tools", []) or []:
-            raw_name = getattr(t, "name", "") or ""
+        for tool in getattr(listed, "tools", []) or []:
+            raw_name = getattr(tool, "name", "") or ""
             if not raw_name:
                 continue
             full = f"mcp_{name}__{_sanitize(raw_name)}"
             tools.append(MCPTool(
-                server=name,
-                name=raw_name,
-                description=(getattr(t, "description", None) or f"MCP tool {raw_name} on {name}")[:800],
-                parameters=_json_schema_to_gemini(getattr(t, "inputSchema", None)),
+                server=name, name=raw_name,
+                description=(getattr(tool, "description", None) or f"MCP tool {raw_name} on {name}")[:800],
+                parameters=_json_schema_to_gemini(getattr(tool, "inputSchema", None)),
                 full_name=full,
             ))
         state.tools = tools
         state._session = session
-        state._cm = cm
-        _logger(f"[MCP] connected {name}: {len(tools)} tool(s)")
-    except Exception as e:
-        state.error = f"{type(e).__name__}: {e}"
+        state._cm = stack
+        state._http_client = client if transport != "stdio" else None
+        _logger(f"[MCP] connected {name} ({transport}): {len(tools)} tool(s)")
+    except Exception as exc:
+        state.error = f"{type(exc).__name__}: {exc}"
+        try:
+            await stack.aclose()
+        except Exception:
+            pass
         _logger(f"[MCP] failed {name}: {state.error}")
-        traceback.print_exc()
     return state
 
 
-def _run_async(coro):
-    """Run a coroutine from sync code without assuming no event loop exists."""
+def _run_async(coro, timeout: float = 60.0):
+    """Run all session operations on the persistent MCP loop."""
+    loop = _ensure_loop()
+    if threading.current_thread() is _LOOP_THREAD:
+        raise RuntimeError("MCP synchronous bridge cannot block its own event-loop thread")
+    future = asyncio.run_coroutine_threadsafe(coro, loop)
     try:
-        loop = asyncio.get_running_loop()
-    except RuntimeError:
-        loop = None
-    if loop and loop.is_running():
-        # Called from inside an async app — schedule and wait via a bridge thread.
-        import concurrent.futures
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            return pool.submit(asyncio.run, coro).result(timeout=60)
-    return asyncio.run(coro)
-
+        return future.result(timeout=max(1.0, float(timeout)))
+    except Exception:
+        future.cancel()
+        raise
 
 def connect_all(logger: Callable[[str], None] | None = None) -> dict[str, MCPServerState]:
     """Connect every server listed in config. Idempotent for already-live servers."""
@@ -340,28 +421,34 @@ def call_tool(server: str, tool_name: str, arguments: dict | None = None) -> str
 
 
 def shutdown() -> None:
-    """Best-effort close of all sessions (call on app exit if desired)."""
+    """Close MCP sessions on the persistent loop they were created on."""
+    global _LOOP, _LOOP_THREAD
+
     async def _close():
         for state in list(_servers.values()):
             try:
-                if state._session is not None:
-                    await state._session.__aexit__(None, None, None)
-            except Exception:
-                pass
-            try:
                 if state._cm is not None:
-                    await state._cm.__aexit__(None, None, None)
-            except Exception:
-                pass
+                    await state._cm.aclose()
+            except Exception as exc:
+                _logger(f"[MCP] close {state.name}: {type(exc).__name__}: {exc}")
             state._session = None
             state._cm = None
+            state._http_client = None
 
     try:
-        _run_async(_close())
-    except Exception:
-        pass
+        if _LOOP is not None and _LOOP.is_running():
+            _run_async(_close(), timeout=20.0)
+    except Exception as exc:
+        _logger(f"[MCP] shutdown warning: {exc}")
     _servers.clear()
-
+    loop = _LOOP
+    thread = _LOOP_THREAD
+    if loop is not None and loop.is_running():
+        loop.call_soon_threadsafe(loop.stop)
+    if thread is not None and thread.is_alive() and threading.current_thread() is not thread:
+        thread.join(timeout=2.0)
+    _LOOP = None
+    _LOOP_THREAD = None
 
 def apply_offline_policy(offline: bool) -> dict:
     """Pause internet MCP servers when offline; keep local filesystem/memory."""
@@ -383,43 +470,37 @@ def apply_offline_policy(offline: bool) -> dict:
 
 
 def boot_mcp_async(timeout: float = 8.0) -> None:
-    """Start enabled MCP servers in a daemon thread; never block main boot."""
-    import shutil
-    import threading
-    if not shutil.which("npx") and not shutil.which("node"):
-        _logger("[MCP] Node.js/npx não encontrado — MCP adiado (winget install OpenJS.NodeJS.LTS).")
-        return
+    """Connect configured MCP servers off the GUI/voice startup thread."""
+    import threading as _threading
     if not available():
-        _logger("[MCP] pacote Python 'mcp' ausente — pip install mcp")
+        _logger("[MCP] pacote Python 'mcp' ausente — instale com pip install mcp")
+        return
+    configs = _load_server_list()
+    if not configs:
+        _logger("[MCP] nenhum servidor habilitado na configuração")
         return
 
-    def _run():
+    def _run() -> None:
         try:
-            # discover/load tools with soft timeout
-            import concurrent.futures
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as ex:
-                fut = ex.submit(lambda: list_tools() if "list_tools" in dir() else None)
-                try:
-                    fut.result(timeout=timeout)
-                    _logger("[MCP] servidores iniciais carregados")
-                except Exception as e:
-                    _logger(f"[MCP] boot timeout/erro: {e}")
-        except Exception as e:
-            _logger(f"[MCP] boot fail: {e}")
+            states = connect_all()
+            connected = sum(1 for st in states.values() if st._session is not None and not st.error)
+            _logger(f"[MCP] inicialização concluída: {connected}/{len(configs)} servidor(es) conectado(s)")
+        except Exception as exc:
+            _logger(f"[MCP] boot fail: {type(exc).__name__}: {exc}")
 
-    threading.Thread(target=_run, daemon=True, name="mcp-boot").start()
-
+    _threading.Thread(target=_run, daemon=True, name="mcp-boot").start()
 
 def status_summary() -> dict:
     cfg = _load_server_list()
     out = []
     for s in cfg:
         name = s.get("name")
-        st = _servers.get(name) if isinstance(_servers, dict) else None
+        st = _servers.get(_sanitize(str(name or ""))) if isinstance(_servers, dict) else None
         out.append({
             "name": name,
             "enabled": s.get("enabled", True),
             "requires_internet": s.get("requires_internet", False),
+            "transport": s.get("transport", "stdio"),
             "tools": len(getattr(st, "tools", []) or []) if st else 0,
             "error": getattr(st, "error", "") if st else "",
         })

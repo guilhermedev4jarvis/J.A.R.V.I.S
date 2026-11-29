@@ -1,0 +1,15 @@
+{"ts": "2026-11-16T10:16:20+00:00", "kind": "protocolo_start", "tool": "protocolo", "user": "", "extra": {"protocolo": "modo_noturno", "critico": false}}
+{"ts": "2026-11-16T10:16:20+00:00", "kind": "protocolo_step", "tool": "protocolo", "user": "", "extra": {"protocolo": "modo_noturno", "step": "falar_tts", "ok": true}}
+{"ts": "2026-11-16T10:16:20+00:00", "kind": "protocolo_step", "tool": "protocolo", "user": "", "extra": {"protocolo": "modo_noturno", "step": "power_profile", "ok": false}}
+{"ts": "2026-11-16T10:16:20+00:00", "kind": "protocolo_step", "tool": "protocolo", "user": "", "extra": {"protocolo": "modo_noturno", "step": "armar_intruder_alert", "ok": true}}
+{"ts": "2026-11-16T10:16:20+00:00", "kind": "protocolo_step", "tool": "protocolo", "user": "", "extra": {"protocolo": "modo_noturno", "step": "falar_tts", "ok": true}}
+{"ts": "2026-11-16T10:16:20+00:00", "kind": "protocolo_done", "tool": "protocolo", "user": "", "extra": {"protocolo": "modo_noturno", "ok_steps": 3, "total": 4}}
+{"ts": "2026-11-16T10:16:20+00:00", "kind": "protocolo_blocked", "tool": "protocolo", "user": "", "extra": {"protocolo": "emergencia_190", "reason": "need_pin_or_biometrics"}}
+{"ts": "2026-11-16T10:59:46+00:00", "kind": "protocolo_start", "tool": "protocolo", "user": "", "extra": {"protocolo": "demo", "auth": "none_by_design"}}
+{"ts": "2026-11-16T10:59:47+00:00", "kind": "protocolo_done", "tool": "protocolo", "user": "", "extra": {"protocolo": "demo", "ok_steps": 4, "total": 5}}
+{"ts": "2026-11-16T10:59:47+00:00", "kind": "protocolo_start", "tool": "protocolo", "user": "", "extra": {"protocolo": "190", "auth": "none_by_design"}}
+{"ts": "2026-11-16T10:59:49+00:00", "kind": "protocolo_done", "tool": "protocolo", "user": "", "extra": {"protocolo": "190", "ok_steps": 1, "total": 4}}
+{"ts": "2026-11-16T14:08:35+00:00", "kind": "protocolo_start", "tool": "protocolo", "user": "", "extra": {"protocolo": "190", "auth": "none_by_design", "telephony": false}}
+{"ts": "2026-11-16T14:08:38+00:00", "kind": "protocolo_done", "tool": "protocolo", "user": "", "extra": {"protocolo": "190", "ok_steps": 1, "total": 3}}
+{"ts": "2026-11-16T17:10:46+00:00", "kind": "protocolo_start", "tool": "protocolo", "user": "", "extra": {"protocolo": "190", "auth": "none_by_design", "icsee": true}}
+{"ts": "2026-11-16T17:10:50+00:00", "kind": "protocolo_done", "tool": "protocolo", "user": "", "extra": {"protocolo": "190", "ok_steps": 0, "total": 2}}

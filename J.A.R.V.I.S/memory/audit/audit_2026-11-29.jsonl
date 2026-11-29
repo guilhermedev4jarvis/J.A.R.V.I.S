@@ -1,0 +1,532 @@
+{"ts": "2026-11-29T00:00:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910454.7544594}}
+{"ts": "2026-11-29T00:00:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:00:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:00:54+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:01:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910514.7784457}}
+{"ts": "2026-11-29T00:01:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:01:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:01:54+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:02:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910574.819665}}
+{"ts": "2026-11-29T00:02:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:02:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:02:54+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:03:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910634.8626218}}
+{"ts": "2026-11-29T00:03:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:03:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:03:54+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:04:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910694.8989289}}
+{"ts": "2026-11-29T00:04:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:04:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:04:54+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:05:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910754.9401975}}
+{"ts": "2026-11-29T00:05:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:05:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:05:54+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:06:54+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910814.9779649}}
+{"ts": "2026-11-29T00:06:54+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:06:54+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:06:54+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:07:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910875.0190256}}
+{"ts": "2026-11-29T00:07:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:07:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:07:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:08:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910935.0586827}}
+{"ts": "2026-11-29T00:08:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:08:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:08:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:09:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795910995.0896301}}
+{"ts": "2026-11-29T00:09:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:09:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:09:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:10:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911055.1254814}}
+{"ts": "2026-11-29T00:10:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:10:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:10:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:11:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911115.1614199}}
+{"ts": "2026-11-29T00:11:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:11:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:11:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:12:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911175.1950774}}
+{"ts": "2026-11-29T00:12:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:12:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:12:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:13:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911235.2277946}}
+{"ts": "2026-11-29T00:13:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:13:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:13:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:14:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911295.2531333}}
+{"ts": "2026-11-29T00:14:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:14:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:14:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:15:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911355.3145695}}
+{"ts": "2026-11-29T00:15:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:15:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:15:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:16:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911415.3500538}}
+{"ts": "2026-11-29T00:16:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:16:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:16:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:17:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911475.390513}}
+{"ts": "2026-11-29T00:17:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:17:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:17:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:18:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911535.4272535}}
+{"ts": "2026-11-29T00:18:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:18:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:18:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:19:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911595.4634275}}
+{"ts": "2026-11-29T00:19:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:19:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:19:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:20:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911655.497827}}
+{"ts": "2026-11-29T00:20:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:20:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:20:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:21:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911715.5527399}}
+{"ts": "2026-11-29T00:21:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:21:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:21:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:22:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911775.5858417}}
+{"ts": "2026-11-29T00:22:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:22:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:22:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:23:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911835.6207228}}
+{"ts": "2026-11-29T00:23:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:23:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:23:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:24:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911895.6805835}}
+{"ts": "2026-11-29T00:24:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:24:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:24:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:25:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795911955.7097116}}
+{"ts": "2026-11-29T00:25:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:25:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:25:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:26:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912015.7624013}}
+{"ts": "2026-11-29T00:26:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:26:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:26:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:27:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912075.8029864}}
+{"ts": "2026-11-29T00:27:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:27:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:27:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:28:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912135.8329687}}
+{"ts": "2026-11-29T00:28:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:28:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:28:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:29:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912195.863164}}
+{"ts": "2026-11-29T00:29:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:29:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:29:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:30:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912255.9210007}}
+{"ts": "2026-11-29T00:30:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:30:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:30:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:31:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912315.953446}}
+{"ts": "2026-11-29T00:31:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:31:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:31:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:32:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912375.988741}}
+{"ts": "2026-11-29T00:32:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:32:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:32:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:33:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912436.0258868}}
+{"ts": "2026-11-29T00:33:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:33:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:33:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:34:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912496.0674539}}
+{"ts": "2026-11-29T00:34:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:34:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:34:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:35:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912556.1124387}}
+{"ts": "2026-11-29T00:35:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:35:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:35:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:36:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912616.1480389}}
+{"ts": "2026-11-29T00:36:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:36:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:36:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:37:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912676.1765237}}
+{"ts": "2026-11-29T00:37:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:37:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:37:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:38:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912736.2132852}}
+{"ts": "2026-11-29T00:38:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:38:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:38:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:39:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912796.256437}}
+{"ts": "2026-11-29T00:39:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:39:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:39:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:40:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912856.3078883}}
+{"ts": "2026-11-29T00:40:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:40:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:40:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:41:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912916.3673568}}
+{"ts": "2026-11-29T00:41:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:41:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:41:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:42:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795912976.4030066}}
+{"ts": "2026-11-29T00:42:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:42:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:42:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:43:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913036.4378216}}
+{"ts": "2026-11-29T00:43:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:43:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:43:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:44:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913096.4904437}}
+{"ts": "2026-11-29T00:44:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:44:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:44:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:45:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913156.5308902}}
+{"ts": "2026-11-29T00:45:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:45:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:45:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:46:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913216.5662415}}
+{"ts": "2026-11-29T00:46:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:46:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:46:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:47:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913276.6121545}}
+{"ts": "2026-11-29T00:47:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:47:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:47:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:48:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913336.6597836}}
+{"ts": "2026-11-29T00:48:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:48:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:48:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:49:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913396.6805224}}
+{"ts": "2026-11-29T00:49:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:49:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:49:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:50:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913456.7245877}}
+{"ts": "2026-11-29T00:50:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:50:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:50:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:51:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913516.7478526}}
+{"ts": "2026-11-29T00:51:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:51:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:51:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:52:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913576.790023}}
+{"ts": "2026-11-29T00:52:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:52:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:52:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:53:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913636.8240588}}
+{"ts": "2026-11-29T00:53:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:53:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:53:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:54:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913696.865366}}
+{"ts": "2026-11-29T00:54:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:54:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:54:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:55:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913756.891351}}
+{"ts": "2026-11-29T00:55:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:55:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:55:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:56:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913816.9332812}}
+{"ts": "2026-11-29T00:56:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:56:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:56:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:57:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913876.9965944}}
+{"ts": "2026-11-29T00:57:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:57:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:57:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:58:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913937.033916}}
+{"ts": "2026-11-29T00:58:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:58:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:58:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T00:59:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795913997.0601776}}
+{"ts": "2026-11-29T00:59:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T00:59:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T00:59:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:00:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914057.138435}}
+{"ts": "2026-11-29T01:00:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:00:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:00:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:01:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914117.1714563}}
+{"ts": "2026-11-29T01:01:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:01:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:01:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:02:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914177.206803}}
+{"ts": "2026-11-29T01:02:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:02:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:02:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:03:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914237.2672942}}
+{"ts": "2026-11-29T01:03:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:03:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:03:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:04:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914297.3041053}}
+{"ts": "2026-11-29T01:04:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:04:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:04:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:05:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914357.3527093}}
+{"ts": "2026-11-29T01:05:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:05:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:05:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:06:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914417.3926942}}
+{"ts": "2026-11-29T01:06:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:06:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:06:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:07:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914477.4173846}}
+{"ts": "2026-11-29T01:07:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:07:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:07:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:08:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914537.4434102}}
+{"ts": "2026-11-29T01:08:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:08:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:08:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:09:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914597.4782765}}
+{"ts": "2026-11-29T01:09:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:09:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:09:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:10:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914657.5252655}}
+{"ts": "2026-11-29T01:10:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:10:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:10:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:11:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914717.5564048}}
+{"ts": "2026-11-29T01:11:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:11:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:11:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:12:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914777.6183422}}
+{"ts": "2026-11-29T01:12:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:12:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:12:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:13:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914837.649297}}
+{"ts": "2026-11-29T01:13:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:13:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:13:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:14:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914897.697233}}
+{"ts": "2026-11-29T01:14:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:14:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:14:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:15:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795914957.7374868}}
+{"ts": "2026-11-29T01:15:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:15:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:15:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:16:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915017.761758}}
+{"ts": "2026-11-29T01:16:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:16:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:16:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:17:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915077.8025272}}
+{"ts": "2026-11-29T01:17:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:17:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:17:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:18:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915137.8332043}}
+{"ts": "2026-11-29T01:18:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:18:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:18:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:19:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915197.8589668}}
+{"ts": "2026-11-29T01:19:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:19:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:19:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:20:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915257.901313}}
+{"ts": "2026-11-29T01:20:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:20:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:20:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:21:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915317.931608}}
+{"ts": "2026-11-29T01:21:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:21:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:21:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:22:57+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915377.987714}}
+{"ts": "2026-11-29T01:22:57+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:22:57+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:22:57+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:23:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915438.0229588}}
+{"ts": "2026-11-29T01:23:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:23:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:23:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:24:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915498.058153}}
+{"ts": "2026-11-29T01:24:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:24:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:24:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:25:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915558.0910594}}
+{"ts": "2026-11-29T01:25:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:25:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:25:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:26:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915618.1177704}}
+{"ts": "2026-11-29T01:26:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:26:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:26:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:27:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915678.1715555}}
+{"ts": "2026-11-29T01:27:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:27:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:27:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:28:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915738.2140572}}
+{"ts": "2026-11-29T01:28:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:28:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:28:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:29:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915798.2591736}}
+{"ts": "2026-11-29T01:29:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:29:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:29:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:30:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915858.2944522}}
+{"ts": "2026-11-29T01:30:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:30:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:30:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:31:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915918.3096838}}
+{"ts": "2026-11-29T01:31:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:31:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:31:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:32:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795915978.3687272}}
+{"ts": "2026-11-29T01:32:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:32:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:32:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:33:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916038.4027798}}
+{"ts": "2026-11-29T01:33:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:33:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:33:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:34:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916098.4281733}}
+{"ts": "2026-11-29T01:34:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:34:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:34:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:35:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916158.4688346}}
+{"ts": "2026-11-29T01:35:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:35:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:35:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:36:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916218.5169046}}
+{"ts": "2026-11-29T01:36:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:36:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:36:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:37:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916278.572621}}
+{"ts": "2026-11-29T01:37:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:37:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:37:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:38:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916338.6349502}}
+{"ts": "2026-11-29T01:38:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:38:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:38:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:39:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916398.6678188}}
+{"ts": "2026-11-29T01:39:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:39:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:39:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:40:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916458.7062075}}
+{"ts": "2026-11-29T01:40:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:40:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:40:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:41:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916518.743849}}
+{"ts": "2026-11-29T01:41:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:41:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:41:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:42:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916578.7690516}}
+{"ts": "2026-11-29T01:42:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:42:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:42:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:43:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916638.8049843}}
+{"ts": "2026-11-29T01:43:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:43:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:43:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:44:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916698.8350854}}
+{"ts": "2026-11-29T01:44:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:44:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:44:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:45:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916758.8630624}}
+{"ts": "2026-11-29T01:45:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:45:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:45:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:46:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916818.9137254}}
+{"ts": "2026-11-29T01:46:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:46:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:46:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:47:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916878.9465418}}
+{"ts": "2026-11-29T01:47:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:47:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:47:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:48:58+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916938.9662578}}
+{"ts": "2026-11-29T01:48:58+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:48:58+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:48:58+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:49:59+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795916999.004548}}
+{"ts": "2026-11-29T01:49:59+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:49:59+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:49:59+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:50:59+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795917059.0486636}}
+{"ts": "2026-11-29T01:50:59+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:50:59+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:50:59+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:51:59+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795917119.0746784}}
+{"ts": "2026-11-29T01:51:59+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T01:51:59+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T01:51:59+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T01:52:48+00:00", "kind": "power_unplugged", "tool": "anti_sabotagem_energia", "user": "", "extra": {"pct": 80}}
+{"ts": "2026-11-29T01:52:48+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "power.outage_detected", "percent": 80, "ts": 1795917168.332237}}
+{"ts": "2026-11-29T01:52:48+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "power_outage_telegram", "event": "power.outage_detected"}}
+{"ts": "2026-11-29T01:52:48+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "power_outage_telegram", "kind": "telegram"}}
+{"ts": "2026-11-29T04:54:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795928067.1844177}}
+{"ts": "2026-11-29T04:54:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T04:54:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T04:54:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T11:54:30+00:00", "kind": "power_plugged", "tool": "anti_sabotagem_energia", "user": "", "extra": {"pct": 76}}
+{"ts": "2026-11-29T11:54:31+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "power.restored", "percent": 76, "ts": 1795953271.457099}}
+{"ts": "2026-11-29T11:54:31+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "power_restored_telegram", "event": "power.restored"}}
+{"ts": "2026-11-29T11:54:31+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "power_restored_telegram", "kind": "telegram"}}
+{"ts": "2026-11-29T11:55:13+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795953313.8577325}}
+{"ts": "2026-11-29T11:55:13+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T11:55:13+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T11:55:13+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T11:56:13+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795953373.9664917}}
+{"ts": "2026-11-29T11:56:13+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T11:56:13+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T11:56:13+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:39:25+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795955965.7719917}}
+{"ts": "2026-11-29T12:39:25+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:39:25+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:39:25+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:40:25+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956025.8763366}}
+{"ts": "2026-11-29T12:40:25+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:40:25+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:40:25+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:41:25+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956085.905275}}
+{"ts": "2026-11-29T12:41:25+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:41:25+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:41:25+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:42:25+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956145.9325488}}
+{"ts": "2026-11-29T12:42:25+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:42:25+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:42:25+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:43:25+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956205.9632373}}
+{"ts": "2026-11-29T12:43:25+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:43:25+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:43:25+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:44:25+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956265.9927113}}
+{"ts": "2026-11-29T12:44:25+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:44:25+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:44:25+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:45:06+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "webcam", "mime_type": "image/jpeg", "size_bytes": 7856, "origin": "jarvis", "ts": 1795956306.1959412}}
+{"ts": "2026-11-29T12:45:06+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "webcam", "mime_type": "image/jpeg", "size_bytes": 7856, "origin": "pwa", "ts": 1795956306.1970491}}
+{"ts": "2026-11-29T12:45:12+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "webcam", "mime_type": "image/jpeg", "size_bytes": 33539, "origin": "jarvis", "ts": 1795956312.5237322}}
+{"ts": "2026-11-29T12:45:12+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "webcam", "mime_type": "image/jpeg", "size_bytes": 33539, "origin": "pwa", "ts": 1795956312.5250368}}
+{"ts": "2026-11-29T12:45:14+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "screen", "mime_type": "image/jpeg", "size_bytes": 67456, "origin": "jarvis", "ts": 1795956314.4835067}}
+{"ts": "2026-11-29T12:45:14+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "screen", "mime_type": "image/jpeg", "size_bytes": 67456, "origin": "pwa", "ts": 1795956314.4844708}}
+{"ts": "2026-11-29T12:45:26+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956326.0194194}}
+{"ts": "2026-11-29T12:45:26+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:45:26+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:45:26+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:46:26+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956386.0490067}}
+{"ts": "2026-11-29T12:46:26+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:46:26+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:46:26+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:47:26+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956446.0772386}}
+{"ts": "2026-11-29T12:47:26+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:47:26+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:47:26+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:48:26+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956506.104625}}
+{"ts": "2026-11-29T12:48:26+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:48:26+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:48:26+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:49:26+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956566.1303976}}
+{"ts": "2026-11-29T12:49:26+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:49:26+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:49:26+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T12:50:26+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795956626.1570773}}
+{"ts": "2026-11-29T12:50:26+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T12:50:26+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T12:50:26+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T13:47:36+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795960056.8443549}}
+{"ts": "2026-11-29T13:47:36+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-29T13:47:36+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-29T13:47:36+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-29T13:48:13+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "screen", "mime_type": "image/jpeg", "size_bytes": 102850, "origin": "jarvis", "ts": 1795960093.6588461}}
+{"ts": "2026-11-29T13:48:13+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "screen", "mime_type": "image/jpeg", "size_bytes": 102850, "origin": "pwa", "ts": 1795960093.6723108}}
+{"ts": "2026-11-29T13:48:17+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "webcam", "mime_type": "image/jpeg", "size_bytes": 28766, "origin": "jarvis", "ts": 1795960097.4375203}}
+{"ts": "2026-11-29T13:48:17+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "webcam", "mime_type": "image/jpeg", "size_bytes": 28766, "origin": "pwa", "ts": 1795960097.4633527}}
+{"ts": "2026-11-29T13:48:23+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "screen", "mime_type": "image/jpeg", "size_bytes": 103938, "origin": "jarvis", "ts": 1795960103.4554186}}
+{"ts": "2026-11-29T13:48:23+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "vision.remote_snapshot", "source": "screen", "mime_type": "image/jpeg", "size_bytes": 103938, "origin": "pwa", "ts": 1795960103.4657586}}

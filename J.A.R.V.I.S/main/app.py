@@ -5,6 +5,7 @@ Prefer importing symbols via the ``main`` package facade:
 """
 from __future__ import annotations
 
+import os
 from main import bootstrap as _bootstrap  # noqa: F401  — side-effect patches
 from main.state import (  # re-bind module-level names used across this file
     BASE_DIR,
@@ -711,6 +712,13 @@ class JarvisLive:
             self.ui._jarvis_live = self
         except Exception:
             pass
+        # A PWA remota referencia esta MESMA instância do runtime; não cria um
+        # segundo LLM, sessão Gemini ou registrador de actions.
+        try:
+            from server.bridge import register_runtime
+            register_runtime(self)
+        except Exception as _remote_bridge_err:
+            print(f"[REMOTE] Bridge indisponível: {_remote_bridge_err}", flush=True)
         self._asst_name     = "JARVI    S"   # updated each session from config
         self.session              = None
         self.audio_in_queue       = None
@@ -861,16 +869,35 @@ class JarvisLive:
         return {"enabled": self._wake_enabled, "awake": self._awake, "ready": ready}
 
     def _ensure_wake_detector(self) -> bool:
-        """Load the detector once (model loads on first start). Idempotent."""
+        """Load the configured offline detector once; keep the legacy backend as default."""
         if self._wake_detector is None:
-            self._wake_detector = WakeWordDetector(
-                on_detect=self._on_wake_detected,
-                logger=lambda m: print(f"[Wake] {m}"),
-                notify=lambda m: self.ui.write_log(f"SYS: {m}"),
-            )
-        if not self._wake_detector.ready:
-            return self._wake_detector.start()
-        return True
+            backend = os.getenv("JARVIS_WAKEWORD_BACKEND", "legacy").strip().lower()
+            if backend == "openwakeword":
+                try:
+                    from voice.wake_and_auth import WakeWordDetector as LocalWakeWordDetector
+                    self._wake_detector = LocalWakeWordDetector(
+                        on_wake=lambda _score: self._on_wake_detected(),
+                    )
+                    if not self._wake_detector.ready:
+                        detail = self._wake_detector.status().get("error", "modelo indisponível")
+                        self._wake_detector = None
+                        self.ui.write_log(f"ERR: OpenWakeWord indisponível: {detail}")
+                        return False
+                    self.ui.write_log("SYS: OpenWakeWord local carregado.")
+                except Exception as exc:
+                    self.ui.write_log(f"ERR: Falha ao carregar OpenWakeWord: {type(exc).__name__}")
+                    self._wake_detector = None
+                    return False
+            else:
+                self._wake_detector = WakeWordDetector(
+                    on_detect=self._on_wake_detected,
+                    logger=lambda m: print(f"[Wake] {m}"),
+                    notify=lambda m: self.ui.write_log(f"SYS: {m}"),
+                )
+        if getattr(self._wake_detector, "ready", False):
+            return True
+        starter = getattr(self._wake_detector, "start", None)
+        return bool(starter()) if callable(starter) else False
 
     def _on_wake_detected(self) -> None:
         """Called from the detector thread when 'Hey Jarvis' is heard."""
@@ -916,11 +943,13 @@ class JarvisLive:
         """Enable/disable wake word from the settings UI. Returns a status token:
         'enabled' | 'disabled' | 'need_download'."""
         if enable:
-            if not wake_is_ready():
+            backend = os.getenv("JARVIS_WAKEWORD_BACKEND", "legacy").strip().lower()
+            if backend != "openwakeword" and not wake_is_ready():
                 return "need_download"
+            if not self._ensure_wake_detector():
+                return "need_model"
             self._wake_enabled = True
             save_wake_word_enabled(True)
-            self._ensure_wake_detector()
             self.sleep(reason="wake word enabled")
             return "enabled"
         else:
@@ -939,9 +968,23 @@ class JarvisLive:
             self.wake(reason="you tapped wake")
 
     def _ui_wake_install(self) -> tuple[bool, str]:
-        """Download openwakeword + the model (runs in a UI worker thread)."""
-        # Triggered by the user pressing the button, so its progress is exactly
-        # what they are waiting to see.
+        """Install/check the selected local wake-word backend from the UI worker."""
+        if os.getenv("JARVIS_WAKEWORD_BACKEND", "legacy").strip().lower() == "openwakeword":
+            try:
+                from voice.wake_and_auth import WakeWordDetector as LocalWakeWordDetector
+                detector = LocalWakeWordDetector(on_wake=lambda _score: None)
+                status = detector.status()
+                detector.close()
+                if status.get("ready"):
+                    return True, "OpenWakeWord local já está pronto."
+                return False, (
+                    "OpenWakeWord não encontrou o modelo local. Instale requirements-voice.txt "
+                    "e configure JARVIS_WAKEWORD_MODEL_PATH com o caminho do arquivo ONNX/TFLite. "
+                    + str(status.get("error", ""))[:160]
+                )
+            except Exception as exc:
+                return False, f"OpenWakeWord indisponível: {type(exc).__name__}: {str(exc)[:140]}"
+        # Legacy backend installer is retained for existing configurations.
         return wake_install(logger=lambda m: print(f"[Wake] {m}"),
                             notify=lambda m: self.ui.write_log(f"SYS: {m}"))
 
@@ -1070,6 +1113,78 @@ class JarvisLive:
         # this object — it only ever sees what this callback returns.
         return (url, key, f"{url}/auto-login?key={key}", manual,
                 getattr(self._dashboard, "_bind_error", "") or "")
+
+    async def remote_send_text(self, text: str) -> None:
+        """Inject texto remoto na sessão já ativa (Gemini Live ou PipelineEngine)."""
+        value = str(text or "").strip()
+        if not value or len(value) > 8000:
+            raise ValueError("Mensagem vazia ou acima de 8000 caracteres.")
+        if not self.session:
+            raise RuntimeError("Sessão do J.A.R.V.I.S. ainda não está conectada.")
+        if self._wake_enabled and not self._awake:
+            self.wake(reason="remote command")
+        await self.session.send_client_content(
+            turns={"role": "user", "parts": [{"text": value}]},
+            turn_complete=True,
+        )
+        self._last_user_speech = time.monotonic()
+        try:
+            from server.bridge import publish
+            publish({"type": "remote_command_accepted", "text": value[:1000]})
+        except Exception:
+            pass
+        self.ui.write_log(f"[PWA]: {value[:500]}")
+
+    def remote_audio_start(self) -> None:
+        if not self.session or self.out_queue is None:
+            raise RuntimeError("Motor de áudio ainda não está pronto.")
+        self._phone_active = True
+        self._remote_audio_until = time.monotonic() + 2.0
+
+    async def remote_push_audio(self, pcm16: bytes) -> None:
+        """Enqueue PCM16 mono 16 kHz from the phone into the main STT path."""
+        if not pcm16:
+            return
+        if len(pcm16) > 128_000 or len(pcm16) % 2:
+            raise ValueError("Bloco PCM inválido.")
+        if not self.session or self.out_queue is None:
+            raise RuntimeError("Motor de áudio ainda não está pronto.")
+        self._phone_active = True
+        self._remote_audio_until = time.monotonic() + 1.5
+        if os.getenv("JARVIS_SPEAKER_AUTH_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}:
+            try:
+                from voice.wake_and_auth import record_recent_audio
+                record_recent_audio(pcm16, sample_rate=SEND_SAMPLE_RATE)
+            except Exception:
+                pass
+        _enqueue_latest_audio(self.out_queue, {"data": bytes(pcm16), "mime_type": "audio/pcm"})
+
+    async def remote_audio_end(self) -> None:
+        """Close a phone turn using silence frames understood by both engines."""
+        if self.out_queue is not None and self.session is not None:
+            silence = bytes(1600)  # 50 ms PCM16 mono at 16 kHz
+            for _ in range(14):
+                _enqueue_latest_audio(self.out_queue, {"data": silence, "mime_type": "audio/pcm"})
+        self._remote_audio_until = time.monotonic() + 0.85
+        await asyncio.sleep(0.05)
+
+    def remote_audio_stop(self) -> None:
+        self._phone_active = False
+        self._remote_audio_until = 0.0
+
+    async def remote_send_image(self, image: bytes, mime_type: str, question: str) -> None:
+        """Inject a user-requested snapshot into the same multimodal session."""
+        if not self.session:
+            raise RuntimeError("Sessão principal indisponível.")
+        import base64 as _base64
+        encoded = _base64.b64encode(image).decode("ascii")
+        await self.session.send_client_content(
+            turns={"role": "user", "parts": [
+                {"inline_data": {"mime_type": mime_type, "data": encoded}},
+                {"text": f"[IMAGE SOURCE: REMOTE {mime_type}]\n{str(question)[:1000]}"},
+            ]},
+            turn_complete=True,
+        )
 
     def _on_text_command(self, text: str):
         if not self._loop or not self.session:
@@ -1707,7 +1822,47 @@ class JarvisLive:
                     args["file_path"] = self.ui.current_file
                 _ctx = {"player": self.ui, "speak": self.speak,
                         "response": None, "session_memory": None}
-                r = await loop.run_in_executor(None, lambda: self._action_registry.run(name, args, _ctx))
+                _action_key = str(args.get("action") or args.get("operation") or "").strip().lower()
+                _needs_human = (
+                    (name == "compras_assistidas" and _action_key in {
+                        "adicionar_ao_carrinho", "selecionar_entrega", "selecionar_endereco_salvo", "fluxo_visao"})
+                    or (name == "bloqueador_intruso_rede" and _action_key in {"quarantine", "release"})
+                    # Shell tools are approval-gated even when the model omitted
+                    # the action field (e.g. intent=...); only read-only status is exempt.
+                    or (name in {"powershell_cmd", "powershell_assist"} and _action_key not in {"status", "history", "list"})
+                )
+                if _needs_human:
+                    try:
+                        if os.getenv("JARVIS_SPEAKER_AUTH_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}:
+                            from voice.wake_and_auth import verify_recent_speaker
+                            _speaker = verify_recent_speaker()
+                            if not _speaker.accepted:
+                                r = ("Ação bloqueada: a verificação vocal local não confirmou o locutor "
+                                     f"(motivo={_speaker.detail}, score={_speaker.score:.3f}).")
+                                raise PermissionError(r)
+                        from server.confirmation import run_action_with_approval
+
+                        def _invoke_after_human_approval():
+                            # Convert the human's UI approval into the legacy
+                            # per-action confirmation flag only AFTER that click.
+                            approved_args = dict(args)
+                            if name == "compras_assistidas":
+                                approved_args["confirmado"] = True
+                            elif name == "bloqueador_intruso_rede":
+                                approved_args["confirmed"] = True
+                            elif name in {"powershell_cmd", "powershell_assist"}:
+                                approved_args["force"] = True
+                            return self._action_registry.run(name, approved_args, _ctx)
+
+                        r = await run_action_with_approval(
+                            self, name, args, _invoke_after_human_approval, timeout=90.0,
+                        )
+                    except PermissionError as _speaker_denial:
+                        r = str(_speaker_denial)
+                    except Exception as _approval_err:
+                        r = f"Ação cancelada: falha na confirmação humana ({type(_approval_err).__name__})."
+                else:
+                    r = await loop.run_in_executor(None, lambda: self._action_registry.run(name, args, _ctx))
                 result = r or "Done."
                 # web_search: mirror results to the on-screen content panel
                 if (name == "web_search" and r
@@ -1862,6 +2017,12 @@ class JarvisLive:
             
             if not self.ui.muted and not self._phone_active:
                 data = indata.tobytes()
+                if os.getenv("JARVIS_SPEAKER_AUTH_ENABLED", "false").strip().lower() in {"1", "true", "yes", "on"}:
+                    try:
+                        from voice.wake_and_auth import record_recent_audio
+                        record_recent_audio(data, sample_rate=SEND_SAMPLE_RATE)
+                    except Exception:
+                        pass
                 # The callback runs later on the event-loop thread. Use a
                 # bounded enqueue helper there: put_nowait directly can raise
                 # QueueFull asynchronously and spam "Exception in callback".
@@ -1995,12 +2156,22 @@ class JarvisLive:
                         else:
                             if self._turn_done_event and self._turn_done_event.is_set():
                                 self._turn_done_event.clear()
-                            # Split into ~50 ms chunks so interrupt() stops audio within 50 ms
-                            # (24000 Hz × 2 bytes/sample × 0.05 s = 2400 bytes per slice)
+                            # Split into ~50 ms chunks; fan out the identical PCM to
+                            # authenticated PWA clients without changing PC playback.
                             _audio_data = response.data
                             _SLICE = 2400
                             for _i in range(0, len(_audio_data), _SLICE):
-                                self.audio_in_queue.put_nowait(_audio_data[_i : _i + _SLICE])
+                                _pcm_chunk = _audio_data[_i : _i + _SLICE]
+                                self.audio_in_queue.put_nowait(_pcm_chunk)
+                                try:
+                                    from server.bridge import client_count as _remote_clients, publish as _remote_publish
+                                    if _remote_clients():
+                                        import base64 as _remote_b64
+                                        _remote_publish({"type": "assistant_audio",
+                                            "audio": _remote_b64.b64encode(_pcm_chunk).decode("ascii"),
+                                            "sample_rate": RECEIVE_SAMPLE_RATE})
+                                except Exception:
+                                    pass
 
                     if response.server_content:
                         sc = response.server_content
@@ -2016,6 +2187,11 @@ class JarvisLive:
                             # twice AND made the avatar mouth it twice.
                             if txt and not _is_repeat_chunk(txt, out_buf):
                                 out_buf.append(txt)
+                                try:
+                                    from server.bridge import publish as _remote_publish
+                                    _remote_publish({"type": "assistant_delta", "text": txt})
+                                except Exception:
+                                    pass
                                 # Hand the words to the mouth as they arrive, so
                                 # the avatar can form the consonants the audio
                                 # alone cannot show. Pure string work — it adds
@@ -2027,10 +2203,20 @@ class JarvisLive:
                             if txt:
                                 in_buf.append(txt)
                                 self._last_user_speech = time.monotonic()
+                                try:
+                                    from server.bridge import publish as _remote_publish
+                                    _remote_publish({"type": "user_transcript", "text": txt})
+                                except Exception:
+                                    pass
 
                         if sc.turn_complete:
                             if self._turn_done_event:
                                 self._turn_done_event.set()
+                            try:
+                                from server.bridge import publish as _remote_publish
+                                _remote_publish({"type": "turn_complete"})
+                            except Exception:
+                                pass
 
                             # If this turn_complete ends an interrupted response, clear the
                             # flag and skip all further processing for that turn.
@@ -2523,8 +2709,10 @@ class JarvisLive:
             try:
                 chunk = await asyncio.wait_for(q.get(), timeout=1.0)
             except asyncio.TimeoutError:
-                # No audio for 1 s → phone mic inactive, give PC mic back
-                self._phone_active = False
+                # The legacy dashboard and the PWA share the same phone-active
+                # guard. Do not re-open the PC mic while a PWA frame is arriving.
+                if time.monotonic() >= getattr(self, "_remote_audio_until", 0.0):
+                    self._phone_active = False
                 continue
             self._phone_active = True   # phone is streaming — silence PC mic
             with self._speaking_lock:
@@ -2706,6 +2894,12 @@ class JarvisLive:
             hide = self.ui.hide_confirm,
             log  = self.ui.write_log,
         )
+        try:
+            from server.bridge import register_runtime, install_confirmation_bridge
+            register_runtime(self, self._loop)
+            install_confirmation_bridge(self.ui)
+        except Exception as _remote_confirm_err:
+            print(f"[REMOTE] Confirmação remota desativada: {_remote_confirm_err}", flush=True)
         set_trim_notifier(self.ui.write_log)
 
         # Tell the device picker the exact rates the streams open at, from the
@@ -2728,6 +2922,14 @@ class JarvisLive:
         except Exception as e:
             print(f"[Dashboard] Disabled: {e}")
             self._dashboard = None
+
+        # PWA HUD separada, mas acoplada ao mesmo JarvisLive/session. Bind padrão
+        # é 127.0.0.1; expor na LAN exige configuração explícita e HTTPS/VPN.
+        try:
+            from server.app import start_embedded
+            await start_embedded(self)
+        except Exception as _remote_start_err:
+            print(f"[REMOTE] PWA não iniciada: {_remote_start_err}", flush=True)
 
         while True:
             try:

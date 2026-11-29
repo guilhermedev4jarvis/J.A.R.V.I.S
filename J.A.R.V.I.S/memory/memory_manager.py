@@ -667,6 +667,14 @@ def add_episode(text: str, role: str = "user",
         with EPISODES_PATH.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
+    # SQLite FTS5 is the local searchable episodic index. JSONL remains the
+    # compatibility/export source so older releases can still read history.
+    try:
+        from memory.episodic_store import append_episode as _index_episode
+        _index_episode(entry)
+    except Exception as exc:
+        print(f"[Memory] episodic SQLite index skip: {type(exc).__name__}: {exc}")
+
     # Graph: ensure entity nodes exist and weak co-mention links
     ents = entry["entities"]
     for e in ents:
@@ -720,7 +728,7 @@ def search_episodes(query: str, limit: int = _EPISODE_SEARCH_LIMIT) -> str:
     query = (query or "").strip()
     limit = max(1, min(int(limit or _EPISODE_SEARCH_LIMIT), 20))
 
-    # Try Chroma first
+    # Optional vector retrieval first; all history is also indexed locally by FTS5.
     try:
         chroma_hits = _chroma_search(query, limit=limit)
         if chroma_hits:
@@ -728,6 +736,15 @@ def search_episodes(query: str, limit: int = _EPISODE_SEARCH_LIMIT) -> str:
             return "Episodes (semantic):\n" + "\n".join(lines)
     except Exception:
         pass
+
+    try:
+        from memory.episodic_store import search_episodes as _fts_search
+        fts_hits = _fts_search(query, limit=limit)
+        if fts_hits:
+            lines = [f"[{h.get('ts', '')}] {h.get('text', '')[:200]}" for h in fts_hits]
+            return "Episodes (SQLite FTS5):\n" + "\n".join(lines)
+    except Exception as exc:
+        print(f"[Memory] FTS lookup fallback: {type(exc).__name__}: {exc}")
 
     words = [w for w in re.split(r"[^\w]+", query.lower()) if len(w) > 1]
     rows = _iter_episodes()
@@ -817,8 +834,16 @@ def _chroma_search(query: str, limit: int = 5) -> list[dict]:
 def episode_stats() -> dict:
     rows = _iter_episodes()
     graph = load_graph()
+    try:
+        from memory.episodic_store import stats as _episodic_stats
+        indexed = _episodic_stats()
+    except Exception:
+        indexed = {}
     return {
         "episodes": len(rows),
+        "episodes_indexed": indexed.get("episodes_indexed", 0),
+        "days_compacted": indexed.get("days_compacted", 0),
+        "episodic_database": indexed.get("database", ""),
         "graph_nodes": len(graph.get("nodes") or {}),
         "graph_edges": len(graph.get("edges") or []),
         "episodes_path": str(EPISODES_PATH),

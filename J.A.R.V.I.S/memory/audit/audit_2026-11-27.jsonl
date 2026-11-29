@@ -1,0 +1,144 @@
+{"ts": "2026-11-27T19:02:09+00:00", "kind": "power_plugged", "tool": "anti_sabotagem_energia", "user": "", "extra": {"pct": 75}}
+{"ts": "2026-11-27T19:02:10+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "power.restored", "percent": 75, "ts": 1795806130.0031347}}
+{"ts": "2026-11-27T19:02:10+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "power_restored_telegram", "event": "power.restored"}}
+{"ts": "2026-11-27T19:02:10+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "power_restored_telegram", "kind": "telegram"}}
+{"ts": "2026-11-27T19:02:18+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795806138.9855247}}
+{"ts": "2026-11-27T19:02:18+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T19:02:18+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T19:02:18+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:09:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795813744.299009}}
+{"ts": "2026-11-27T21:09:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:09:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:09:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:09:05+00:00", "kind": "clima_alert", "tool": "radar_climatico_rp", "user": "", "extra": {"alert": true, "storm": true, "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP"}}
+{"ts": "2026-11-27T21:09:05+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "weather.storm_alert", "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP", "storm": true, "ts": 1795813745.0437438}}
+{"ts": "2026-11-27T21:09:05+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "event": "weather.storm_alert"}}
+{"ts": "2026-11-27T21:09:05+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "kind": "telegram"}}
+{"ts": "2026-11-27T21:10:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795813804.339278}}
+{"ts": "2026-11-27T21:10:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:10:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:10:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:11:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795813864.377548}}
+{"ts": "2026-11-27T21:11:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:11:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:11:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:12:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795813924.4110518}}
+{"ts": "2026-11-27T21:12:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:12:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:12:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:13:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795813984.4452622}}
+{"ts": "2026-11-27T21:13:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:13:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:13:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:14:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814044.482347}}
+{"ts": "2026-11-27T21:14:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:14:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:14:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:15:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814104.5172064}}
+{"ts": "2026-11-27T21:15:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:15:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:15:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:16:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814164.549237}}
+{"ts": "2026-11-27T21:16:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:16:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:16:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:17:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814224.596993}}
+{"ts": "2026-11-27T21:17:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:17:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:17:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:18:04+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814284.63086}}
+{"ts": "2026-11-27T21:18:04+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:18:04+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:18:04+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:26:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814815.8627424}}
+{"ts": "2026-11-27T21:26:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:26:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:26:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:26:56+00:00", "kind": "clima_alert", "tool": "radar_climatico_rp", "user": "", "extra": {"alert": true, "storm": true, "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP"}}
+{"ts": "2026-11-27T21:26:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "weather.storm_alert", "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP", "storm": true, "ts": 1795814816.6802206}}
+{"ts": "2026-11-27T21:26:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "event": "weather.storm_alert"}}
+{"ts": "2026-11-27T21:26:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "kind": "telegram"}}
+{"ts": "2026-11-27T21:27:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814875.9056406}}
+{"ts": "2026-11-27T21:27:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:27:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:27:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:28:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814935.9444945}}
+{"ts": "2026-11-27T21:28:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:28:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:28:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:29:55+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795814995.993596}}
+{"ts": "2026-11-27T21:29:55+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:29:55+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:29:55+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:30:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815056.0386918}}
+{"ts": "2026-11-27T21:30:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:30:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:30:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:31:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815116.0736074}}
+{"ts": "2026-11-27T21:31:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:31:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:31:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:32:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815176.114729}}
+{"ts": "2026-11-27T21:32:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:32:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:32:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:33:56+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815236.1655393}}
+{"ts": "2026-11-27T21:33:56+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:33:56+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:33:56+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:35:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815327.3029037}}
+{"ts": "2026-11-27T21:35:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:35:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:35:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:35:28+00:00", "kind": "clima_alert", "tool": "radar_climatico_rp", "user": "", "extra": {"alert": true, "storm": true, "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP"}}
+{"ts": "2026-11-27T21:35:28+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "weather.storm_alert", "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP", "storm": true, "ts": 1795815328.115169}}
+{"ts": "2026-11-27T21:35:28+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "event": "weather.storm_alert"}}
+{"ts": "2026-11-27T21:35:28+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "kind": "telegram"}}
+{"ts": "2026-11-27T21:36:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815387.3388495}}
+{"ts": "2026-11-27T21:36:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:36:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:36:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:37:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815447.3820894}}
+{"ts": "2026-11-27T21:37:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:37:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:37:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:38:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815507.4226427}}
+{"ts": "2026-11-27T21:38:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:38:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:38:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:39:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815567.4504926}}
+{"ts": "2026-11-27T21:39:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:39:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:39:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:40:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815627.4773214}}
+{"ts": "2026-11-27T21:40:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:40:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:40:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:41:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815687.5046556}}
+{"ts": "2026-11-27T21:41:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:41:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:41:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:42:27+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815747.5308263}}
+{"ts": "2026-11-27T21:42:27+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:42:27+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:42:27+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:44:15+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815855.8980527}}
+{"ts": "2026-11-27T21:44:15+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:44:15+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:44:15+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:44:16+00:00", "kind": "clima_alert", "tool": "radar_climatico_rp", "user": "", "extra": {"alert": true, "storm": true, "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP"}}
+{"ts": "2026-11-27T21:44:16+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "weather.storm_alert", "max_precip_mm": 3.7, "max_prob": 94, "max_gust": 25.2, "city": "São José do Rio Preto - SP", "storm": true, "ts": 1795815856.6258783}}
+{"ts": "2026-11-27T21:44:16+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "event": "weather.storm_alert"}}
+{"ts": "2026-11-27T21:44:16+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "storm_only_notify", "kind": "telegram"}}
+{"ts": "2026-11-27T21:45:15+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815915.9424176}}
+{"ts": "2026-11-27T21:45:15+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:45:15+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:45:15+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:46:15+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795815975.9771705}}
+{"ts": "2026-11-27T21:46:15+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:46:15+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:46:15+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
+{"ts": "2026-11-27T21:47:16+00:00", "kind": "event_publish", "tool": "event_bus", "user": "", "extra": {"event": "system.service_healed", "service": "telegram", "ts": 1795816036.022177}}
+{"ts": "2026-11-27T21:47:16+00:00", "kind": "service_healed", "tool": "self_healing", "user": "", "extra": {"service": "telegram"}}
+{"ts": "2026-11-27T21:47:16+00:00", "kind": "event_rule_fire", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "event": "system.service_healed"}}
+{"ts": "2026-11-27T21:47:16+00:00", "kind": "event_action_ok", "tool": "event_bus", "user": "", "extra": {"rule": "service_healed_log", "kind": "telegram"}}
