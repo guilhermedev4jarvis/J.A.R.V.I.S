@@ -185,6 +185,20 @@ def _refresh_live_action_registry(player) -> str:
         # Atomic reference replacement: dispatchers already running finish with
         # their previous registry; subsequent calls use the new one.
         live._action_registry = registry
+        try:
+            from core.action_loader import set_live_registry
+            set_live_registry(registry)
+        except Exception:
+            pass
+        try:
+            from core.anti_refusal import on_actions_changed
+            on_actions_changed()
+        except Exception:
+            try:
+                from core.capabilities import write_cache_from_registry
+                write_cache_from_registry(registry)
+            except Exception:
+                pass
         live.request_reconnect(keep_context=True, reason="hot reload: registro de ações atualizado")
         return f"registro ativo atualizado ({len(registry.names())} ações); reconexão solicitada"
     except Exception as exc:

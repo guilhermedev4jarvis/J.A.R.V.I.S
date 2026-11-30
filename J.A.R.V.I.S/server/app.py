@@ -240,6 +240,65 @@ def create_app(runtime: Any = None) -> FastAPI:
             raise HTTPException(status_code=503, detail=f"Falha no áudio: {type(exc).__name__}")
         return {"ok": True, "bytes_received": len(data), "sample_rate": sample_rate}
 
+    
+    @app.post("/api/biometric/face")
+    async def biometric_face(request: Request, _=Depends(auth)):
+        body = await request.json()
+        b64 = str(body.get("image_base64") or "").strip()
+        if "," in b64:
+            b64 = b64.split(",", 1)[1]
+        if not b64:
+            raise HTTPException(status_code=400, detail="Imagem ausente.")
+        tmp = Path("cache") / "remote_face_probe.jpg"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(base64.b64decode(b64))
+        from core import owner_gate
+        res = await asyncio.to_thread(owner_gate.verify_face, str(tmp), camera=False)
+        if res.get("accepted"):
+            owner_gate.touch_activity()
+            return {"ok": True, "accepted": True, "score": res.get("score"), "detail": "Rosto reconhecido e sessao desbloqueada."}
+        return {"ok": False, "accepted": False, "score": res.get("score"), "detail": res.get("detail", "Rosto nao reconhecido.")}
+
+    
+    @app.get("/api/auth/mode")
+    async def get_auth_mode_api(_=Depends(auth)):
+        from core import owner_gate
+        return {"mode": owner_gate.get_auth_mode(), "phone_trusted": owner_gate.has_valid_phone_trust()}
+
+    @app.post("/api/auth/mode")
+    async def set_auth_mode_api(request: Request, _=Depends(auth)):
+        body = await request.json()
+        from core import owner_gate
+        m = owner_gate.set_auth_mode(str(body.get("mode") or "computador"))
+        return {"ok": True, "mode": m}
+
+    @app.post("/api/biometric/triple")
+    async def biometric_triple_phone(request: Request, _=Depends(auth)):
+        body = await request.json()
+        pwd = str(body.get("password") or "").strip()
+        human_ok = bool(body.get("human_confirmed"))
+        b64 = str(body.get("image_base64") or "").strip()
+        if "," in b64:
+            b64 = b64.split(",", 1)[1]
+
+        from core import owner_gate
+        if not owner_gate.password_ok(pwd):
+            raise HTTPException(status_code=403, detail="Senha mestra incorreta.")
+        if not human_ok:
+            raise HTTPException(status_code=403, detail="Confirmacao humana obrigatoria.")
+        if not b64:
+            raise HTTPException(status_code=400, detail="Foto facial obrigatoria.")
+
+        tmp = Path("cache") / "remote_triple_face.jpg"
+        tmp.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_bytes(base64.b64decode(b64))
+        res = await asyncio.to_thread(owner_gate.verify_face, str(tmp), camera=False)
+        if not res.get("accepted"):
+            raise HTTPException(status_code=403, detail=f"Facial recusada (score={res.get('score')}): {res.get('detail')}")
+
+        owner_gate.grant_remote_phone_trust(ttl_sec=300)
+        return {"ok": True, "score": res.get("score"), "detail": "Verificacao tripla aprovada por 5 minutos!"}
+
     @app.post("/api/vision")
     async def vision(body: VisionBody, _=Depends(auth)):
         runtime_obj = get_runtime()

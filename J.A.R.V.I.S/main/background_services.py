@@ -86,6 +86,13 @@ def start_all(player: Any = None) -> None:
         from actions.system._self_healing import start_watchdog
         start_watchdog()
 
+    def _screen_stream():
+        from core.continuous_screen_stream import screen_stream
+        screen_stream.start()
+    def _coder():
+        from core.live_coder import live_coder
+        live_coder.init_core()
+
     _boot("Self-healing watchdog", _heal)
     _boot("MCP servers", _mcp)
     _boot("Daily episodic memory compactor", _memory_daily)
@@ -99,6 +106,8 @@ def start_all(player: Any = None) -> None:
     _boot("Radar climático Rio Preto", _clima)
     _boot("Diário cognitivo", _diario)
     _boot("Watchdog internet", _watchdog)
+    _boot("Screen stream (OBS-Mode)", _screen_stream)
+    _boot("Core Live Coder Engine", _coder)
 
 
 __all__ = ["start_all"]

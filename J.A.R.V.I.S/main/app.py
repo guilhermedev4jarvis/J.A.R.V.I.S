@@ -399,9 +399,9 @@ def _describe_limits(has_vision: bool, has_mic: bool) -> str:
     language.
     """
     out = [
-        "- Anything not listed above is outside your reach. Say so in one clause "
-        "and offer the nearest thing you can actually do — never mime an action "
-        "you cannot take, and never report a result you did not get.",
+        "- Prefer the tool list above. If a request seems missing, try the closest "
+        "tool (especially code_studio / programacao) before refusing. Only after "
+        "a real tool failure say you cannot do it — never invent a result.",
         "- You act on this machine only. You cannot reach the user's other "
         "devices, accounts or hardware except through the tools listed above.",
         "- You remember what is in the memory block and what has been said this "
@@ -1419,13 +1419,17 @@ class JarvisLive:
 
         _names = {(d.get("name") if isinstance(d, dict) else getattr(d, "name", ""))
                   for d in _all_decls}
+        # Capacidades NÃO são mais injetadas aqui.
+        # Fonte da verdade: function_declarations (tools=...) + pasta actions/
+        # via core.capabilities / tool programacao (mode=list).
         sys_prompt = _render_prompt(sys_prompt, {
             "assistant_name": self._asst_name,
             "platform": f"{_platform.system()} {_platform.release()}".strip(),
-            "capabilities": _describe_tools(_all_decls),
-            "limits": _describe_limits(
-                has_vision="screen_process" in _names,
-                has_mic=True,
+            "capabilities": "(ver tools registradas; use programacao mode=list se precisar listar)",
+            "limits": (
+                "Não recuse com base em memória estática. "
+                "As tools enviadas nesta sessão e a pasta actions/ são a base. "
+                "Se em dúvida, chame programacao com mode=list e só então diga o que falta."
             ),
         })
 
@@ -1590,6 +1594,14 @@ class JarvisLive:
 
     async def _execute_tool(self, fc) -> types.FunctionResponse:
         name = fc.name
+        try:
+            from core.action_loader import resolve_tool_name
+            _resolved = resolve_tool_name(name)
+            if _resolved != name:
+                self.ui.write_log(f"SYS: alias {name} → {_resolved}")
+                name = _resolved
+        except Exception:
+            pass
         # Session lock + critical revalidation (Stage 2 security)
         try:
             if _owner_gate is not None:
@@ -1900,8 +1912,12 @@ class JarvisLive:
         # Audit high-stakes tool results (redacted).
         try:
             if _audit is not None:
-                _risk = "destructive" if (_is_destructive and _is_destructive(name, args)) else "review"
-                if _risk == "destructive" or name in ("desktop_agent", "computer_settings", "file_manager", "send_message"):
+                try:
+                    from core.risk_policy import risk_of_tool
+                    _risk = risk_of_tool(name)
+                except Exception:
+                    _risk = "destructive" if (_is_destructive and _is_destructive(name, args)) else "review"
+                if _risk in ("destructive", "critical", "review") or name in ("desktop_agent", "computer_settings", "file_manager", "send_message"):
                     _audit.log_tool(name, args, str(result)[:1500], risk=_risk)
         except Exception as _aud_err:
             _log_exc("audit log", _aud_err)
@@ -2230,6 +2246,7 @@ class JarvisLive:
                             full_in = " ".join(in_buf).strip()
                             if full_in:
                                 self._last_out_logged = ""   # new exchange
+                                self._last_user_text = full_in
                                 self.ui.write_log(f"You: {full_in}")
                                 self._session_log.append(f"User: {full_in}")
                                 if self._dashboard:
@@ -2257,6 +2274,21 @@ class JarvisLive:
                                         "text": full_out,
                                         "ts": datetime.now().isoformat(),
                                     }))
+                                # Anti-recusa: se negou algo que existe em actions/, força verificação
+                                try:
+                                    from core.anti_refusal import guard_assistant_text
+                                    _guard = guard_assistant_text(
+                                        full_out,
+                                        getattr(self, "_last_user_text", "") or "",
+                                    )
+                                    if _guard.blocked and _guard.follow_up and self.session:
+                                        self.ui.write_log(f"SYS: anti-recusa — {_guard.message}")
+                                        asyncio.create_task(self.session.send_client_content(
+                                            turns={"role": "user", "parts": [{"text": _guard.follow_up}]},
+                                            turn_complete=True,
+                                        ))
+                                except Exception as _ar_err:
+                                    print(f"[ANTI-REFUSAL] skip: {_ar_err}")
                             out_buf = []
 
                             if self._vision_close_pending:

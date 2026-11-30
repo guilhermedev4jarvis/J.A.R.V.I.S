@@ -1,0 +1,170 @@
+/* J.A.R.V.I.S. // MARK LXI — BLACK HUD THEME (Replica fiel da UI Local) */
+:root {
+  --bg: #000000;
+  --panel: #050709;
+  --panel-alt: #090c10;
+  --border: #1b222c;
+  --border-hi: #38bdf8;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --accent: #38bdf8;
+  --ok: #22c55e;
+  --danger: #ef4444;
+  --mono: 'Consolas', 'JetBrains Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  font-family: var(--mono) !important;
+  min-height: 100vh;
+}
+.grid-noise { display: none !important; }
+
+/* Login Screen */
+.login-screen {
+  min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #000;
+}
+.login-card {
+  width: 100%; max-width: 420px; background: var(--panel);
+  border: 1px solid var(--border); padding: 28px; border-radius: 4px;
+}
+.brand-mark { font-size: 1.6rem; letter-spacing: 6px; font-weight: 700; color: #fff; }
+.brand-mark span { color: var(--accent); }
+
+/* Topbar estilo MARK LXI */
+.shell { max-width: 1600px; margin: 0 auto; padding: 10px 14px; }
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  border: 1px solid var(--border); background: var(--panel);
+  padding: 8px 16px; margin-bottom: 10px; border-radius: 2px;
+}
+.brand-line { display: flex; align-items: center; gap: 12px; }
+.brand-icon {
+  width: 26px; height: 26px; border: 1px solid var(--text);
+  display: grid; place-items: center; font-weight: bold; font-size: 0.85rem;
+}
+.topbar-center { text-align: center; }
+.topbar-center strong {
+  display: block; font-size: 1.15rem; letter-spacing: 6px;
+  border: 1px solid var(--border); padding: 2px 24px; color: #fff;
+}
+.topbar-center small { font-size: 0.65rem; color: var(--muted); letter-spacing: 2px; }
+.top-actions { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; }
+.connection { display: flex; align-items: center; gap: 6px; color: var(--ok); }
+.connection i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+/* Grid Principal 3 Colunas (Telemetria | Esfera Central | Terminal & Comandos) */
+.hud-main-grid {
+  display: grid;
+  grid-template-columns: 260px 1fr 390px;
+  gap: 10px;
+  align-items: stretch;
+}
+@media (max-width: 1100px) {
+  .hud-main-grid { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: var(--panel) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 2px !important;
+  padding: 12px !important;
+  box-shadow: none !important;
+}
+.panel-head {
+  display: flex; justify-content: space-between; align-items: center;
+  border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 10px;
+}
+.eyebrow { font-size: 0.65rem; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+.panel-head h2 { font-size: 0.8rem; letter-spacing: 2px; margin: 2px 0 0 0; text-transform: uppercase; color: #fff; }
+.mini-tag, .state-pill {
+  font-size: 0.62rem; padding: 2px 7px; border: 1px solid var(--border);
+  color: var(--accent); letter-spacing: 1.5px; text-transform: uppercase;
+}
+
+/* Coluna Esquerda: Telemetria Minimalista */
+.hud-left { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.stat-row { margin-bottom: 10px; }
+.stat-label { display: flex; justify-content: space-between; font-size: 0.72rem; margin-bottom: 4px; color: var(--muted); }
+.stat-label strong { color: #fff; }
+.meter { height: 6px; background: #0d1117; border: 1px solid var(--border); width: 100%; }
+.meter span { display: block; height: 100%; background: #cbd5e1; width: 0%; transition: width 0.3s; }
+
+.status-badges { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.sys-badge {
+  border: 1px solid var(--border); padding: 7px 10px; font-size: 0.68rem;
+  letter-spacing: 2px; text-align: center; color: #cbd5e1; background: #030507;
+}
+
+/* Coluna Central: Esfera de Partículas + Controles Discretos */
+.hud-center {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  background: #000000 !important; min-height: 520px; position: relative;
+}
+#particle-orb-canvas {
+  width: 100%; max-width: 420px; height: 360px; display: block; margin: auto;
+}
+.center-caption { text-align: center; margin-bottom: 10px; }
+.center-caption span { font-size: 0.75rem; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+.center-controls {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%;
+  padding-top: 8px; border-top: 1px solid #11161d;
+}
+
+/* Botões estilo Terminal Mark LXI */
+button {
+  background: #080b10; color: #e2e8f0; border: 1px solid var(--border);
+  padding: 7px 12px; font-family: var(--mono); font-size: 0.72rem;
+  letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer; border-radius: 2px;
+}
+button:hover { border-color: var(--accent); color: #fff; }
+button.primary, .mic-button { border-color: #475569; background: #0d131c; color: #fff; }
+button.danger { border-color: #7f1d1d; color: #fca5a5; }
+button.small { padding: 5px 9px; font-size: 0.66rem; }
+
+/* Coluna Direita: Registro de Atividades + Módulos + Entrada de Comando */
+.hud-right { display: flex; flex-direction: column; gap: 10px; }
+.messages {
+  height: 240px; overflow-y: auto; font-size: 0.76rem; line-height: 1.5;
+  padding: 8px; background: #020305; border: 1px solid var(--border);
+}
+.messages .msg { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #0e131a; }
+
+.chat-form { display: flex; gap: 6px; }
+.chat-form input {
+  flex: 1; background: #020305; border: 1px solid var(--border); color: #fff;
+  padding: 9px 10px; font-family: var(--mono); font-size: 0.78rem; outline: none;
+}
+.chat-form input:focus { border-color: var(--accent); }
+
+/* Player Remoto & Visão */
+.remote-audio-box { width: 100%; height: 32px; margin: 6px 0; filter: invert(92%) contrast(105%); }
+.quick-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.vision-frame img { width: 100%; max-height: 150px; object-fit: contain; border: 1px solid var(--border); }
+
+/* Modo Limpo (Tecla H) */
+body.clean-hud .hud-left,
+body.clean-hud .hud-right,
+body.clean-hud .hud-bottom,
+body.clean-hud .manual-panel { display: none !important; }
+body.clean-hud .hud-main-grid { grid-template-columns: 1fr; }
+body.clean-hud .hud-center { min-height: 82vh; border: none !important; }
+
+/* Rodapé Colapsável / Discreto */
+.hud-bottom {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 10px; margin-top: 10px;
+}
+.manual-panel { margin-top: 10px; }
+.manual-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px; margin-top: 8px;
+}
+.manual-card { border: 1px solid var(--border); padding: 10px; background: #020305; }
+.manual-card h3 { font-size: 0.76rem; color: #fff; margin: 0 0 4px 0; letter-spacing: 1px; }
+.manual-card p { font-size: 0.7rem; color: var(--muted); margin: 0 0 6px 0; }
+.manual-card code { display: block; font-size: 0.68rem; color: #94a3b8; line-height: 1.4; }
+.hidden { display: none !important; }

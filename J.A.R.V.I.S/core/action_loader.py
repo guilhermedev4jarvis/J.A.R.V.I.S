@@ -38,35 +38,49 @@ from typing import Callable, Optional
 # Thin alias modules under actions/ still register their own TOOL; this map is
 # the single source of truth for consolidations (Stage 1).
 TOOL_ALIASES: dict[str, str] = {
+    # system / monitor
     "system_health": "system_monitor",
     "resource_governor": "system_monitor",
     "background_monitor": "system_monitor",
     "system_resources_monitor": "system_monitor",
     "monitor_tool": "system_monitor",
     "hwmonitor_integration": "system_monitor",
+    # games
     "game_assist": "game_assistant",
     "game_coach": "game_assistant",
     "game_helper": "game_assistant",
     "game_player": "game_assistant",
     "game_updater": "game_assistant",
-    "code_assist": "code_studio",
-    "code_helper": "code_studio",
-    "code_forge": "code_studio",
-    "code_review_local": "code_studio",
-    "dev_agent": "code_studio",
-    "self_program": "code_studio",
-    "programador": "code_studio",
-                "clipboard_smart": "clipboard",
-    "file_controller": "file_manager",
-    "file_processor": "file_manager",
-    "file_organize": "file_manager",
+    # code → programacao (canônico) via code_studio
+    "code_assist": "programacao",
+    "code_helper": "programacao",
+    "code_forge": "programacao",
+    "code_review_local": "programacao",
+    "dev_agent": "programacao",
+    "self_program": "programacao",
+    "programador": "programacao",
+    "code_studio": "programacao",
+    # desktop
+    "clipboard_smart": "clipboard",
     "window_manager": "desktop_control",
     "computer_control": "desktop_control",
     "desktop_agent": "desktop_control",
+    # files
+    "file_controller": "file_manager",
+    "file_processor": "file_manager",
+    "file_organize": "file_manager",
+    # network
     "network_status": "network_manager",
     "network_guard": "network_manager",
+    # fitness
     "modo_treinador": "treinador",
     "treino_hoje": "treinador",
+    # home
+    "controle_media_casa": "smart_home",
+    "smart_climate": "smart_home",
+    "simulador_presenca": "smart_home",
+    # skills
+    "criador_skill_por_voz": "programacao",
 }
 
 
@@ -97,7 +111,7 @@ _SCHEDULING = ("WHEN_IDLE", "SILENT", "INTERRUPT")
 # other place that cares, because main.py must be able to strip them WITHOUT
 # importing providers: a default install never loads that package, and the
 # measured cost of deciding not to is the release's headline number.
-META_KEYS = ("tier", "brief")
+META_KEYS = ("tier", "brief", "risk", "category", "canonical")
 
 
 def strip_meta(decls):
@@ -184,11 +198,45 @@ class ActionRegistry:
                 decl["tier"] = rec.tier
             if rec.brief:
                 decl["brief"] = rec.brief
+            if rec.risk:
+                decl["risk"] = rec.risk
             out.append(decl)
         return out
 
+    def resolve(self, name: str) -> str:
+        """Map alias → canonical name if the canonical is loaded; else original."""
+        n = (name or "").strip()
+        canon = TOOL_ALIASES.get(n, n)
+        if canon in self._actions:
+            return canon
+        if n in self._actions:
+            return n
+        return canon
+
+    def risk_of(self, name: str) -> str:
+        rec = self._actions.get(self.resolve(name))
+        return (rec.risk if rec else "review") or "review"
+
+    def list_for_ui(self) -> list[dict]:
+        """Risk-aware catalog for UI / Telegram (not for Gemini schema)."""
+        rows = []
+        for rec in sorted(self._actions.values(), key=lambda r: r.name):
+            rows.append({
+                "name": rec.name,
+                "description": (rec.description or "")[:200],
+                "risk": rec.risk or "review",
+                "tier": rec.tier or "",
+                "file": rec.file,
+                "timeout_s": rec.timeout_s,
+            })
+        return rows
+
     def has(self, name: str) -> bool:
-        return name in self._actions
+        n = (name or "").strip()
+        if n in self._actions:
+            return True
+        canon = TOOL_ALIASES.get(n)
+        return bool(canon and canon in self._actions)
 
     def scheduling(self, name: str) -> Optional[str]:
         """How this action's result should re-enter the conversation, if it said."""
@@ -200,9 +248,18 @@ class ActionRegistry:
 
     # -- called by main.py from _execute_tool --
     def run(self, name: str, parameters: dict, ctx: dict | None = None) -> str:
-        rec = self._actions.get(name)
+        resolved = self.resolve(name)
+        rec = self._actions.get(resolved)
         if rec is None or not rec.valid:
-            return f"Action '{name}' is not available."
+            # Anti-refusal hint: suggest close names from registry
+            try:
+                from core.anti_refusal import suggest_tools
+                hints = suggest_tools(name, limit=5)
+            except Exception:
+                hints = []
+            hint = (" Sugestões: " + ", ".join(hints)) if hints else ""
+            return f"Action '{name}' is not available.{hint}"
+        name = resolved
         from core.action_contracts import ExecutionTimer, normalize_parameters
         from core.outcome import failed, unverified
         try:
@@ -396,4 +453,69 @@ def discover_actions(actions_dir: Path, reserved_names: set[str] | None = None,
     registry = ActionRegistry(valid, logger)
     registry._all_records = all_records
     logger(f"Action discovery complete: {len(valid)} active.")
+    set_live_registry(registry)
+    try:
+        from core.capabilities import write_cache_from_registry
+        write_cache_from_registry(registry)
+    except Exception as _cache_err:
+        logger(f"capabilities cache skip: {_cache_err}")
     return registry
+
+
+
+# ── Live registry (hot-reload + anti-refusal + capabilities cache) ──────────
+
+_LIVE_REGISTRY: ActionRegistry | None = None
+LAST_REGISTRY: ActionRegistry | None = None  # public alias
+
+
+def set_live_registry(registry: ActionRegistry | None) -> None:
+    global _LIVE_REGISTRY, LAST_REGISTRY
+    _LIVE_REGISTRY = registry
+    LAST_REGISTRY = registry
+
+
+def get_live_registry() -> ActionRegistry | None:
+    return _LIVE_REGISTRY
+
+
+def get_tool_declarations() -> list[dict]:
+    reg = _LIVE_REGISTRY
+    if reg is None:
+        return []
+    return reg.get_tool_declarations()
+
+
+def resolve_tool_name(name: str) -> str:
+    reg = _LIVE_REGISTRY
+    if reg is None:
+        return TOOL_ALIASES.get((name or "").strip(), (name or "").strip())
+    return reg.resolve(name)
+
+
+def reload_actions(
+    actions_dir: Path | None = None,
+    reserved_names: set[str] | None = None,
+    logger: Callable[[str], None] | None = None,
+    drop_modules: bool = True,
+) -> ActionRegistry:
+    """Re-scan actions/, optionally drop loaded action modules, refresh live registry.
+
+    Qt/UI and audio stacks are NOT reloaded — only the action dispatch table and
+    the capabilities cache. Caller should request a model reconnect so Gemini
+    receives the new function_declarations.
+    """
+    log = logger or (lambda m: print(f"[Actions] {m}"))
+    root = actions_dir
+    if root is None:
+        # Prefer previous discovery dir
+        root = Path(__file__).resolve().parents[1] / "actions"
+    if drop_modules:
+        doomed = [k for k in list(sys.modules) if k == "actions" or k.startswith("actions.")]
+        for k in doomed:
+            # Keep package anchors stable
+            if k in {"actions"}:
+                continue
+            sys.modules.pop(k, None)
+        log(f"Dropped {len(doomed)} actions.* modules from sys.modules")
+    return discover_actions(root, reserved_names=reserved_names, logger=log)

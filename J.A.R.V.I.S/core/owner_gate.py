@@ -716,3 +716,109 @@ def require_unlocked_for_critical(
     r["locked"] = locked
     return r
 
+
+
+# ── Modo de Autenticação Remota (Celular vs Computador) + Classe OwnerGate ──
+_AUTH_MODE_FILE = _BASE / "config" / "auth_mode.json"
+_REMOTE_TRUST_UNTIL = 0.0
+_PHONE_AUTH_EVENT = threading.Event()
+
+def get_auth_mode() -> str:
+    try:
+        if _AUTH_MODE_FILE.is_file():
+            data = json.loads(_AUTH_MODE_FILE.read_text(encoding="utf-8"))
+            m = str(data.get("mode") or "computador").strip().lower()
+            if m in ("celular", "computador"):
+                return m
+    except Exception:
+        pass
+    return "computador"
+
+def set_auth_mode(mode: str) -> str:
+    m = "celular" if "cel" in str(mode).lower() else "computador"
+    _AUTH_MODE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    _AUTH_MODE_FILE.write_text(json.dumps({"mode": m}, indent=2), encoding="utf-8")
+    return m
+
+def grant_remote_phone_trust(ttl_sec: int = 300) -> None:
+    global _REMOTE_TRUST_UNTIL
+    _REMOTE_TRUST_UNTIL = time.time() + max(30, int(ttl_sec))
+    touch_activity()
+    _PHONE_AUTH_EVENT.set()
+
+def has_valid_phone_trust() -> bool:
+    return time.time() < _REMOTE_TRUST_UNTIL
+
+class OwnerGate:
+    """Compatibilidade para actions e redirecionamento para o celular quando modo='celular'."""
+    def check(self, tool_name: str = "", action: str = "", password: str | None = None, **kwargs) -> dict[str, Any]:
+        mode = get_auth_mode()
+        if mode == "celular":
+            if has_valid_phone_trust():
+                touch_activity()
+                return {"ok": True, "accepted": True, "method": "phone_triple_auth", "detail": "Autenticado via celular."}
+
+            _PHONE_AUTH_EVENT.clear()
+            try:
+                from server import bridge
+                bridge.publish({
+                    "type": "phone_auth_required",
+                    "tool": tool_name,
+                    "action": action,
+                    "detail": f"Acao ({tool_name}) aguardando Senha Mestra + Confirmacao Humana + Facial no celular..."
+                })
+            except Exception:
+                pass
+
+            # Aguarda ate 90 segundos voce concluir as 3 etapas no celular
+            approved = _PHONE_AUTH_EVENT.wait(timeout=90.0)
+            if approved and has_valid_phone_trust():
+                touch_activity()
+                return {"ok": True, "accepted": True, "method": "phone_triple_auth", "detail": "Verificacao tripla no celular aprovada."}
+
+            return {
+                "ok": False,
+                "accepted": False,
+                "method": "phone_triple_auth",
+                "detail": "Tempo esgotado ou verificacao tripla recusada no celular."
+            }
+
+        # Modo computador
+        if password_ok(password):
+            touch_activity()
+            return {"ok": True, "accepted": True, "method": "password", "detail": "ok"}
+        if not is_session_locked():
+            touch_activity()
+            return {"ok": True, "accepted": True, "method": "desktop_session", "detail": "ok"}
+        return require_unlocked_for_critical(tool_name=tool_name, action=action, password=password)
+
+    def require(self, *args, **kwargs) -> dict[str, Any]:
+        return self.check(*args, **kwargs)
+
+
+# ── Interceptação Global: Redireciona TODAS as verificações para o Celular quando modo='celular' ──
+_orig_require_owner = require_owner
+_orig_require_unlocked = require_unlocked_for_critical
+_orig_prompt_pwd = prompt_password_dialog
+
+def require_owner(tool_name: str = "", action: str = "", *args, **kwargs) -> dict:
+    if get_auth_mode() == "celular":
+        return OwnerGate().check(tool_name=tool_name or "acao_critica", action=action or "executar")
+    return _orig_require_owner(tool_name=tool_name, action=action, *args, **kwargs)
+
+def require_unlocked_for_critical(tool_name: str = "", action: str = "", *args, **kwargs) -> dict[str, Any]:
+    if get_auth_mode() == "celular":
+        res = OwnerGate().check(tool_name=tool_name or "acao_critica", action=action or "executar")
+        res["critical"] = True
+        res["locked"] = False
+        return res
+    return _orig_require_unlocked(tool_name=tool_name, action=action, *args, **kwargs)
+
+def prompt_password_dialog(parent=None) -> dict[str, Any]:
+    if get_auth_mode() == "celular":
+        return OwnerGate().check(tool_name="verificacao_identidade", action="autorizar_no_celular")
+    return _orig_prompt_pwd(parent=parent)
+
+# Hook extra: bloqueia qualquer janela de confirmacao no PC se ja validado ou em modo celular
+def should_skip_pc_dialog() -> bool:
+    return get_auth_mode() == "celular" or has_valid_phone_trust()

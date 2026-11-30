@@ -1,0 +1,931 @@
+Windows PowerShell 5.1
+Direitos Autorais (C) Microsoft Corporation. Todos os direitos reservados.
+
+PS C:\Users\overp> cd downloads/J.A.R.V.I.S
+PS C:\Users\overp\downloads\J.A.R.V.I.S> @'
+>> from pathlib import Path
+>>
+>> # 1. Adiciona compatibilidade OwnerGate + Modo Celular/Computador no core/owner_gate.py
+>> og_path = Path("core/owner_gate.py")
+>> og_txt = og_path.read_text(encoding="utf-8")
+>>
+>> owner_gate_addon = '''
+>>
+>> # ── Modo de Autenticação Remota (Celular vs Computador) + Classe OwnerGate ──
+>> _AUTH_MODE_FILE = _BASE / "config" / "auth_mode.json"
+>> _REMOTE_TRUST_UNTIL = 0.0
+>>
+>> def get_auth_mode() -> str:
+>>     try:
+>>         if _AUTH_MODE_FILE.is_file():
+>>             data = json.loads(_AUTH_MODE_FILE.read_text(encoding="utf-8"))
+>>             m = str(data.get("mode") or "computador").strip().lower()
+>>             if m in ("celular", "computador"):
+>>                 return m
+>>     except Exception:
+>>         pass
+>>     return "computador"
+>>
+>> def set_auth_mode(mode: str) -> str:
+>>     m = "celular" if "cel" in str(mode).lower() else "computador"
+>>     _AUTH_MODE_FILE.parent.mkdir(parents=True, exist_ok=True)
+>>     _AUTH_MODE_FILE.write_text(json.dumps({"mode": m}, indent=2), encoding="utf-8")
+>>     return m
+>>
+>> def grant_remote_phone_trust(ttl_sec: int = 300) -> None:
+>>     global _REMOTE_TRUST_UNTIL
+>>     _REMOTE_TRUST_UNTIL = time.time() + max(30, int(ttl_sec))
+>>     touch_activity()
+>>
+>> def has_valid_phone_trust() -> bool:
+>>     return time.time() < _REMOTE_TRUST_UNTIL
+>>
+>> class OwnerGate:
+>>     """Compatibilidade para actions que importam OwnerGate de core.owner_gate."""
+>>     def check(self, tool_name: str = "", action: str = "", password: str | None = None, **kwargs) -> dict[str, Any]:
+>>         mode = get_auth_mode()
+>>         if mode == "celular":
+>>             if has_valid_phone_trust():
+>>                 touch_activity()
+>>                 return {"ok": True, "accepted": True, "method": "phone_triple_auth", "detail": "Autenticado via celular."}
+>>             try:
+>>                 from server import bridge
+>>                 bridge.publish({
+>>                     "type": "phone_auth_required",
+>>                     "tool": tool_name,
+>>                     "action": action,
+>>                     "detail": f"Acao critica ({tool_name}) exige Senha Mestra + Confirmacao Humana + Facial no celular."
+>>                 })
+>>             except Exception:
+>>                 pass
+>>             return {
+>>                 "ok": False,
+>>                 "accepted": False,
+>>                 "method": "phone_triple_auth",
+>>                 "detail": "Modo SEMPRE CELULAR ativo: conclua a verificacao (Senha Mestra + Humano + Facial) no painel do celular e tente novamente."
+>>             }
+>>         # Modo computador: aceita sessao ativa, senha mestra ou aprovacao recente
+>>         if password_ok(password):
+>>             touch_activity()
+>>             return {"ok": True, "accepted": True, "method": "password", "detail": "ok"}
+>>         if not is_session_locked():
+>>             touch_activity()
+>>             return {"ok": True, "accepted": True, "method": "desktop_session", "detail": "ok"}
+>>         return require_unlocked_for_critical(tool_name=tool_name, action=action, password=password)
+>>
+>>     def require(self, *args, **kwargs) -> dict[str, Any]:
+>>         return self.check(*args, **kwargs)
+>> '''
+>>
+>> if "class OwnerGate" not in og_txt:
+>>     og_path.write_text(og_txt + owner_gate_addon, encoding="utf-8")
+>>     print("[OK] Classe OwnerGate e seletor Celular/Computador adicionados em core/owner_gate.py")
+>>
+>> # 2. Cria actions/productivity/delete_file.py para exclusao direta com confirmacao
+>> del_code = '''from __future__ import annotations
+>> import os
+>> import shutil
+>> from pathlib import Path
+>> from typing import Any, Optional
+>> from core.outcome import done, failed
+>>
+>> def _locate_target(query: str) -> Optional[Path]:
+>>     p = Path(query).expanduser()
+>>     if p.exists():
+>>         return p.resolve()
+>>     needle = query.lower().strip()
+>>     home = Path.home()
+>>     for folder in (Path("."), home / "Downloads", home / "Desktop", home / "Documents"):
+>>         if not folder.is_dir():
+>>             continue
+>>         for item in folder.iterdir():
+>>             if needle == item.name.lower() or needle in item.name.lower():
+>>                 return item.resolve()
+>>     return None
+>>
+>> def delete_file(parameters: Optional[dict[str, Any]] = None, player: Any = None, session_memory: Any = None) -> str:
+>>     params = parameters or {}
+>>     target_str = str(params.get("path") or params.get("file") or params.get("name") or "").strip()
+>>     if not target_str:
+>>         return failed("delete_file", "informe o nome ou caminho do arquivo")
+>>     found = _locate_target(target_str)
+>>     if not found or not found.exists():
+>>         return failed("delete_file", f"arquivo '{target_str}' nao encontrado")
+>>     if found in {Path.home().resolve(), Path(".").resolve(), Path("C:/Windows").resolve()}:
+>>         return failed("delete_file", "diretorio protegido")
+>>     try:
+>>         if found.is_dir():
+>>             shutil.rmtree(found)
+>>         else:
+>>             os.remove(found)
+>>         return done("delete_file", note=f"arquivo_apagado={found.name}")
+>>     except Exception as e:
+>>         return failed("delete_file", str(e))
+>>
+>> TOOL = {
+>>     "name": "delete_file",
+>>     "description": "Apaga um arquivo ou pasta especifica do computador (busca na pasta do projeto, Downloads, Desktop ou caminho completo).",
+>>     "parameters": {
+>>         "type": "OBJECT",
+>>         "properties": {
+>>             "path": {"type": "STRING", "description": "Nome ou caminho do arquivo/pasta a apagar."}
+>>         },
+>>         "required": ["path"],
+>>     },
+>>     "handler": delete_file,
+>>     "risk": "destructive",
+>> }
+>> '''
+>> Path("actions/productivity/delete_file.py").write_text(del_code, encoding="utf-8")
+>> print("[OK] Action delete_file.py criada")
+>>
+>> # 3. Adiciona endpoints /api/auth/mode e /api/biometric/triple no server/app.py
+>> srv = Path("server/app.py")
+>> stxt = srv.read_text(encoding="utf-8")
+>> routes_addon = '''
+>>     @app.get("/api/auth/mode")
+>>     async def get_auth_mode_api(_=Depends(auth)):
+>>         from core import owner_gate
+>>         return {"mode": owner_gate.get_auth_mode(), "phone_trusted": owner_gate.has_valid_phone_trust()}
+>>
+>>     @app.post("/api/auth/mode")
+>>     async def set_auth_mode_api(request: Request, _=Depends(auth)):
+>>         body = await request.json()
+>>         from core import owner_gate
+>>         m = owner_gate.set_auth_mode(str(body.get("mode") or "computador"))
+>>         return {"ok": True, "mode": m}
+>>
+>>     @app.post("/api/biometric/triple")
+>>     async def biometric_triple_phone(request: Request, _=Depends(auth)):
+>>         body = await request.json()
+>>         pwd = str(body.get("password") or "").strip()
+>>         human_ok = bool(body.get("human_confirmed"))
+>>         b64 = str(body.get("image_base64") or "").strip()
+>>         if "," in b64:
+>>             b64 = b64.split(",", 1)
+>>
+>>         from core import owner_gate
+>>         if not owner_gate.password_ok(pwd):
+>>             raise HTTPException(status_code=403, detail="Senha mestra incorreta.")
+>>         if not human_ok:
+>>             raise HTTPException(status_code=403, detail="Confirmacao humana obrigatoria.")
+>>         if not b64:
+>>             raise HTTPException(status_code=400, detail="Foto facial obrigatoria.")
+>>
+>>         tmp = Path("cache") / "remote_triple_face.jpg"
+>>         tmp.parent.mkdir(parents=True, exist_ok=True)
+>>         tmp.write_bytes(base64.b64decode(b64))
+>>         res = await asyncio.to_thread(owner_gate.verify_face, str(tmp), camera=False)
+>>         if not res.get("accepted"):
+>>             raise HTTPException(status_code=403, detail=f"Facial recusada (score={res.get('score')}): {res.get('detail')}")
+>>
+>>         owner_gate.grant_remote_phone_trust(ttl_sec=300)
+>>         return {"ok": True, "score": res.get("score"), "detail": "Verificacao tripla aprovada por 5 minutos!"}
+>> '''
+>> if "/api/biometric/triple" not in stxt and '@app.post("/api/vision")' in stxt:
+>>     stxt = stxt.replace('@app.post("/api/vision")', routes_addon + '\n    @app.post("/api/vision")', 1)
+>>     srv.write_text(stxt, encoding="utf-8")
+>>     print("[OK] Endpoints de Modo Celular/PC e Verificacao Tripla adicionados em server/app.py")
+>>
+>> # 4. Atualiza index.html com seletor de Modo (Celular vs Computador) e Verificacao Tripla
+>> html_p = Path("server/static/index.html")
+>> html = html_p.read_text(encoding="utf-8")
+>> if "btn-auth-mode" not in html:
+>>     html = html.replace(
+>>         '<button id="btn-face-auth" class="ghost">AUTENTICAR ROSTO (CELULAR)</button>',
+>>         '<button id="btn-auth-mode" class="ghost">MODO AUTH: PC</button><button id="btn-triple-auth" class="ghost">VERIFICAR NO CELULAR (3 ETAPAS)</button>'
+>>     )
+>>     html = html.replace("?v=26", "?v=27")
+>>     html_p.write_text(html, encoding="utf-8")
+>>     print("[OK] Botoes de alternancia Celular/PC adicionados no index.html")
+>>
+>> # 5. Atualiza server/static/app.js com alternancia + fluxo Senha Mestra + Humano + Facial
+>> js_p = Path("server/static/app.js")
+>> js = js_p.read_text(encoding="utf-8")
+>> triple_js = """
+>>   async function syncAuthModeLabel() {
+>>     try {
+>>       const d = await api('/api/auth/mode');
+>>       const btn = $('btn-auth-mode');
+>>       if (btn) btn.textContent = 'MODO AUTH: ' + (d.mode === 'celular' ? 'SEMPRE CELULAR' : 'SEMPRE PC');
+>>     } catch (e) {}
+>>   }
+>>   if ($('btn-auth-mode')) {
+>>     syncAuthModeLabel();
+>>     $('btn-auth-mode').addEventListener('click', async () => {
+>>       try {
+>>         const cur = await api('/api/auth/mode');
+>>         const next = cur.mode === 'celular' ? 'computador' : 'celular';
+>>         const res = await api('/api/auth/mode', { method: 'POST', body: JSON.stringify({ mode: next }) });
+>>         $('btn-auth-mode').textContent = 'MODO AUTH: ' + (res.mode === 'celular' ? 'SEMPRE CELULAR' : 'SEMPRE PC');
+>>         toast('Modo de verificacao alterado para: ' + res.mode.toUpperCase());
+>>         addMessage('jarvis', 'Protocolo de seguranca alterado: verificacao sempre pelo ' + res.mode.toUpperCase() + '.');
+>>       } catch (err) { toast(err.message); }
+>>     });
+>>   }
+>>   async function runPhoneTripleAuth() {
+>>     try {
+>>       const pwd = prompt('ETAPA 1/3 - Digite sua SENHA MESTRA do J.A.R.V.I.S.:');
+>>       if (!pwd) return;
+>>       const human = confirm('ETAPA 2/3 - CONFIRMACAO HUMANA: Voce confirma ser o operador humano autorizando esta acao?');
+>>       if (!human) { toast('Confirmacao humana cancelada.'); return; }
+>> toast('ETAPA 3/3 - Abrindo camera frontal para reconhecimento facial...');
+>> const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+>> const video = document.createElement('video');
+>> video.srcObject = stream;
+>> video.muted = true;
+>> await video.play();
+>> await new Promise(r => setTimeout(r, 900));
+>> const canvas = document.createElement('canvas');
+>> canvas.width = video.videoWidth || 480;
+>> canvas.height = video.videoHeight || 360;
+>> canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+>> stream.getTracks().forEach(t => t.stop());
+>> const b64 = canvas.toDataURL('image/jpeg', 0.9);
+>> const res = await api('/api/biometric/triple', {
+>> method: 'POST',
+>> body: JSON.stringify({ password: pwd, human_confirmed: true, image_base64: b64 })
+>> });
+>> toast('VERIFICACAO TRIPLA APROVADA! Score: ' + res.score);
+>> addMessage('jarvis', 'Autenticacao tripla pelo celular concluida (Senha + Humano + Facial score ' + res.score + '). Acoes criticas liberadas.');
+>> } catch (err) {
+>> toast('Falha na verificacao: ' + (err.message || err));
+>> }
+>> }
+>> if ($('btn-triple-auth')) {
+>> $('btn-triple-auth').addEventListener('click', runPhoneTripleAuth);
+>> }
+>> """
+>> if "runPhoneTripleAuth" not in js:
+>> js = js.replace("case 'phone_auth_required':", "")
+>> js = js.replace("case 'confirmation_pending': showConfirmation(msg); break;", "case 'phone_auth_required': toast(msg.detail || 'Verificacao no celular exigida!'); runPhoneTripleAuth(); break;\n      case 'confirmation_pending': showConfirmation(msg); break;")
+>> js = js.replace("$('webcam-shot').addEventListener('click', () => captureVision('webcam'));", "$('webcam-shot').addEventListener('click', () => captureVision('webcam'));\n" + triple_js)
+>> js_p.write_text(js, encoding="utf-8")
+>> print("[OK] Verificacao Tripla no celular adicionada em server/static/app.js")
+>> sw_p = Path("server/static/service-worker.js")
+>> sw_p.write_text(sw_p.read_text(encoding="utf-8").replace("v26", "v27"), encoding="utf-8")
+>> print("ATUALIZACAO COMPLETA (v27) CONCLUIDA!")
+>> '@ | Set-Content -Encoding UTF8 "setup_auth_modes.py"
+PS C:\Users\overp\downloads\J.A.R.V.I.S> py setup_auth_modes.py
+  File "C:\Users\overp\downloads\J.A.R.V.I.S\setup_auth_modes.py", line 255
+    js = js.replace("case 'phone_auth_required':", "")
+    ^^
+IndentationError: expected an indented block after 'if' statement on line 254
+PS C:\Users\overp\downloads\J.A.R.V.I.S> py -c "lines=open('setup_auth_modes.py',encoding='utf-8').readlines(); open('setup_auth_modes.py','w',encoding='utf-8').writelines(['    '+l if i>=254 and l.strip() and not l.startswith(' ') else l for i,l in enumerate(lines)])" ; py setup_auth_modes.py
+[OK] Classe OwnerGate e seletor Celular/Computador adicionados em core/owner_gate.py
+[OK] Action delete_file.py criada
+[OK] Endpoints de Modo Celular/PC e Verificacao Tripla adicionados em server/app.py
+[OK] Botoes de alternancia Celular/PC adicionados no index.html
+[OK] Verificacao Tripla no celular adicionada em server/static/app.js
+ATUALIZACAO COMPLETA (v27) CONCLUIDA!
+PS C:\Users\overp\downloads\J.A.R.V.I.S> py -m main
+[PREBOOT] autenticação aprovada pela UI
+[JARVIS] AudioRelay: já em execução — não reiniciando
+[Actions] Action loaded: action_analytics (ai_core\action_analytics.py)
+[Actions] Action loaded: agent_mode_control (ai_core\agent_mode_control.py)
+[Actions] Action loaded: ai_collaboration (ai_core\ai_collaboration.py)
+[Actions] Action loaded: auto_refatorador_noturno (ai_core\auto_refatorador_noturno.py)
+[Actions] Action loaded: code_studio (ai_core\code_studio.py)
+[Actions] Action loaded: conector_git_pr (ai_core\conector_git_pr.py)
+[Actions] Action loaded: context_triggers (ai_core\context_triggers.py)
+[Actions] Action loaded: core_programmer (ai_core\core_programmer.py)
+[Actions] Action loaded: criador_skill_por_voz (ai_core\criador_skill_por_voz.py)
+[Actions] Action loaded: diario_cognitivo (ai_core\diario_cognitivo.py)
+[Actions] Action loaded: engenheiro_noturno (ai_core\engenheiro_noturno.py)
+[Actions] Action loaded: gerador_workflow_automacao (ai_core\gerador_workflow_automacao.py)
+[Actions] Action loaded: kaggle_datasets (ai_core\kaggle_datasets.py)
+[Actions] Action loaded: local_doc_rag (ai_core\local_doc_rag.py)
+[Actions] Action loaded: mcp_manager (ai_core\mcp_manager.py)
+[Actions] Action loaded: memory_compactor (ai_core\memory_compactor.py)
+[Actions] Action loaded: mestre_feynman (ai_core\mestre_feynman.py)
+[Actions] Action loaded: mission_planner (ai_core\mission_planner.py)
+[Actions] Action loaded: offline (ai_core\offline.py)
+[Actions] Action loaded: owner_setup (ai_core\owner_setup.py)
+[Actions] Action loaded: self_program (ai_core\self_program.py)
+[Actions] Action loaded: simulador_entrevista_debate (ai_core\simulador_entrevista_debate.py)
+[Actions] Action loaded: sintetizador_voz_clonada (ai_core\sintetizador_voz_clonada.py)
+[Actions] Action loaded: swarm_executor (ai_core\swarm_executor.py)
+[Actions] Action loaded: tutor_conversacao (ai_core\tutor_conversacao.py)
+[Actions] Action loaded: browser_pilot (browser_pilot.py)
+[Actions] Action loaded: clipboard_smart (desktop\clipboard_smart.py)
+[Actions] Action loaded: desktop_agent (desktop\desktop_agent.py)
+[Actions] Action loaded: desktop_control (desktop\desktop_control.py)
+[Actions] Action loaded: desktop_style (desktop\desktop_style.py)
+[Actions] Action loaded: guardiao_postura (desktop\guardiao_postura.py)
+[Actions] Action loaded: image_upscale (desktop\image_upscale.py)
+[Actions] Action loaded: live_vision (desktop\live_vision.py)
+[Actions] Action loaded: open_app (desktop\open_app.py)
+[Actions] Action loaded: open_cameras (desktop\open_cameras.py)
+[Actions] Action loaded: organizador_janelas_perfil (desktop\organizador_janelas_perfil.py)
+[Actions] Action loaded: screen_context_advisor (desktop\screen_context_advisor.py)
+[Actions] Action loaded: screen_stream_control (desktop\screen_stream_control.py)
+[Actions] Action loaded: screenshot_ocr (desktop\screenshot_ocr.py)
+[Actions] Action loaded: tradutor_tela_instantaneo (desktop\tradutor_tela_instantaneo.py)
+[Actions] Action loaded: window_manager (desktop\window_manager.py)
+[Actions] Action loaded: bank_statement (finance_shopping\bank_statement.py)
+[Actions] Action loaded: cacador_assinaturas_esquecidas (finance_shopping\cacador_assinaturas_esquecidas.py)
+[Actions] Action loaded: cacador_ofertas (finance_shopping\cacador_ofertas.py)
+[Actions] Action loaded: comparador_preco_historico (finance_shopping\comparador_preco_historico.py)
+[Actions] Action loaded: compras_assistidas (finance_shopping\compras_assistidas.py)
+[Actions] Action loaded: controle_gastos (finance_shopping\controle_gastos.py)
+[Actions] Action loaded: cotacao_dolar (finance_shopping\cotacao_dolar.py)
+[Actions] Action loaded: lista_compras (finance_shopping\lista_compras.py)
+[Actions] Action loaded: scanner_nota_fiscal_qr (finance_shopping\scanner_nota_fiscal_qr.py)
+[Actions] Action loaded: unit_convert (finance_shopping\unit_convert.py)
+[Actions] Action loaded: habit_miner (habit_miner.py)
+[Actions] Action loaded: leitor_png (misc\leitor_png.py)
+[Actions] Action loaded: backup_nuvem (productivity\backup_nuvem.py)
+[Actions] Action loaded: baixar_arquivo (productivity\baixar_arquivo.py)
+[Actions] Action loaded: briefing_matinal_contexto (productivity\briefing_matinal_contexto.py)
+[Actions] Action loaded: daily_ops (productivity\daily_ops.py)
+[Actions] Action loaded: delete_file (productivity\delete_file.py)
+[Actions] Action loaded: email_triage (productivity\email_triage.py)
+[Actions] Action loaded: escritorio_documentos (productivity\escritorio_documentos.py)
+[Actions] Action loaded: file_manager (productivity\file_manager.py)
+[Actions] Action loaded: file_organize (productivity\file_organize.py)
+[Actions] Action loaded: focus_timer (productivity\focus_timer.py)
+[Actions] Action loaded: gerador_relatorio_semanal (productivity\gerador_relatorio_semanal.py)
+[Actions] Action loaded: lembretes_persistentes (productivity\lembretes_persistentes.py)
+[Actions] Action loaded: meeting_brief (productivity\meeting_brief.py)
+[Actions] Action loaded: meeting_transcriber (productivity\meeting_transcriber.py)
+[Actions] Action loaded: modo_foco (productivity\modo_foco.py)
+[Actions] Action loaded: mover_downloads (productivity\mover_downloads.py)
+[Actions] Action loaded: protocolo (productivity\protocolo.py)
+[Actions] Action loaded: quick_note (productivity\quick_note.py)
+[Actions] Action loaded: reminder (productivity\reminder.py)
+[Actions] Action loaded: resumo_pdf_contrato (productivity\resumo_pdf_contrato.py)
+[Actions] Action loaded: routine_orchestrator (productivity\routine_orchestrator.py)
+[Actions] Action loaded: anti_sabotagem_energia (security\anti_sabotagem_energia.py)
+[Actions] Action loaded: auditor_cftv_anomalias (security\auditor_cftv_anomalias.py)
+[Actions] Action loaded: auditor_vazamento_credenciais (security\auditor_vazamento_credenciais.py)
+[Actions] Action loaded: bloqueador_intruso_rede (security\bloqueador_intruso_rede.py)
+[Actions] Action loaded: detector_encomendas_portao (security\detector_encomendas_portao.py)
+[Actions] Action loaded: gravador_caixa_preta (security\gravador_caixa_preta.py)
+[Actions] Action loaded: honeypot_rede_local (security\honeypot_rede_local.py)
+[Actions] Action loaded: intruder_alert (security\intruder_alert.py)
+[Actions] Action loaded: leitor_placas_alpr (security\leitor_placas_alpr.py)
+[Actions] Action loaded: network_guard (security\network_guard.py)
+[Actions] Action loaded: protocolo_dissuasao (security\protocolo_dissuasao.py)
+[Actions] Action loaded: secure_vault_helper (security\secure_vault_helper.py)
+[Actions] Action loaded: sentinel_patrol (security\sentinel_patrol.py)
+[Actions] Action loaded: controle_media_casa (smarthome\controle_media_casa.py)
+[Actions] Action loaded: simulador_presenca (smarthome\simulador_presenca.py)
+[Actions] Action loaded: smart_home (smarthome\smart_home.py)
+[Actions] Action loaded: app_audio_mixer (system\app_audio_mixer.py)
+[Actions] Action loaded: audio_channel (system\audio_channel.py)
+[Actions] Action loaded: audio_latency_tuner (system\audio_latency_tuner.py)
+[Actions] Action loaded: battery (system\battery.py)
+[Actions] Action loaded: battery_integrity (system\battery_integrity.py)
+[Actions] Action loaded: checagempowershell (system\checagempowershell.py)
+[Actions] Action loaded: computer_settings (system\computer_settings.py)
+[Actions] Action loaded: dependency_health (system\dependency_health.py)
+[Actions] Action loaded: hot_reload (system\hot_reload.py)
+[Actions] Action loaded: hwmonitor_integration (system\hwmonitor_integration.py)
+[Actions] Action loaded: limpeza_profunda_disco (system\limpeza_profunda_disco.py)
+[Actions] Action loaded: network_manager (system\network_manager.py)
+[Actions] Action loaded: network_status (system\network_status.py)
+[Actions] Action loaded: power_profile_manager (system\power_profile_manager.py)
+[Actions] Action loaded: powershell_cmd (system\powershell_cmd.py)
+[Actions] Action loaded: process_manager (system\process_manager.py)
+[Actions] Action loaded: radar_dispositivos_wifi (system\radar_dispositivos_wifi.py)
+[Actions] Action loaded: remote_pc_admin (system\remote_pc_admin.py)
+[Actions] Action loaded: resource_governor (system\resource_governor.py)
+[Actions] Action loaded: system_health (system\system_health.py)
+[Actions] Action loaded: system_resources_monitor (system\system_resources_monitor.py)
+[Actions] Action loaded: top_memoria (system\top_memoria.py)
+[Actions] Action loaded: verificador_arquivos_criticos (system\verificador_arquivos_criticos.py)
+[Actions] Action loaded: browser_control (web_media\browser_control.py)
+[Actions] Action loaded: curador_nicho (web_media\curador_nicho.py)
+[Actions] Action loaded: deep_research (web_media\deep_research.py)
+[Actions] Action loaded: entretenimento_familia (web_media\entretenimento_familia.py)
+[Actions] Action loaded: extrator_artigo_web (web_media\extrator_artigo_web.py)
+[Actions] Action loaded: media_control (web_media\media_control.py)
+[Actions] Action loaded: monitor_mudanca_pagina (web_media\monitor_mudanca_pagina.py)
+[Actions] Action loaded: noticias_brasil (web_media\noticias_brasil.py)
+[Actions] Action loaded: radar_climatico_rp (web_media\radar_climatico_rp.py)
+[Actions] Action loaded: remote_music_player (web_media\remote_music_player.py)
+[Actions] Action loaded: send_message (web_media\send_message.py)
+[Actions] Action loaded: telegram_commander (web_media\telegram_commander.py)
+[Actions] Action loaded: video_player (web_media\video_player.py)
+[Actions] Action loaded: weather_report (web_media\weather_report.py)
+[Actions] Action loaded: web_search (web_media\web_search.py)
+[Actions] Action loaded: webhook_bridge (web_media\webhook_bridge.py)
+[Actions] Action loaded: whatsapp_web (web_media\whatsapp_web.py)
+[Actions] Action loaded: youtube_video (web_media\youtube_video.py)
+[Actions] Action discovery complete: 131 active.
+[Plugins] DEPRECATION: plugin_loader is a no-op shim — tools load from actions/
+[Plugins] shim active — zero plugins loaded; all tools come from actions/
+[JARVIS] Self-healing watchdog
+[JARVIS] MCP servers
+[JARVIS] Screen stream (OBS-Mode)
+[JARVIS] Kaggle credentials
+[JARVIS] Telegram commander: token/chat não configurados.
+[JARVIS] Telegram commander
+[JARVIS] Anti-sabotagem energia
+[JARVIS] Lembretes scheduler
+[JARVIS] Backup semanal
+[JARVIS] Caçador de ofertas
+[JARVIS] Engenheiro noturno
+[JARVIS] Radar climático Rio Preto
+[JARVIS] Diário cognitivo
+[JARVIS] Watchdog internet
+[BOOT] face gate soft-pass
+[J.A.R.V.I.S. REMOTO] Token já configurado (não será impresso por segurança).
+[Dashboard] Plain HTTP on your local network. Commands are not encrypted; the pairing key still gates access.
+[Dashboard] For HTTPS set "dashboard_https": true in config/api_keys.json (your phone will ask you to trust the certificate once).
+[Dashboard] http://192.168.0.103:8000
+[Dashboard] Press 'Remote Control' in JARVIS UI to get the QR code.
+[REMOTE] PWA disponível em http://0.0.0.0:8765 (use HTTPS/VPN para acessar pelo celular).
+[REMOTE] AVISO: servidor exposto na rede. Use túnel privado HTTPS; não faça port-forward público.
+[JARVIS] Connecting...
+[JARVIS] Live model: models/gemini-3.8-live
+[JARVIS] Pipeline engine unavailable: no provider called 'llm_openai'
+[Audio] input: using directsound (4 devices)
+[Audio] output: host API reports success but moves no audio (0 ms for 600 ms) — skipping it
+[JARVIS] ScreenStream vinculado à sessão Gemini Live.
+[JARVIS] Connected.
+[JARVIS] 🎤 Mic started
+[Audio] input: using directsound (4 devices)
+[MCP] connected filesystem (stdio): 16 tool(s)
+[Audio] output: using mme (4 devices)
+[Audio] 4 input / 4 output devices found
+[Audio] output: using mme (4 devices)
+[JARVIS] 🎤 Input device: Grupo de microfones (Realtek(R) Audio)
+[JARVIS] 🎤 Mic stream open
+[JARVIS] 👂 Recv started
+[JARVIS] 🔗 Session resumption armed
+[JARVIS] 🔊 Play started
+[JARVIS] 🔊 Output device: BM-67 (BM-224)
+[JARVIS] 🔊 Output latency 213 ms → echo tail 463 ms
+[JARVIS] ScreenStream: primeiro frame enviado com sucesso ao Gemini Live!
+[JARVIS] Briefing phase 1 (greeting) sent.
+[MCP] connected memory (stdio): 9 tool(s)
+[MCP] connected github (stdio): 26 tool(s)
+[MCP] connected youtube (stdio): 1 tool(s)
+[JARVIS] Briefing phase 2 (news) sent.
+[MCP] connected obs_studio (stdio): 6 tool(s)
+[MCP] connected ai_training (stdio): 5 tool(s)
+[MCP] connected icsee_cameras (stdio): 5 tool(s)
+[MCP] failed fetch: MCPError: Connection closed
+[MCP] inicialização concluída: 7/8 servidor(es) conectado(s)
+[JARVIS] 📞 computer_settings
+[JARVIS] 📞 computer_settings
+PS C:\Users\overp\downloads\J.A.R.V.I.S> @'
+>> from pathlib import Path
+>> import re
+>>
+>> # 1. Intercepta TODAS as funcoes globais de seguranca no core/owner_gate.py
+>> og_path = Path("core/owner_gate.py")
+>> og_txt = og_path.read_text(encoding="utf-8")
+>>
+>> global_hook = '''
+>>
+>> # ── Interceptação Global: Redireciona TODAS as verificações para o Celular quando modo='celular' ──
+>> _orig_require_owner = require_owner
+>> _orig_require_unlocked = require_unlocked_for_critical
+>> _orig_prompt_pwd = prompt_password_dialog
+>>
+>> def require_owner(tool_name: str = "", action: str = "", *args, **kwargs) -> dict:
+>>     if get_auth_mode() == "celular":
+>>         return OwnerGate().check(tool_name=tool_name or "acao_critica", action=action or "executar")
+>>     return _orig_require_owner(tool_name=tool_name, action=action, *args, **kwargs)
+>>
+>> def require_unlocked_for_critical(tool_name: str = "", action: str = "", *args, **kwargs) -> dict[str, Any]:
+>>     if get_auth_mode() == "celular":
+>>         res = OwnerGate().check(tool_name=tool_name or "acao_critica", action=action or "executar")
+>>         res["critical"] = True
+>>         res["locked"] = False
+>>         return res
+>>     return _orig_require_unlocked(tool_name=tool_name, action=action, *args, **kwargs)
+>>
+>> def prompt_password_dialog(parent=None) -> dict[str, Any]:
+>>     if get_auth_mode() == "celular":
+>>         return OwnerGate().check(tool_name="verificacao_identidade", action="autorizar_no_celular")
+>>     return _orig_prompt_pwd(parent=parent)
+>> '''
+>>
+>> if "_orig_require_owner" not in og_txt:
+>>     og_path.write_text(og_txt + global_hook, encoding="utf-8")
+>>     print("[OK] core/owner_gate.py interceptado globalmente para TODAS as tools.")
+>>
+>> # 2. Localiza e intercepta qualquer modulo de confirmacao desktop (Human-in-the-Loop) em core/ ou main/
+>> patched_files = []
+>> for folder in ("core", "main"):
+>>     p_dir = Path(folder)
+>>     if not p_dir.is_dir():
+>>         continue
+>>     for py_file in p_dir.rglob("*.py"):
+>>         if py_file.name == "owner_gate.py":
+>>             continue
+>>         content = py_file.read_text(encoding="utf-8", errors="ignore")
+>>         # Intercepta funcoes de confirmacao destrutiva que abrem modal no desktop
+>>         if ("def request_confirmation" in content or "def ask_confirmation" in content) and "get_auth_mode" not in content:
+>>             addon = '''
+>>
+>> # Hook automatico: redireciona confirmacoes destrutivas para o celular quando modo='celular'
+>> try:
+>>     from core import owner_gate as _og_hook
+>>     if 'request_confirmation' in globals():
+>>         _orig_req_conf = request_confirmation
+>>         def request_confirmation(*args, **kwargs):
+>>             if _og_hook.get_auth_mode() == "celular":
+>>                 tool = str(kwargs.get("tool") or kwargs.get("action") or (args[0] if args else "acao_critica"))
+>>                 detail = str(kwargs.get("detail") or kwargs.get("title") or "autorizar")
+>>                 res = _og_hook.OwnerGate().check(tool_name=tool, action=detail)
+>>                 return bool(res.get("accepted"))
+>>             return _orig_req_conf(*args, **kwargs)
+>>     if 'ask_confirmation' in globals():
+>>         _orig_ask_conf = ask_confirmation
+>>         def ask_confirmation(*args, **kwargs):
+>>             if _og_hook.get_auth_mode() == "celular":
+>>                 tool = str(kwargs.get("tool") or kwargs.get("action") or (args[0] if args else "acao_critica"))
+>>                 detail = str(kwargs.get("detail") or kwargs.get("title") or "autorizar")
+>>                 res = _og_hook.OwnerGate().check(tool_name=tool, action=detail)
+>>                 return bool(res.get("accepted"))
+>>             return _orig_ask_conf(*args, **kwargs)
+>> except Exception:
+>>     pass
+>> '''
+>>             py_file.write_text(content + addon, encoding="utf-8")
+>>             patched_files.append(str(py_file))
+>>
+>> print("[OK] Modulos de confirmacao conectados ao celular:", patched_files or "owner_gate central")
+>> print("BLOQUEIO GLOBAL CELULAR/PC ATIVADO PARA TODAS AS FUNCOES!")
+>> '@ | Set-Content -Encoding UTF8 "global_phone_auth.py"
+PS C:\Users\overp\downloads\J.A.R.V.I.S> py global_phone_auth.py
+[OK] core/owner_gate.py interceptado globalmente para TODAS as tools.
+[OK] Modulos de confirmacao conectados ao celular: owner_gate central
+BLOQUEIO GLOBAL CELULAR/PC ATIVADO PARA TODAS AS FUNCOES!
+PS C:\Users\overp\downloads\J.A.R.V.I.S> py -m main
+[PREBOOT] autenticação aprovada pela UI
+[JARVIS] AudioRelay: já em execução — não reiniciando
+[Actions] Action loaded: action_analytics (ai_core\action_analytics.py)
+[Actions] Action loaded: agent_mode_control (ai_core\agent_mode_control.py)
+[Actions] Action loaded: ai_collaboration (ai_core\ai_collaboration.py)
+[Actions] Action loaded: auto_refatorador_noturno (ai_core\auto_refatorador_noturno.py)
+[Actions] Action loaded: code_studio (ai_core\code_studio.py)
+[Actions] Action loaded: conector_git_pr (ai_core\conector_git_pr.py)
+[Actions] Action loaded: context_triggers (ai_core\context_triggers.py)
+[Actions] Action loaded: core_programmer (ai_core\core_programmer.py)
+[Actions] Action loaded: criador_skill_por_voz (ai_core\criador_skill_por_voz.py)
+[Actions] Action loaded: diario_cognitivo (ai_core\diario_cognitivo.py)
+[Actions] Action loaded: engenheiro_noturno (ai_core\engenheiro_noturno.py)
+[Actions] Action loaded: gerador_workflow_automacao (ai_core\gerador_workflow_automacao.py)
+[Actions] Action loaded: kaggle_datasets (ai_core\kaggle_datasets.py)
+[Actions] Action loaded: local_doc_rag (ai_core\local_doc_rag.py)
+[Actions] Action loaded: mcp_manager (ai_core\mcp_manager.py)
+[Actions] Action loaded: memory_compactor (ai_core\memory_compactor.py)
+[Actions] Action loaded: mestre_feynman (ai_core\mestre_feynman.py)
+[Actions] Action loaded: mission_planner (ai_core\mission_planner.py)
+[Actions] Action loaded: offline (ai_core\offline.py)
+[Actions] Action loaded: owner_setup (ai_core\owner_setup.py)
+[Actions] Action loaded: self_program (ai_core\self_program.py)
+[Actions] Action loaded: simulador_entrevista_debate (ai_core\simulador_entrevista_debate.py)
+[Actions] Action loaded: sintetizador_voz_clonada (ai_core\sintetizador_voz_clonada.py)
+[Actions] Action loaded: swarm_executor (ai_core\swarm_executor.py)
+[Actions] Action loaded: tutor_conversacao (ai_core\tutor_conversacao.py)
+[Actions] Action loaded: browser_pilot (browser_pilot.py)
+[Actions] Action loaded: clipboard_smart (desktop\clipboard_smart.py)
+[Actions] Action loaded: desktop_agent (desktop\desktop_agent.py)
+[Actions] Action loaded: desktop_control (desktop\desktop_control.py)
+[Actions] Action loaded: desktop_style (desktop\desktop_style.py)
+[Actions] Action loaded: guardiao_postura (desktop\guardiao_postura.py)
+[Actions] Action loaded: image_upscale (desktop\image_upscale.py)
+[Actions] Action loaded: live_vision (desktop\live_vision.py)
+[Actions] Action loaded: open_app (desktop\open_app.py)
+[Actions] Action loaded: open_cameras (desktop\open_cameras.py)
+[Actions] Action loaded: organizador_janelas_perfil (desktop\organizador_janelas_perfil.py)
+[Actions] Action loaded: screen_context_advisor (desktop\screen_context_advisor.py)
+[Actions] Action loaded: screen_stream_control (desktop\screen_stream_control.py)
+[Actions] Action loaded: screenshot_ocr (desktop\screenshot_ocr.py)
+[Actions] Action loaded: tradutor_tela_instantaneo (desktop\tradutor_tela_instantaneo.py)
+[Actions] Action loaded: window_manager (desktop\window_manager.py)
+[Actions] Action loaded: bank_statement (finance_shopping\bank_statement.py)
+[Actions] Action loaded: cacador_assinaturas_esquecidas (finance_shopping\cacador_assinaturas_esquecidas.py)
+[Actions] Action loaded: cacador_ofertas (finance_shopping\cacador_ofertas.py)
+[Actions] Action loaded: comparador_preco_historico (finance_shopping\comparador_preco_historico.py)
+[Actions] Action loaded: compras_assistidas (finance_shopping\compras_assistidas.py)
+[Actions] Action loaded: controle_gastos (finance_shopping\controle_gastos.py)
+[Actions] Action loaded: cotacao_dolar (finance_shopping\cotacao_dolar.py)
+[Actions] Action loaded: lista_compras (finance_shopping\lista_compras.py)
+[Actions] Action loaded: scanner_nota_fiscal_qr (finance_shopping\scanner_nota_fiscal_qr.py)
+[Actions] Action loaded: unit_convert (finance_shopping\unit_convert.py)
+[Actions] Action loaded: habit_miner (habit_miner.py)
+[Actions] Action loaded: leitor_png (misc\leitor_png.py)
+[Actions] Action loaded: backup_nuvem (productivity\backup_nuvem.py)
+[Actions] Action loaded: baixar_arquivo (productivity\baixar_arquivo.py)
+[Actions] Action loaded: briefing_matinal_contexto (productivity\briefing_matinal_contexto.py)
+[Actions] Action loaded: daily_ops (productivity\daily_ops.py)
+[Actions] Action loaded: delete_file (productivity\delete_file.py)
+[Actions] Action loaded: email_triage (productivity\email_triage.py)
+[Actions] Action loaded: escritorio_documentos (productivity\escritorio_documentos.py)
+[Actions] Action loaded: file_manager (productivity\file_manager.py)
+[Actions] Action loaded: file_organize (productivity\file_organize.py)
+[Actions] Action loaded: focus_timer (productivity\focus_timer.py)
+[Actions] Action loaded: gerador_relatorio_semanal (productivity\gerador_relatorio_semanal.py)
+[Actions] Action loaded: lembretes_persistentes (productivity\lembretes_persistentes.py)
+[Actions] Action loaded: meeting_brief (productivity\meeting_brief.py)
+[Actions] Action loaded: meeting_transcriber (productivity\meeting_transcriber.py)
+[Actions] Action loaded: modo_foco (productivity\modo_foco.py)
+[Actions] Action loaded: mover_downloads (productivity\mover_downloads.py)
+[Actions] Action loaded: protocolo (productivity\protocolo.py)
+[Actions] Action loaded: quick_note (productivity\quick_note.py)
+[Actions] Action loaded: reminder (productivity\reminder.py)
+[Actions] Action loaded: resumo_pdf_contrato (productivity\resumo_pdf_contrato.py)
+[Actions] Action loaded: routine_orchestrator (productivity\routine_orchestrator.py)
+[Actions] Action loaded: anti_sabotagem_energia (security\anti_sabotagem_energia.py)
+[Actions] Action loaded: auditor_cftv_anomalias (security\auditor_cftv_anomalias.py)
+[Actions] Action loaded: auditor_vazamento_credenciais (security\auditor_vazamento_credenciais.py)
+[Actions] Action loaded: bloqueador_intruso_rede (security\bloqueador_intruso_rede.py)
+[Actions] Action loaded: detector_encomendas_portao (security\detector_encomendas_portao.py)
+[Actions] Action loaded: gravador_caixa_preta (security\gravador_caixa_preta.py)
+[Actions] Action loaded: honeypot_rede_local (security\honeypot_rede_local.py)
+[Actions] Action loaded: intruder_alert (security\intruder_alert.py)
+[Actions] Action loaded: leitor_placas_alpr (security\leitor_placas_alpr.py)
+[Actions] Action loaded: network_guard (security\network_guard.py)
+[Actions] Action loaded: protocolo_dissuasao (security\protocolo_dissuasao.py)
+[Actions] Action loaded: secure_vault_helper (security\secure_vault_helper.py)
+[Actions] Action loaded: sentinel_patrol (security\sentinel_patrol.py)
+[Actions] Action loaded: controle_media_casa (smarthome\controle_media_casa.py)
+[Actions] Action loaded: simulador_presenca (smarthome\simulador_presenca.py)
+[Actions] Action loaded: smart_home (smarthome\smart_home.py)
+[Actions] Action loaded: app_audio_mixer (system\app_audio_mixer.py)
+[Actions] Action loaded: audio_channel (system\audio_channel.py)
+[Actions] Action loaded: audio_latency_tuner (system\audio_latency_tuner.py)
+[Actions] Action loaded: battery (system\battery.py)
+[Actions] Action loaded: battery_integrity (system\battery_integrity.py)
+[Actions] Action loaded: checagempowershell (system\checagempowershell.py)
+[Actions] Action loaded: computer_settings (system\computer_settings.py)
+[Actions] Action loaded: dependency_health (system\dependency_health.py)
+[Actions] Action loaded: hot_reload (system\hot_reload.py)
+[Actions] Action loaded: hwmonitor_integration (system\hwmonitor_integration.py)
+[Actions] Action loaded: limpeza_profunda_disco (system\limpeza_profunda_disco.py)
+[Actions] Action loaded: network_manager (system\network_manager.py)
+[Actions] Action loaded: network_status (system\network_status.py)
+[Actions] Action loaded: power_profile_manager (system\power_profile_manager.py)
+[Actions] Action loaded: powershell_cmd (system\powershell_cmd.py)
+[Actions] Action loaded: process_manager (system\process_manager.py)
+[Actions] Action loaded: radar_dispositivos_wifi (system\radar_dispositivos_wifi.py)
+[Actions] Action loaded: remote_pc_admin (system\remote_pc_admin.py)
+[Actions] Action loaded: resource_governor (system\resource_governor.py)
+[Actions] Action loaded: system_health (system\system_health.py)
+[Actions] Action loaded: system_resources_monitor (system\system_resources_monitor.py)
+[Actions] Action loaded: top_memoria (system\top_memoria.py)
+[Actions] Action loaded: verificador_arquivos_criticos (system\verificador_arquivos_criticos.py)
+[Actions] Action loaded: browser_control (web_media\browser_control.py)
+[Actions] Action loaded: curador_nicho (web_media\curador_nicho.py)
+[Actions] Action loaded: deep_research (web_media\deep_research.py)
+[Actions] Action loaded: entretenimento_familia (web_media\entretenimento_familia.py)
+[Actions] Action loaded: extrator_artigo_web (web_media\extrator_artigo_web.py)
+[Actions] Action loaded: media_control (web_media\media_control.py)
+[Actions] Action loaded: monitor_mudanca_pagina (web_media\monitor_mudanca_pagina.py)
+[Actions] Action loaded: noticias_brasil (web_media\noticias_brasil.py)
+[Actions] Action loaded: radar_climatico_rp (web_media\radar_climatico_rp.py)
+[Actions] Action loaded: remote_music_player (web_media\remote_music_player.py)
+[Actions] Action loaded: send_message (web_media\send_message.py)
+[Actions] Action loaded: telegram_commander (web_media\telegram_commander.py)
+[Actions] Action loaded: video_player (web_media\video_player.py)
+[Actions] Action loaded: weather_report (web_media\weather_report.py)
+[Actions] Action loaded: web_search (web_media\web_search.py)
+[Actions] Action loaded: webhook_bridge (web_media\webhook_bridge.py)
+[Actions] Action loaded: whatsapp_web (web_media\whatsapp_web.py)
+[Actions] Action loaded: youtube_video (web_media\youtube_video.py)
+[Actions] Action discovery complete: 131 active.
+[Plugins] DEPRECATION: plugin_loader is a no-op shim — tools load from actions/
+[Plugins] shim active — zero plugins loaded; all tools come from actions/
+[JARVIS] Self-healing watchdog
+[JARVIS] MCP servers
+[JARVIS] Screen stream (OBS-Mode)
+[JARVIS] Kaggle credentials
+[JARVIS] Telegram commander: token/chat não configurados.
+[JARVIS] Telegram commander
+[JARVIS] Anti-sabotagem energia
+[JARVIS] Lembretes scheduler
+[JARVIS] Backup semanal
+[JARVIS] Caçador de ofertas
+[JARVIS] Engenheiro noturno
+[JARVIS] Radar climático Rio Preto
+[JARVIS] Diário cognitivo
+[JARVIS] Watchdog internet
+[BOOT] face gate soft-pass
+[J.A.R.V.I.S. REMOTO] Token já configurado (não será impresso por segurança).
+[Dashboard] Plain HTTP on your local network. Commands are not encrypted; the pairing key still gates access.
+[Dashboard] For HTTPS set "dashboard_https": true in config/api_keys.json (your phone will ask you to trust the certificate once).
+[Dashboard] http://192.168.0.103:8000
+[Dashboard] Press 'Remote Control' in JARVIS UI to get the QR code.
+[REMOTE] PWA disponível em http://0.0.0.0:8765 (use HTTPS/VPN para acessar pelo celular).
+[REMOTE] AVISO: servidor exposto na rede. Use túnel privado HTTPS; não faça port-forward público.
+[JARVIS] Connecting...
+[JARVIS] Live model: models/gemini-3.8-live
+[JARVIS] Pipeline engine unavailable: no provider called 'llm_openai'
+[Audio] input: using directsound (4 devices)
+[Audio] output: host API reports success but moves no audio (0 ms for 600 ms) — skipping it
+[MCP] connected filesystem (stdio): 16 tool(s)
+[JARVIS] ScreenStream vinculado à sessão Gemini Live.
+[JARVIS] Connected.
+[JARVIS] 🎤 Mic started
+[Audio] input: using directsound (4 devices)
+[Audio] output: using mme (4 devices)
+[Audio] 4 input / 4 output devices found
+[MCP] connected memory (stdio): 9 tool(s)
+[Audio] output: using mme (4 devices)
+[JARVIS] 🎤 Input device: Grupo de microfones (Realtek(R) Audio)
+[JARVIS] 🎤 Mic stream open
+[JARVIS] 👂 Recv started
+[JARVIS] 🔗 Session resumption armed
+[JARVIS] 🔊 Play started
+[JARVIS] 🔊 Output device: BM-67 (BM-224)
+[JARVIS] 🔊 Output latency 213 ms → echo tail 463 ms
+[JARVIS] ScreenStream: primeiro frame enviado com sucesso ao Gemini Live!
+[JARVIS] Briefing phase 1 (greeting) sent.
+[MCP] connected github (stdio): 26 tool(s)
+[MCP] connected youtube (stdio): 1 tool(s)
+[MCP] connected obs_studio (stdio): 6 tool(s)
+[MCP] connected ai_training (stdio): 5 tool(s)
+[JARVIS] Briefing phase 2 (news) sent.
+[MCP] connected icsee_cameras (stdio): 5 tool(s)
+[MCP] failed fetch: MCPError: Connection closed
+[MCP] inicialização concluída: 7/8 servidor(es) conectado(s)
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\base64.py", line 43, in _bytes_from_decode_data
+    return memoryview(s).tobytes()
+           ~~~~~~~~~~^^^
+TypeError: memoryview: a bytes-like object is required, not 'list'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 421, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 56, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\applications.py", line 90, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_utils.py", line 87, in collapse_excgroups
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\downloads\J.A.R.V.I.S\server\app.py", line 161, in security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 2786, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 1310, in handle
+    await super().handle(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\routing.py", line 276, in handle
+    await self.app(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 165, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 151, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 727, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 360, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\downloads\J.A.R.V.I.S\server\app.py", line 294, in biometric_triple_phone
+    tmp.write_bytes(base64.b64decode(b64))
+                    ~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\base64.py", line 83, in b64decode
+    s = _bytes_from_decode_data(s)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\base64.py", line 45, in _bytes_from_decode_data
+    raise TypeError("argument should be a bytes-like object or ASCII "
+                    "string, not %r" % s.__class__.__name__) from None
+TypeError: argument should be a bytes-like object or ASCII string, not 'list'
+[JARVIS] 📞 computer_settings
+ERROR:    Exception in ASGI application
+Traceback (most recent call last):
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\base64.py", line 43, in _bytes_from_decode_data
+    return memoryview(s).tobytes()
+           ~~~~~~~~~~^^^
+TypeError: memoryview: a bytes-like object is required, not 'list'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\uvicorn\protocols\http\httptools_impl.py", line 421, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        self.scope, self.receive, self.send
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\uvicorn\middleware\proxy_headers.py", line 56, in __call__
+    return await self.app(scope, receive, send)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\applications.py", line 1216, in __call__
+    await super().__call__(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\applications.py", line 90, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\errors.py", line 186, in __call__
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\telemetry\_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 191, in __call__
+    with recv_stream, send_stream, collapse_excgroups():
+                                   ~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_utils.py", line 87, in collapse_excgroups
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 193, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\downloads\J.A.R.V.I.S\server\app.py", line 161, in security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 168, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\base.py", line 144, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\middleware\exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\middleware\asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\routing.py", line 660, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 2786, in app
+    await route.handle(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 1310, in handle
+    await super().handle(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\routing.py", line 276, in handle
+    await self.app(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 165, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\starlette\_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 151, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 727, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\site-packages\fastapi\routing.py", line 360, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\overp\downloads\J.A.R.V.I.S\server\app.py", line 294, in biometric_triple_phone
+    tmp.write_bytes(base64.b64decode(b64))
+                    ~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\base64.py", line 83, in b64decode
+    s = _bytes_from_decode_data(s)
+  File "C:\Users\overp\AppData\Local\Programs\Python\Python313\Lib\base64.py", line 45, in _bytes_from_decode_data
+    raise TypeError("argument should be a bytes-like object or ASCII "
+                    "string, not %r" % s.__class__.__name__) from None
+TypeError: argument should be a bytes-like object or ASCII string, not 'list'

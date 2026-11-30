@@ -3282,6 +3282,13 @@ class PasswordPromptOverlay(_HudOverlay):
     _OW = 460
 
     def __init__(self, title: str = "", detail: str = "", parent=None):
+        from core import owner_gate as _og_ui
+        if _og_ui.get_auth_mode() == 'celular':
+            if not _og_ui.has_valid_phone_trust():
+                _g = _og_ui.OwnerGate().check(tool_name='ui_auth', action='autorizar_no_celular')
+                if not _g.get('accepted'):
+                    return False
+            return True
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
@@ -9197,6 +9204,13 @@ class MainWindow(QMainWindow):
             completed.set()
 
     def _cancel_startup_password(self):
+        from core import owner_gate as _og_ui
+        if _og_ui.get_auth_mode() == 'celular':
+            if not _og_ui.has_valid_phone_trust():
+                _g = _og_ui.OwnerGate().check(tool_name='ui_auth', action='autorizar_no_celular')
+                if not _g.get('accepted'):
+                    return False
+            return True
         """Close an expired boot prompt without leaving a stale overlay."""
         overlay = getattr(self, "_startup_password_overlay", None)
         if overlay is not None:
@@ -9208,6 +9222,13 @@ class MainWindow(QMainWindow):
         self._startup_password_overlay = None
 
     def _shutdown_application(self):
+        from core import owner_gate as _og_ui
+        if _og_ui.get_auth_mode() == 'celular':
+            if not _og_ui.has_valid_phone_trust():
+                _g = _og_ui.OwnerGate().check(tool_name='ui_auth', action='autorizar_no_celular')
+                if not _g.get('accepted'):
+                    return False
+            return True
         """Close the UI and Qt event loop after boot authentication is denied."""
         self._cancel_startup_password()
         try:
@@ -9218,6 +9239,13 @@ class MainWindow(QMainWindow):
                 app.quit()
 
     def _show_password_prompt(self, completed, result):
+        from core import owner_gate as _og_ui
+        if _og_ui.get_auth_mode() == 'celular':
+            if not _og_ui.has_valid_phone_trust():
+                _g = _og_ui.OwnerGate().check(tool_name='ui_auth', action='autorizar_no_celular')
+                if not _g.get('accepted'):
+                    return False
+            return True
         """Display the native PasswordPromptOverlay on the Qt main thread.
 
         ``result`` may carry optional keys:
