@@ -179,7 +179,10 @@ from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-import sounddevice as sd
+try:
+    import sounddevice as sd
+except ImportError:
+    sd = None
 import numpy as np
 try:
     from google import genai
@@ -742,10 +745,7 @@ class JarvisLive:
         self._vision_busy          = False   # True while a vision capture/inject cycle is in flight
         self._interrupted          = False   # True while draining audio after user interrupt
         # Which engine is holding the conversation, and what it can do.
-        # None means Gemini Live — the default and, unless somebody has gone to
-        # the providers settings and chosen otherwise, always the case. Every
-        # branch below that reads it treats None as "everything is available",
-        # so the Live path is exactly what it was.
+        # None means Gemini Live, which is available only when explicitly selected.
         self._engine_caps          = None
         # Set only when a local pipeline is running, so push-to-talk can tell it
         # the turn is over. Live decides that on the server; nothing does here.
@@ -2809,12 +2809,7 @@ class JarvisLive:
     # ── main loop ───────────────────────────────────────────────────────────
 
     # ── Which engine holds the conversation ──────────────────────────────────
-    # Everything in this section is inert on a default install: `_engine_mode()`
-    # reads one key out of the config that is already loaded, gets "gemini", and
-    # returns before the providers package is imported. Delete the folder and
-    # the import below raises ImportError, which is caught and reported as
-    # "providers are not installed" — the assistant then runs exactly as it did
-    # before any of this existed.
+    # The local pipeline is the default; hosted engines are explicit opt-ins.
     def _engine_mode(self) -> str:
         try:
             from memory.config_manager import get_provider_mode
@@ -2870,7 +2865,7 @@ class JarvisLive:
             return caps
         except Exception as e:
             # A local engine that will not start must never mean no assistant.
-            # Falling back to Live is the whole reason the ladder exists, and
+            # Local engine failures never trigger a silent hosted fallback.
             # the reason is said out loud rather than left in a console.
             self.ui.write_log(f"SYS: local engine unavailable ({e}).")
             print(f"[JARVIS] Pipeline engine unavailable: {e}")

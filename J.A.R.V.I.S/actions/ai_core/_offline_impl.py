@@ -1,11 +1,9 @@
 
-"""offline — flag global, bloqueio de rede externa, prepare Ollama/Piper."""
+"""Offline mode backed by the native J.A.R.V.I.S. brain and local speech."""
 from __future__ import annotations
 
 import json
 import os
-import shutil
-import subprocess
 import threading
 from pathlib import Path
 from typing import Any
@@ -20,7 +18,6 @@ except Exception:
     _BASE = Path(__file__).resolve().parents[2]
 _STATE = _BASE / "memory" / "offline_state.json"
 _lock = threading.Lock()
-OLLAMA_MODEL = os.getenv("OFFLINE_OLLAMA_MODEL", os.getenv("LLM_MODEL", "jarvis-coder"))
 PIPER_VOICE = os.getenv("OFFLINE_PIPER_VOICE", "pt_BR-faber-medium")
 
 
@@ -43,7 +40,7 @@ def is_offline() -> bool:
 def set_offline(value: bool) -> dict:
     data = _load()
     data["offline"] = bool(value)
-    data["llm"] = "ollama" if value else data.get("llm_online", "auto")
+    data["llm"] = "native" if value else data.get("llm_online", "auto")
     data["stt"] = "whisper_local" if value else "auto"
     data["tts"] = "piper" if value else "auto"
     _save(data)
@@ -68,40 +65,16 @@ def set_offline(value: bool) -> dict:
 
 
 def prepare_offline_stack() -> dict:
-    report: dict[str, Any] = {"ollama_model": OLLAMA_MODEL, "piper_voice": PIPER_VOICE}
-    # Ollama model: ensure base + custom jarvis-coder from Modelfile
+    report: dict[str, Any] = {"llm": "native_cpp", "piper_voice": PIPER_VOICE}
     try:
-        if shutil.which("ollama"):
-            base = "qwen2.5-coder:7b"
-            r = subprocess.run(
-                ["ollama", "pull", base],
-                capture_output=True,
-                text=True,
-                timeout=900,
-            )
-            report["ollama_pull_base"] = {"code": r.returncode, "out": (r.stdout or r.stderr or "")[-300:]}
-            modelfile = _BASE / "Modelfile"
-            if modelfile.is_file() and OLLAMA_MODEL in ("jarvis-coder", "jarvis-coder:latest"):
-                r2 = subprocess.run(
-                    ["ollama", "create", "jarvis-coder", "-f", str(modelfile)],
-                    capture_output=True,
-                    text=True,
-                    timeout=300,
-                )
-                report["ollama_create_jarvis"] = {"code": r2.returncode, "out": (r2.stdout or r2.stderr or "")[-300:]}
-            else:
-                # fallback: pull the named model directly
-                r3 = subprocess.run(
-                    ["ollama", "pull", OLLAMA_MODEL],
-                    capture_output=True,
-                    text=True,
-                    timeout=900,
-                )
-                report["ollama_pull"] = {"code": r3.returncode, "out": (r3.stdout or r3.stderr or "")[-300:]}
-        else:
-            report["ollama_pull"] = {"ok": False, "reason": "ollama_not_in_path"}
+        from native_brain.bridge import get_brain
+        brain = get_brain()
+        report["native_brain_ready"] = brain.ready
+        if not brain.ready:
+            report["native_brain_error"] = "Native model or shared library unavailable."
     except Exception as e:
-        report["ollama_pull"] = {"ok": False, "error": str(e)[:160]}
+        report["native_brain_ready"] = False
+        report["native_brain_error"] = str(e)[:160]
     # Piper voice — best-effort path under memory/piper or ~/.local
     try:
         voice_dir = _BASE / "memory" / "piper"
@@ -116,7 +89,7 @@ def prepare_offline_stack() -> dict:
         report["piper_present"] = existing
     except Exception as e:
         report["piper"] = {"error": str(e)[:120]}
-    report["ok"] = True
+    report["ok"] = bool(report.get("native_brain_ready"))
     return report
 
 
@@ -131,7 +104,7 @@ def run(parameters=None, player=None, **_ctx) -> str:
             pass
         set_offline(True)
         speak_short(
-            "Modo offline ativado, Senhor. Conexões externas bloqueadas e processamento transferido para o servidor local.",
+            "Modo offline ativado, Senhor. Conexões externas bloqueadas e processamento transferido para o núcleo C++ local.",
             player=player,
         )
         return done("offline", action="enable", offline=True, state=_load())

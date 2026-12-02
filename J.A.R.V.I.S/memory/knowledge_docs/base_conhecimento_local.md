@@ -52,6 +52,12 @@ O princípio do menor privilégio concede a cada componente apenas as permissõe
 
 Uma DLL do Windows é uma biblioteca compartilhada carregada em tempo de execução. Enquanto um processo mantém a DLL carregada, o arquivo pode ficar bloqueado para substituição. Atualizações seguras descarregam a biblioteca, gravam uma nova cópia temporária e fazem a troca de forma controlada.
 
+TCP (Transmission Control Protocol) é um protocolo de transporte orientado a conexão que oferece entrega confiável e ordenada de bytes, com retransmissão de segmentos perdidos. É adequado quando a aplicação precisa confirmar que os dados chegaram na ordem esperada.
+
+UDP (User Datagram Protocol) é um protocolo de transporte sem conexão que envia datagramas sem garantir entrega, retransmissão ou ordenação. Ele tem menos mecanismos de controle que TCP e pode ser útil quando a aplicação prefere baixa latência e trata perdas por conta própria.
+
+Um buraco negro é uma região do espaço-tempo cuja gravidade é tão intensa que nada que atravesse o horizonte de eventos consegue escapar, nem mesmo a luz. Buracos negros podem se formar pelo colapso gravitacional de estrelas massivas; sua descrição física é associada à relatividade geral.
+
 ## Produtividade e aprendizagem
 
 Uma tarefa grande fica mais previsível quando é dividida em etapas pequenas com um resultado verificável para cada etapa. Priorizar a próxima ação concreta reduz o custo de começar e facilita identificar bloqueios antes que se acumulem.

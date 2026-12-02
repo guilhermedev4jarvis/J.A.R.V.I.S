@@ -1,4 +1,4 @@
-"""VRAM/process governor — unload Ollama when heavy apps use the GPU."""
+"""VRAM/process governor for an explicitly selected Ollama backend."""
 from __future__ import annotations
 
 import json
@@ -98,21 +98,19 @@ def reload_ollama_warmup() -> None:
         )
 
 
-def _set_cloud_route(enabled: bool) -> None:
-    try:
-        from core import network_fallback
-        if hasattr(network_fallback, "set_force_cloud"):
-            network_fallback.set_force_cloud(enabled)
-        elif hasattr(network_fallback, "set_mode"):
-            network_fallback.set_mode("cloud" if enabled else "local")
-    except Exception:
-        os.environ["JARVIS_FORCE_CLOUD"] = "1" if enabled else "0"
-
-
 def _loop() -> None:
     global _unloaded
     cfg = _load_cfg()
     while not _stop.is_set():
+        try:
+            from core.llm_client import get_llm_provider
+            ollama_selected = get_llm_provider() == "ollama"
+        except Exception:
+            ollama_selected = False
+        if not ollama_selected:
+            _unloaded = False
+            _stop.wait(float(cfg.get("poll_sec") or 5))
+            continue
         cfg = _load_cfg()
         heavy = _heavy_running(list(cfg.get("heavy_processes") or []))
         vram = _vram_pct()
@@ -121,10 +119,8 @@ def _loop() -> None:
         model = str(cfg.get("model") or "jarvis-os-coder")
         if need_unload and not _unloaded:
             unload_ollama(model)
-            _set_cloud_route(True)
             _unloaded = True
         elif not need_unload and _unloaded:
-            _set_cloud_route(False)
             reload_ollama_warmup()
             _unloaded = False
         _stop.wait(float(cfg.get("poll_sec") or 5))

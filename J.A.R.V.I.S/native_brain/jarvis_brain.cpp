@@ -6,19 +6,31 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fstream>
 #include <limits>
 #include <map>
 #include <mutex>
+#include <numeric>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 #if defined(_WIN32)
 #  define JB_EXPORT extern "C" __declspec(dllexport)
@@ -27,6 +39,209 @@
 #endif
 
 namespace {
+
+namespace jb::math {
+
+float dot(const float* a, const float* b, size_t size) {
+  float result = 0.f;
+  for (size_t i = 0; i < size; ++i) result += a[i] * b[i];
+  return result;
+}
+
+float l2_norm(const float* values, size_t size) {
+  return std::sqrt(std::max(0.f, dot(values, values, size)));
+}
+
+float cosine(const float* a, const float* b, size_t size) {
+  const float denominator = l2_norm(a, size) * l2_norm(b, size);
+  return denominator > 1e-12f ? dot(a, b, size) / denominator : 0.f;
+}
+
+bool softmax(const float* logits, size_t size, float* probabilities) {
+  if (!logits || !probabilities || size == 0) return false;
+  float maximum = -std::numeric_limits<float>::infinity();
+  for (size_t i = 0; i < size; ++i) {
+    if (!std::isfinite(logits[i])) return false;
+    maximum = std::max(maximum, logits[i]);
+  }
+  float sum = 0.f;
+  for (size_t i = 0; i < size; ++i) {
+    probabilities[i] = std::exp(logits[i] - maximum);
+    sum += probabilities[i];
+  }
+  if (!(sum > 1e-20f) || !std::isfinite(sum)) return false;
+  for (size_t i = 0; i < size; ++i) probabilities[i] /= sum;
+  return true;
+}
+
+float shannon_entropy(const float* probabilities, size_t size) {
+  float entropy = 0.f;
+  for (size_t i = 0; i < size; ++i) {
+    const float p = probabilities[i];
+    if (p > 1e-12f && std::isfinite(p)) entropy -= p * std::log(p);
+  }
+  return entropy;
+}
+
+class ExpressionParser {
+ public:
+  explicit ExpressionParser(const std::string& input) : input_(input) {}
+
+  bool evaluate(double& value) {
+    position_ = 0;
+    valid_ = true;
+    value = expression();
+    skip_spaces();
+    return valid_ && position_ == input_.size() && std::isfinite(value);
+  }
+
+ private:
+  const std::string& input_;
+  size_t position_ = 0;
+  bool valid_ = true;
+
+  void skip_spaces() {
+    while (position_ < input_.size() && input_[position_] == ' ') ++position_;
+  }
+
+  bool consume(char token) {
+    skip_spaces();
+    if (position_ < input_.size() && input_[position_] == token) {
+      ++position_;
+      return true;
+    }
+    return false;
+  }
+
+  double expression() {
+    double value = term();
+    for (;;) {
+      if (consume('+')) value += term();
+      else if (consume('-')) value -= term();
+      else break;
+      if (!std::isfinite(value)) valid_ = false;
+    }
+    return value;
+  }
+
+  double term() {
+    double value = power();
+    for (;;) {
+      if (consume('*')) value *= power();
+      else if (consume('/')) {
+        const double divisor = power();
+        if (std::fabs(divisor) < 1e-15) {
+          valid_ = false;
+          return 0.0;
+        }
+        value /= divisor;
+      } else break;
+      if (!std::isfinite(value)) valid_ = false;
+    }
+    return value;
+  }
+
+  double power() {
+    double base = unary();
+    if (consume('^')) base = std::pow(base, power());
+    if (!std::isfinite(base)) valid_ = false;
+    return base;
+  }
+
+  double unary() {
+    if (consume('+')) return unary();
+    if (consume('-')) return -unary();
+    return primary();
+  }
+
+  double primary() {
+    skip_spaces();
+    if (consume('(')) {
+      const double value = expression();
+      if (!consume(')')) valid_ = false;
+      return value;
+    }
+    if (position_ >= input_.size()) {
+      valid_ = false;
+      return 0.0;
+    }
+    char* end = nullptr;
+    const char* begin = input_.c_str() + position_;
+    const double value = std::strtod(begin, &end);
+    if (end == begin) {
+      valid_ = false;
+      return 0.0;
+    }
+    position_ += static_cast<size_t>(end - begin);
+    return value;
+  }
+};
+
+void replace_all(std::string& text, const std::string& from,
+                 const std::string& to) {
+  size_t position = 0;
+  while ((position = text.find(from, position)) != std::string::npos) {
+    text.replace(position, from.size(), to);
+    position += to.size();
+  }
+}
+
+std::string trim(std::string text) {
+  const size_t first = text.find_first_not_of(' ');
+  if (first == std::string::npos) return {};
+  const size_t last = text.find_last_not_of(' ');
+  return text.substr(first, last - first + 1);
+}
+
+bool evaluate_expression(const std::string& natural_text, double& result) {
+  std::string expression = natural_text;
+  for (const std::string prefix : {
+           "quanto e ", "calcule ", "calcular ", "resolva ", "qual e "}) {
+    if (expression.compare(0, prefix.size(), prefix) == 0) {
+      expression.erase(0, prefix.size());
+      break;
+    }
+  }
+  replace_all(expression, " multiplicado por ", "*");
+  replace_all(expression, " vezes ", "*");
+  replace_all(expression, " dividido por ", "/");
+  replace_all(expression, " por cento de ", "% de ");
+  replace_all(expression, " mais ", "+");
+  replace_all(expression, " menos ", "-");
+  replace_all(expression, " elevado a ", "^");
+
+  const std::string sqrt_phrase = "raiz quadrada de ";
+  if (expression.compare(0, sqrt_phrase.size(), sqrt_phrase) == 0) {
+    ExpressionParser parser(expression.substr(sqrt_phrase.size()));
+    double radicand = 0.0;
+    if (!parser.evaluate(radicand) || radicand < 0.0) return false;
+    result = std::sqrt(radicand);
+    return std::isfinite(result);
+  }
+
+  const size_t percent = expression.find("% de ");
+  if (percent != std::string::npos) {
+    ExpressionParser numerator_parser(trim(expression.substr(0, percent)));
+    ExpressionParser denominator_parser(expression.substr(percent + 5));
+    double numerator = 0.0;
+    double base = 0.0;
+    if (!numerator_parser.evaluate(numerator) ||
+        !denominator_parser.evaluate(base)) return false;
+    result = numerator * base / 100.0;
+    return std::isfinite(result);
+  }
+
+  for (const std::string prefix : {
+           "quanto e ", "calcule ", "calcular ", "resolva ", "qual e "}) {
+    replace_all(expression, prefix, "");
+  }
+  expression = trim(expression);
+  if (expression.empty()) return false;
+  ExpressionParser parser(expression);
+  return parser.evaluate(result);
+}
+
+}  // namespace jb::math
 
 constexpr uint32_t kMagic = 0x4A42524Eu;      // "JBRN"
 constexpr uint32_t kMemMagic = 0x4D454D4Au;   // "JMEM"
@@ -93,6 +308,7 @@ struct MemSlot {
   std::array<float, kVecDim> vec;
   char text[kMemText];
   uint64_t last_used;
+  uint64_t created_at;
 };
 
 struct Ewma {
@@ -103,6 +319,8 @@ struct Ewma {
 struct KnowledgeFact {
   std::string text;
   std::vector<std::string> tokens;
+  std::vector<std::string> concepts;
+  std::vector<std::string> concept_labels;
   std::unordered_map<std::string, uint16_t> frequencies;
   std::array<float, kVecDim> embedding{};
 };
@@ -113,9 +331,14 @@ Scratch g_tok;
 std::vector<MemSlot> g_mem;
 std::vector<KnowledgeFact> g_knowledge;
 std::unordered_map<std::string, size_t> g_knowledge_df;
+std::unordered_map<std::string, std::unordered_map<std::string, uint32_t>>
+    g_knowledge_graph;
+std::unordered_map<std::string, std::string> g_knowledge_concept_labels;
+std::unordered_map<std::string, std::unordered_set<std::string>>
+    g_knowledge_trigram_terms;
 double g_knowledge_avgdl = 0.0;
 uint64_t g_tick = 0;
-std::array<Ewma, 4> g_ew{};
+std::array<Ewma, 8> g_ew{};
 std::atomic<uint64_t> g_infer_count{0};
 std::atomic<uint64_t> g_anomaly_alerts{0};
 
@@ -130,6 +353,27 @@ bool rd(std::ifstream& in, void* dst, size_t n) {
 bool all_finite(const std::vector<float>& v) {
   for (float f : v) if (!std::isfinite(f)) return false;
   return true;
+}
+
+bool atomic_replace_file(const std::string& temporary,
+                        const std::string& target) {
+#ifdef _WIN32
+  const int temporary_length = MultiByteToWideChar(
+      CP_UTF8, 0, temporary.c_str(), -1, nullptr, 0);
+  const int target_length = MultiByteToWideChar(
+      CP_UTF8, 0, target.c_str(), -1, nullptr, 0);
+  if (temporary_length <= 0 || target_length <= 0) return false;
+  std::vector<wchar_t> temporary_wide(static_cast<size_t>(temporary_length));
+  std::vector<wchar_t> target_wide(static_cast<size_t>(target_length));
+  if (!MultiByteToWideChar(CP_UTF8, 0, temporary.c_str(), -1,
+                           temporary_wide.data(), temporary_length) ||
+      !MultiByteToWideChar(CP_UTF8, 0, target.c_str(), -1,
+                           target_wide.data(), target_length)) return false;
+  return MoveFileExW(temporary_wide.data(), target_wide.data(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != 0;
+#else
+  return std::rename(temporary.c_str(), target.c_str()) == 0;
+#endif
 }
 
 void copy_utf8(char* dst, size_t size, const char* src) {
@@ -164,7 +408,7 @@ char latin_base(uint32_t cp) {
   return 0;
 }
 
-// UTF-8 -> ascii minusculo sem acentos. keep_sym: preserva '%', decimais e converte grau.
+// UTF-8 -> ascii minusculo sem acentos. keep_sym também preserva operadores matemáticos.
 void normalize_utf8(const char* s, size_t n, bool keep_sym, std::string& out) {
   out.clear();
   size_t i = 0;
@@ -180,6 +424,10 @@ void normalize_utf8(const char* s, size_t n, bool keep_sym, std::string& out) {
       } else if (keep_sym && (ch == '.' || ch == ',') && i > 0 && i + 1 < n &&
                  is_digit(s[i - 1]) && is_digit(s[i + 1])) {
         out.push_back('.');
+      } else if (keep_sym &&
+                 (ch == '+' || ch == '-' || ch == '*' || ch == '/' ||
+                  ch == '^' || ch == '(' || ch == ')')) {
+        out.push_back(ch);
       } else {
         out.push_back(' ');
       }
@@ -229,11 +477,117 @@ void normalize_utf8(const char* s, size_t n, bool keep_sym, std::string& out) {
   }
 }
 
+namespace jb::nlp {
+
+void normalize(const char* text, size_t length, bool keep_symbols,
+               std::string& output) {
+  normalize_utf8(text, length, keep_symbols, output);
+}
+
+std::string stem(std::string token) {
+  const auto remove_suffix = [&token](const char* suffix, size_t minimum) {
+    const size_t length = std::strlen(suffix);
+    if (token.size() > length + minimum &&
+        token.compare(token.size() - length, length, suffix) == 0) {
+      token.resize(token.size() - length);
+      return true;
+    }
+    return false;
+  };
+  if (remove_suffix("ando", 3) || remove_suffix("endo", 3) ||
+      remove_suffix("indo", 3) || remove_suffix("mente", 3)) {
+    return token;
+  }
+  if (token.size() > 7 && token.compare(token.size() - 5, 5, "coes") == 0) {
+    token.replace(token.size() - 5, 5, "cao");
+    return token;
+  }
+  for (const auto& plural : {std::pair<const char*, const char*>{"ais", "al"},
+                             {"eis", "el"}, {"ois", "ol"}, {"uis", "ul"}}) {
+    const size_t plural_size = std::strlen(plural.first);
+    if (token.size() > plural_size + 2 &&
+        token.compare(token.size() - plural_size, plural_size, plural.first) == 0) {
+      token.replace(token.size() - plural_size, plural_size, plural.second);
+      return token;
+    }
+  }
+  for (const char* ending : {"zes", "res", "ses", "tes", "les", "mes", "nes"}) {
+    const size_t ending_size = std::strlen(ending);
+    if (token.size() > ending_size + 2 &&
+        token.compare(token.size() - ending_size, ending_size, ending) == 0) {
+      token.resize(token.size() - 2);
+      return token;
+    }
+  }
+  remove_suffix("s", 3);
+  return token;
+}
+
+size_t damerau_levenshtein(const std::string& left,
+                           const std::string& right) {
+  if (left.size() > 64 || right.size() > 64) return 65;
+  std::array<std::array<size_t, 65>, 65> distance{};
+  for (size_t i = 0; i <= left.size(); ++i) distance[i][0] = i;
+  for (size_t j = 0; j <= right.size(); ++j) distance[0][j] = j;
+  for (size_t i = 1; i <= left.size(); ++i) {
+    for (size_t j = 1; j <= right.size(); ++j) {
+      const size_t substitution = left[i - 1] == right[j - 1] ? 0u : 1u;
+      distance[i][j] = std::min({
+          distance[i - 1][j] + 1,
+          distance[i][j - 1] + 1,
+          distance[i - 1][j - 1] + substitution,
+      });
+      if (i > 1 && j > 1 && left[i - 1] == right[j - 2] &&
+          left[i - 2] == right[j - 1]) {
+        distance[i][j] = std::min(distance[i][j],
+                                  distance[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return distance[left.size()][right.size()];
+}
+
+std::vector<std::string> trigrams(const std::string& token) {
+  std::vector<std::string> result;
+  const std::string padded = "^" + token + "$";
+  if (padded.size() < 3) return result;
+  result.reserve(padded.size() - 2);
+  for (size_t i = 0; i + 2 < padded.size(); ++i) {
+    result.emplace_back(padded, i, 3);
+  }
+  return result;
+}
+
+}  // namespace jb::nlp
+
 bool is_stop(const char* p, size_t n) {
   for (const char* s : kStops) {
     if (std::strlen(s) == n && std::memcmp(s, p, n) == 0) return true;
   }
   return false;
+}
+
+bool is_generic_topic_term(const std::string& token) {
+  static const std::unordered_set<std::string> generic = {
+    "faz", "fazer", "faco", "abra", "abrir", "abre", "crie", "criar",
+    "diga", "mostra", "explique", "como", "qual", "quais", "sobre",
+    "tudo", "bem", "diferenca"
+  };
+  return generic.find(token) != generic.end();
+}
+
+bool is_graph_noise(const std::string& token) {
+  static const std::unordered_set<std::string> noise = {
+    "enquanto", "programa", "sistema", "sistemas", "conceito", "conceitos",
+    "projeto", "projet", "dados", "informacao", "informacoes", "pode",
+    "podem", "tambem", "usando", "execu", "metodo", "forma", "resultado",
+    "resultados", "base", "local", "entre", "camada", "area", "parte",
+    "exemplo", "exemplos", "texto", "termo", "termos", "processo",
+    "processos", "recurso", "recursos", "funcao", "funcoes", "aplicacao",
+    "aplicacoes", "computacao", "linguagem", "linguagens", "utiliza",
+    "permite", "inclui", "incluem", "cada", "quando", "onde", "sobre"
+  };
+  return noise.find(token) != noise.end() || is_stop(token.data(), token.size());
 }
 
 void tokenize_norm(const std::string& norm, Scratch& sc) {
@@ -577,7 +931,7 @@ std::string topic_from_query(const std::string& normalized);
 
 void extract_entities_json(const char* text, char* out, size_t out_sz) {
   std::string n;
-  normalize_utf8(text, bounded_len(text), true, n);
+  jb::nlp::normalize(text, bounded_len(text), true, n);
   std::vector<std::string> words;
   {
     size_t i = 0;
@@ -653,6 +1007,9 @@ void extract_entities_json(const char* text, char* out, size_t out_sz) {
            n.find("no max") != std::string::npos) direction = "max";
   else if (n.find("minimo") != std::string::npos || n.find("minimizar") != std::string::npos ||
            n.find("no min") != std::string::npos) direction = "min";
+  double math_value = 0.0;
+  const bool has_math_expression =
+      jb::math::evaluate_expression(n, math_value);
   const std::string topic = topic_from_query(n);
   std::string js = "{";
   bool first = true;
@@ -663,10 +1020,16 @@ void extract_entities_json(const char* text, char* out, size_t out_sz) {
   if (!temp.empty()) append_kv(js, first, "temperature_c", temp);
   if (!dmin.empty()) append_kv(js, first, "delay_min", dmin);
   if (!dsec.empty()) append_kv(js, first, "delay_sec", dsec);
-  if (!topic.empty()) append_kv(js, first, "topic", topic);
+  if (!topic.empty() && !has_math_expression) append_kv(js, first, "topic", topic);
   if (!url.empty()) append_kv(js, first, "url", url);
   if (!file_ext.empty()) append_kv(js, first, "file_ext", file_ext);
   if (!direction.empty()) append_kv(js, first, "direction", direction);
+  if (has_math_expression) {
+    char result[64] = {};
+    std::snprintf(result, sizeof(result), "%.12g", math_value);
+    append_kv(js, first, "math_expression", n);
+    append_kv(js, first, "math_result", result);
+  }
   js.push_back('}');
   if (js.size() >= out_sz) js = "{}";
   copy_utf8(out, out_sz, js.c_str());
@@ -712,28 +1075,174 @@ bool hash_embed(const Scratch& sc, float* out) {
   return true;
 }
 
+float cosine(const float* a, const float* b);
+
+namespace jb::mem {
+
+float temporal_factor(uint64_t created_at) {
+  const uint64_t now = static_cast<uint64_t>(std::max<std::time_t>(0, std::time(nullptr)));
+  const uint64_t age = now > created_at ? now - created_at : 0;
+  constexpr double half_life_seconds = 180.0 * 24.0 * 60.0 * 60.0;
+  return static_cast<float>(std::exp(
+      -0.6931471805599453 * static_cast<double>(age) / half_life_seconds));
+}
+
+bool semantic_duplicate(const float* left, const float* right) {
+  return cosine(left, right) >= 0.94f;
+}
+
+}  // namespace jb::mem
+
 float cosine(const float* a, const float* b) {
-  float s = 0.f;
-  for (size_t i = 0; i < kVecDim; ++i) s += a[i] * b[i];
-  return s;
+  return jb::math::cosine(a, b, kVecDim);
+}
+
+namespace jb::telemetry {
+
+float anomaly_score(const Model& model, const float* normalized_values,
+                    std::array<Ewma, 8>& channels) {
+  const float threshold = model.ae_threshold;
+  const float reconstruction = ae_error(model, normalized_values);
+  float z_max = 0.f;
+  for (size_t channel = 0; channel < channels.size(); ++channel) {
+    z_max = std::max(z_max, ewma_z(channels[channel], normalized_values[channel]));
+  }
+  const float adaptive = threshold * std::max(0.f, z_max - 2.f) / 2.f;
+  const float combined = std::sqrt(reconstruction * reconstruction +
+                                   adaptive * adaptive);
+  return std::isfinite(combined) ? combined : 0.f;
+}
+
+}  // namespace jb::telemetry
+
+void prepare_knowledge_fact(KnowledgeFact& fact, Scratch& scratch) {
+  normalize_utf8(fact.text.data(), fact.text.size(), false, scratch.norm);
+  tokenize_norm(scratch.norm, scratch);
+  fact.tokens.assign(scratch.toks.begin(),
+                     scratch.toks.begin() +
+                         static_cast<std::ptrdiff_t>(scratch.ntok));
+  fact.frequencies.clear();
+  fact.concepts.clear();
+  fact.concept_labels.clear();
+  std::unordered_set<std::string> seen;
+  for (const std::string& token : fact.tokens) {
+    const std::string stemmed = jb::nlp::stem(token);
+    if (stemmed.size() < 2 || is_generic_topic_term(stemmed)) continue;
+    uint16_t& count = fact.frequencies[stemmed];
+    if (count < std::numeric_limits<uint16_t>::max()) ++count;
+    if (stemmed.size() >= 4 && !is_graph_noise(stemmed) &&
+        seen.insert(stemmed).second &&
+        fact.concepts.size() < 12) {
+      fact.concepts.push_back(stemmed);
+        fact.concept_labels.push_back(token);
+    }
+  }
+  hash_embed(scratch, fact.embedding.data());
+}
+
+namespace jb::kg {
+
+void index_fact(const KnowledgeFact& fact) {
+  for (size_t i = 0; i < fact.concepts.size(); ++i) {
+    const std::string& term = fact.concepts[i];
+    if (g_knowledge_concept_labels.find(term) ==
+        g_knowledge_concept_labels.end()) {
+      g_knowledge_concept_labels.emplace(term, fact.concept_labels[i]);
+    }
+    for (const std::string& gram : jb::nlp::trigrams(term)) {
+      g_knowledge_trigram_terms[gram].insert(term);
+    }
+  }
+  for (size_t i = 0; i < fact.concepts.size(); ++i) {
+    for (size_t j = i + 1; j < fact.concepts.size(); ++j) {
+      ++g_knowledge_graph[fact.concepts[i]][fact.concepts[j]];
+      ++g_knowledge_graph[fact.concepts[j]][fact.concepts[i]];
+    }
+  }
+}
+
+std::vector<std::string> related_concepts(
+    const KnowledgeFact& fact,
+    const std::unordered_set<std::string>& excluded,
+    size_t limit) {
+  std::unordered_map<std::string, uint32_t> weights;
+  std::vector<std::string> frontier;
+  for (const std::string& term : fact.concepts) {
+    if (excluded.find(term) != excluded.end()) frontier.push_back(term);
+  }
+  if (frontier.empty()) frontier = fact.concepts;
+  std::unordered_set<std::string> visited(frontier.begin(), frontier.end());
+  for (unsigned depth = 1; depth <= 2; ++depth) {
+    std::vector<std::string> next;
+    for (const std::string& node : frontier) {
+      const auto adjacent = g_knowledge_graph.find(node);
+      if (adjacent == g_knowledge_graph.end()) continue;
+      for (const auto& edge : adjacent->second) {
+        if (visited.insert(edge.first).second) {
+          next.push_back(edge.first);
+          weights[edge.first] += edge.second * (depth == 1 ? 2u : 1u);
+        }
+      }
+    }
+    frontier = std::move(next);
+  }
+  std::vector<std::pair<std::string, uint32_t>> ranked;
+  for (const auto& item : weights) {
+    if (excluded.find(item.first) == excluded.end()) ranked.push_back(item);
+  }
+  std::sort(ranked.begin(), ranked.end(),
+            [](const auto& left, const auto& right) {
+              if (left.second != right.second) return left.second > right.second;
+              return left.first < right.first;
+            });
+  std::vector<std::string> result;
+  for (const auto& item : ranked) {
+    if (item.second < 2u) continue;
+    if (result.size() >= limit) break;
+    const auto label = g_knowledge_concept_labels.find(item.first);
+    result.push_back(label == g_knowledge_concept_labels.end()
+                         ? item.first
+                         : label->second);
+  }
+  return result;
+}
+
+}  // namespace jb::kg
+
+bool has_significant_match(const KnowledgeFact& fact,
+                           const std::vector<std::string>& terms) {
+  if (terms.empty()) return false;
+  size_t matched_terms = 0;
+  for (const std::string& term : terms) {
+    const std::string stemmed = jb::nlp::stem(term);
+    bool matched = fact.frequencies.find(stemmed) != fact.frequencies.end();
+    for (const auto& item : fact.frequencies) {
+      if (matched) break;
+      const size_t larger = std::max(stemmed.size(), item.first.size());
+      const size_t smaller = std::min(stemmed.size(), item.first.size());
+      if (larger - smaller <= 1 &&
+          jb::nlp::damerau_levenshtein(stemmed, item.first) <= 1) {
+        matched = true;
+      }
+    }
+    if (matched) ++matched_terms;
+  }
+  return matched_terms == terms.size();
 }
 
 void rebuild_knowledge_index() {
   g_knowledge_df.clear();
+  g_knowledge_graph.clear();
+  g_knowledge_concept_labels.clear();
+  g_knowledge_trigram_terms.clear();
   g_knowledge_avgdl = 0.0;
-  for (KnowledgeFact& fact : g_knowledge) {
+  for (size_t index = 0; index < g_knowledge.size(); ++index) {
+    KnowledgeFact& fact = g_knowledge[index];
     Scratch sc;
-    normalize_utf8(fact.text.data(), fact.text.size(), false, sc.norm);
-    tokenize_norm(sc.norm, sc);
-    fact.tokens.assign(sc.toks.begin(), sc.toks.begin() + static_cast<std::ptrdiff_t>(sc.ntok));
-    fact.frequencies.clear();
-    for (const std::string& token : fact.tokens) {
-      uint16_t& count = fact.frequencies[token];
-      if (count < std::numeric_limits<uint16_t>::max()) ++count;
-    }
+    prepare_knowledge_fact(fact, sc);
     for (const auto& item : fact.frequencies) ++g_knowledge_df[item.first];
     g_knowledge_avgdl += static_cast<double>(fact.tokens.size());
-    hash_embed(sc, fact.embedding.data());
+    jb::kg::index_fact(fact);
   }
   if (!g_knowledge.empty()) g_knowledge_avgdl /= static_cast<double>(g_knowledge.size());
 }
@@ -743,22 +1252,16 @@ bool add_knowledge_fact(const std::string& text) {
   if (std::any_of(g_knowledge.begin(), g_knowledge.end(),
                   [&](const KnowledgeFact& item) { return item.text == text; })) return true;
   Scratch sc;
-  normalize_utf8(text.data(), text.size(), false, sc.norm);
-  tokenize_norm(sc.norm, sc);
-  if (sc.ntok == 0) return false;
   KnowledgeFact fact;
   fact.text = text;
-  fact.tokens.assign(sc.toks.begin(), sc.toks.begin() + static_cast<std::ptrdiff_t>(sc.ntok));
-  for (const std::string& token : fact.tokens) {
-    uint16_t& count = fact.frequencies[token];
-    if (count < std::numeric_limits<uint16_t>::max()) ++count;
-  }
-  hash_embed(sc, fact.embedding.data());
+  prepare_knowledge_fact(fact, sc);
+  if (fact.tokens.empty()) return false;
   for (const auto& item : fact.frequencies) ++g_knowledge_df[item.first];
   g_knowledge_avgdl =
       (g_knowledge_avgdl * static_cast<double>(g_knowledge.size()) +
        static_cast<double>(fact.tokens.size())) /
       static_cast<double>(g_knowledge.size() + 1);
+  jb::kg::index_fact(fact);
   g_knowledge.push_back(std::move(fact));
   return true;
 }
@@ -774,11 +1277,39 @@ std::vector<KnowledgeHit> search_knowledge(const std::string& query, size_t limi
   Scratch sc;
   normalize_utf8(query.data(), query.size(), false, sc.norm);
   tokenize_norm(sc.norm, sc);
+  size_t kept = 0;
+  for (size_t i = 0; i < sc.ntok; ++i) {
+    if (is_generic_topic_term(sc.toks[i])) continue;
+    if (kept != i) sc.toks[kept] = std::move(sc.toks[i]);
+    ++kept;
+  }
+  sc.ntok = kept;
   if (sc.ntok == 0) return hits;
   std::array<float, kVecDim> query_embedding{};
   hash_embed(sc, query_embedding.data());
-  std::unordered_set<std::string> terms(sc.toks.begin(), sc.toks.begin() +
-                                        static_cast<std::ptrdiff_t>(sc.ntok));
+  std::unordered_set<std::string> terms;
+  std::vector<std::string> original_terms;
+  for (size_t i = 0; i < sc.ntok; ++i) {
+    const std::string token = jb::nlp::stem(sc.toks[i]);
+    terms.insert(token);
+    original_terms.push_back(token);
+    if (token.size() < 4) continue;
+    std::unordered_set<std::string> candidates;
+    for (const std::string& gram : jb::nlp::trigrams(token)) {
+      const auto found = g_knowledge_trigram_terms.find(gram);
+      if (found != g_knowledge_trigram_terms.end()) {
+        candidates.insert(found->second.begin(), found->second.end());
+      }
+    }
+    for (const std::string& candidate : candidates) {
+      const size_t larger = std::max(token.size(), candidate.size());
+      const size_t smaller = std::min(token.size(), candidate.size());
+      if (larger - smaller <= 1 &&
+          jb::nlp::damerau_levenshtein(token, candidate) <= 1) {
+        terms.insert(candidate);
+      }
+    }
+  }
   constexpr double k1 = 1.5;
   constexpr double b = 0.75;
   const double n_docs = static_cast<double>(g_knowledge.size());
@@ -798,7 +1329,13 @@ std::vector<KnowledgeHit> search_knowledge(const std::string& query, size_t limi
     }
     const float semantic = std::max(0.f, cosine(query_embedding.data(), fact.embedding.data()));
     const float lexical = static_cast<float>(bm25 / (bm25 + 4.0));
-    const float score = 0.72f * lexical + 0.28f * semantic;
+    const bool exact_prefix =
+        sc.ntok <= fact.tokens.size() &&
+        std::equal(sc.toks.begin(),
+                   sc.toks.begin() + static_cast<std::ptrdiff_t>(sc.ntok),
+                   fact.tokens.begin());
+    const float score = std::min(1.f, 0.72f * lexical + 0.28f * semantic +
+                                      (exact_prefix ? 0.25f : 0.f));
     if (score > 0.035f) hits.push_back({i, score});
   }
   std::partial_sort(hits.begin(), hits.begin() + static_cast<std::ptrdiff_t>(
@@ -861,6 +1398,104 @@ std::vector<std::string> context_texts(const char* context_json) {
   return texts;
 }
 
+namespace jb::nlg {
+
+bool comparison_topics(const std::string& query, std::string& left,
+                       std::string& right) {
+  size_t start = query.find("diferenca entre ");
+  size_t separator = std::string::npos;
+  size_t width = 0;
+  if (start != std::string::npos) {
+    start += std::strlen("diferenca entre ");
+    separator = query.find(" e ", start);
+    width = 3;
+  } else {
+    start = 0;
+    for (const std::string marker : {" versus ", " vs "}) {
+      const size_t found = query.find(marker);
+      if (found != std::string::npos &&
+          (separator == std::string::npos || found < separator)) {
+        separator = found;
+        width = marker.size();
+      }
+    }
+  }
+  if (separator == std::string::npos) return false;
+  left = query.substr(start, separator - start);
+  right = query.substr(separator + width);
+  const size_t right_end = right.find_first_of("?");
+  if (right_end != std::string::npos) right.resize(right_end);
+  left = jb::math::trim(left);
+  right = jb::math::trim(right);
+  return !left.empty() && !right.empty();
+}
+
+std::string remove_repeated_heading(const std::string& fact,
+                                    const std::string& topic) {
+  Scratch topic_scratch;
+  normalize_utf8(topic.data(), topic.size(), false, topic_scratch.norm);
+  tokenize_norm(topic_scratch.norm, topic_scratch);
+  if (topic_scratch.ntok == 0) return fact;
+
+  size_t position = 0;
+  while (position < fact.size() &&
+         std::isspace(static_cast<unsigned char>(fact[position]))) ++position;
+  const size_t article_start = position;
+  while (position < fact.size() &&
+         !std::isspace(static_cast<unsigned char>(fact[position]))) ++position;
+  std::string first_word;
+  normalize_utf8(fact.data() + article_start, position - article_start,
+                 false, first_word);
+  if (first_word == "o" || first_word == "a" || first_word == "os" ||
+      first_word == "as" || first_word == "um" || first_word == "uma") {
+    while (position < fact.size() &&
+           std::isspace(static_cast<unsigned char>(fact[position]))) ++position;
+  } else {
+    position = article_start;
+  }
+  size_t words = 0;
+  while (position < fact.size() && words < topic_scratch.ntok) {
+    while (position < fact.size() &&
+           std::isspace(static_cast<unsigned char>(fact[position]))) ++position;
+    const size_t begin = position;
+    while (position < fact.size() &&
+           !std::isspace(static_cast<unsigned char>(fact[position]))) ++position;
+    if (begin == position) break;
+    std::string token;
+    normalize_utf8(fact.data() + begin, position - begin, false, token);
+    Scratch token_scratch;
+    tokenize_norm(token, token_scratch);
+    if (token_scratch.ntok == 0 ||
+        jb::nlp::stem(token_scratch.toks[0]) !=
+            jb::nlp::stem(topic_scratch.toks[words])) return fact;
+    ++words;
+  }
+  if (words != topic_scratch.ntok) return fact;
+
+  while (position < fact.size() &&
+         (std::isspace(static_cast<unsigned char>(fact[position])) ||
+          fact[position] == ':' || fact[position] == '-' ||
+          fact[position] == ',' || fact[position] == ';')) ++position;
+  for (const char* copula : {"é ", "e ", "são ", "sao ", "significa "}) {
+    const size_t length = std::strlen(copula);
+    if (fact.compare(position, length, copula) == 0) {
+      position += length;
+      break;
+    }
+  }
+  return position < fact.size() ? fact.substr(position) : fact;
+}
+
+std::string no_data_response(const std::string& topic) {
+  std::string response = "Não encontrei dados confiáveis sobre ";
+  response += topic.empty() ? "esse assunto" : topic;
+  response += " na base local. Para me ensinar, adicione documentos em "
+              "memory/knowledge_docs/ ou training_inbox/ e execute o retreinamento local.";
+  return response;
+}
+
+}  // namespace jb::nlg
+
 std::string discourse_intent(const std::string& normalized) {
   if (normalized.find("roteiro de estudos") != std::string::npos ||
       normalized.find("plano de estudos") != std::string::npos ||
@@ -875,6 +1510,9 @@ std::string discourse_intent(const std::string& normalized) {
       normalized.find("o que e") != std::string::npos ||
       normalized.find("como funciona") != std::string::npos ||
       normalized.find("defina ") != std::string::npos) return "explain";
+  if (normalized.find("diferenca entre ") != std::string::npos ||
+      normalized.find(" versus ") != std::string::npos ||
+      normalized.find(" vs ") != std::string::npos) return "compare";
   if (normalized.find("oi") == 0 || normalized.find("ola") == 0 ||
       normalized.find("bom dia") == 0 || normalized.find("boa tarde") == 0 ||
       normalized.find("boa noite") == 0 || normalized.find("quem e voce") != std::string::npos ||
@@ -891,7 +1529,9 @@ std::string topic_from_query(const std::string& normalized) {
     "explique", "explica", "explique-me", "como", "funciona", "funcionam",
     "que", "o", "e", "crie", "criar", "roteiro", "estudos", "plano",
     "resuma", "resumo", "sintetize", "passo", "passos", "sobre", "fale",
-    "falar", "diga", "defina", "qual", "quais", "porque"
+    "falar", "diga", "defina", "qual", "quais", "porque",
+    "faz", "fazer", "faco", "abra", "abrir", "abre", "crie", "criar",
+    "mostra", "tudo", "bem"
   };
   Scratch sc;
   normalize_utf8(normalized.data(), normalized.size(), false, sc.norm);
@@ -899,7 +1539,7 @@ std::string topic_from_query(const std::string& normalized) {
   std::string topic;
   for (size_t i = 0; i < sc.ntok; ++i) {
     const std::string& token = sc.toks[i];
-    if (remove.find(token) != remove.end()) continue;
+    if (remove.find(token) != remove.end() || is_generic_topic_term(token)) continue;
     if (!topic.empty()) topic.push_back(' ');
     topic += token;
   }
@@ -952,7 +1592,6 @@ JB_EXPORT float predict_intent(const char* text, char* out_label, int out_label_
   clear_features(ws);
 
   bool finite = true;
-  float mx = -3.0e38f;
   for (size_t k = 0; k < C; ++k) {
     float s = m.b2[k];
     const float* row = &m.W2[k * H];
@@ -960,21 +1599,17 @@ JB_EXPORT float predict_intent(const char* text, char* out_label, int out_label_
     s /= kTemperature;
     if (!std::isfinite(s)) { finite = false; break; }
     ws.probs[k] = s;
-    if (s > mx) mx = s;
   }
-  if (!finite) return 0.f;
-  float sum = 0.f;
-  for (size_t k = 0; k < C; ++k) { ws.probs[k] = std::exp(ws.probs[k] - mx); sum += ws.probs[k]; }
-  if (!(sum > 1e-12f)) return 0.f;
+  if (!finite || !jb::math::softmax(ws.probs.data(), C, ws.probs.data())) return 0.f;
   size_t best = 0;
-  float ent = 0.f;
   for (size_t k = 0; k < C; ++k) {
-    ws.probs[k] /= sum;
     if (ws.probs[k] > ws.probs[best]) best = k;
-    if (ws.probs[k] > 1e-12f) ent -= ws.probs[k] * std::log(ws.probs[k]);
   }
   float hn = 0.f;
-  if (C > 1) hn = ent / std::log(static_cast<float>(C));
+  if (C > 1) {
+    hn = jb::math::shannon_entropy(ws.probs.data(), C) /
+         std::log(static_cast<float>(C));
+  }
   hn = std::min(std::max(hn, 0.f), 1.f);
   float conf = ws.probs[best] * (1.f - kEntropyPenalty * hn);
   conf = std::min(std::max(conf, 0.f), 1.f);
@@ -1012,16 +1647,8 @@ JB_EXPORT float check_anomaly(float cpu, float ram, float net_in, float net_out,
     sanitize(proc_count / 500.f, 0.f, 10.f), sanitize(disk / 100.f, 0.f, 10.f),
     sanitize(gpu / 100.f, 0.f, 10.f), sanitize(temp / 100.f, 0.f, 10.f)
   };
-  const float thr = g_model.ae_threshold;
-  const float ae = ae_error(g_model, x);
-  float zmax = ewma_z(g_ew[0], x[0]);
-  zmax = std::max(zmax, ewma_z(g_ew[1], x[1]));
-  zmax = std::max(zmax, ewma_z(g_ew[2], x[2] + x[3]));
-  zmax = std::max(zmax, ewma_z(g_ew[3], x[7]));
-  const float t = thr * std::max(0.f, zmax - 2.f) / 2.f;
-  float score = std::sqrt(ae * ae + t * t);
-  if (!std::isfinite(score)) score = 0.f;
-  if (score > thr) g_anomaly_alerts.fetch_add(1);
+  const float score = jb::telemetry::anomaly_score(g_model, x, g_ew);
+  if (score > g_model.ae_threshold) g_anomaly_alerts.fetch_add(1);
   return score;
 }
 
@@ -1033,8 +1660,14 @@ JB_EXPORT int memory_add(const char* text) {
   if (!hash_embed(g_tok, s.vec.data())) return 0;
   copy_utf8(s.text, kMemText, text);
   s.last_used = ++g_tick;
+  s.created_at = static_cast<uint64_t>(
+      std::max<std::time_t>(0, std::time(nullptr)));
   for (MemSlot& e : g_mem) {
-    if (std::strcmp(e.text, s.text) == 0) { e = s; return 1; }
+    if (std::strcmp(e.text, s.text) == 0 ||
+        jb::mem::semantic_duplicate(e.vec.data(), s.vec.data())) {
+      e = s;
+      return 1;
+    }
   }
   if (g_mem.size() < kMaxMem) {
     g_mem.push_back(s);
@@ -1058,13 +1691,66 @@ JB_EXPORT float memory_search(const char* query, char* out_text, int out_size) {
   float best = -2.f;
   size_t bi = g_mem.size();
   for (size_t i = 0; i < g_mem.size(); ++i) {
-    const float c = cosine(q, g_mem[i].vec.data());
+    const float c = cosine(q, g_mem[i].vec.data()) *
+                    jb::mem::temporal_factor(g_mem[i].created_at);
     if (c > best) { best = c; bi = i; }
   }
   if (bi >= g_mem.size()) return 0.f;
   g_mem[bi].last_used = ++g_tick;
   copy_utf8(out_text, static_cast<size_t>(out_size), g_mem[bi].text);
   return best;
+}
+
+JB_EXPORT int memory_search_topk(const char* query, int k, char* out_json,
+                                 int out_size) {
+  if (!out_json || out_size < 3) return 0;
+  out_json[0] = '\0';
+  if (!query || k <= 0) return 0;
+  std::lock_guard<std::mutex> lock(g_mu);
+  if (g_mem.empty()) {
+    copy_utf8(out_json, static_cast<size_t>(out_size), "{\"memories\":[]}");
+    return 0;
+  }
+  tokenize_text(query, g_tok);
+  float query_vector[kVecDim];
+  if (!hash_embed(g_tok, query_vector)) {
+    copy_utf8(out_json, static_cast<size_t>(out_size), "{\"memories\":[]}");
+    return 0;
+  }
+  struct RankedMemory {
+    size_t index;
+    float score;
+  };
+  std::vector<RankedMemory> ranked;
+  ranked.reserve(g_mem.size());
+  for (size_t i = 0; i < g_mem.size(); ++i) {
+    const float score = cosine(query_vector, g_mem[i].vec.data()) *
+                        jb::mem::temporal_factor(g_mem[i].created_at);
+    ranked.push_back({i, score});
+  }
+  std::sort(ranked.begin(), ranked.end(),
+            [](const RankedMemory& left, const RankedMemory& right) {
+              return left.score > right.score;
+            });
+  const size_t count = std::min(static_cast<size_t>(k), ranked.size());
+  std::string json = "{\"memories\":[";
+  for (size_t i = 0; i < count; ++i) {
+    if (i != 0) json.push_back(',');
+    json += "{\"text\":\"";
+    json_escape(json, g_mem[ranked[i].index].text);
+    char score[48] = {};
+    std::snprintf(score, sizeof(score), "\",\"score\":%.6f}",
+                  static_cast<double>(ranked[i].score));
+    json += score;
+    g_mem[ranked[i].index].last_used = ++g_tick;
+  }
+  json += "]}";
+  if (json.size() >= static_cast<size_t>(out_size)) {
+    copy_utf8(out_json, static_cast<size_t>(out_size), "{\"memories\":[]}");
+    return 0;
+  }
+  copy_utf8(out_json, static_cast<size_t>(out_size), json.c_str());
+  return static_cast<int>(count);
 }
 
 JB_EXPORT int memory_save(const char* path) {
@@ -1078,7 +1764,7 @@ JB_EXPORT int memory_save(const char* path) {
     for (size_t i = 0; i < order.size(); ++i) order[i] = i;
     std::sort(order.begin(), order.end(),
               [](size_t a, size_t b) { return g_mem[a].last_used < g_mem[b].last_used; });
-    const uint32_t hdr[4] = {kMemMagic, 1u, static_cast<uint32_t>(kVecDim), static_cast<uint32_t>(order.size())};
+    const uint32_t hdr[4] = {kMemMagic, 2u, static_cast<uint32_t>(kVecDim), static_cast<uint32_t>(order.size())};
     out.write(reinterpret_cast<const char*>(hdr), sizeof(hdr));
     for (size_t idx : order) {
       const MemSlot& s = g_mem[idx];
@@ -1086,12 +1772,12 @@ JB_EXPORT int memory_save(const char* path) {
       out.write(reinterpret_cast<const char*>(&len), 2);
       out.write(s.text, len);
       out.write(reinterpret_cast<const char*>(s.vec.data()), static_cast<std::streamsize>(kVecDim * 4));
+      out.write(reinterpret_cast<const char*>(&s.created_at), sizeof(s.created_at));
     }
     out.flush();
     if (!out.good()) { out.close(); std::remove(tmp.c_str()); return 0; }
   }
-  std::remove(path);
-  if (std::rename(tmp.c_str(), path) != 0) { std::remove(tmp.c_str()); return 0; }
+  if (!atomic_replace_file(tmp, path)) { std::remove(tmp.c_str()); return 0; }
   return 1;
 }
 
@@ -1105,7 +1791,8 @@ JB_EXPORT int memory_load(const char* path) {
   in.seekg(0, std::ios::beg);
   uint32_t hdr[4] = {0, 0, 0, 0};
   if (!rd(in, hdr, sizeof(hdr))) return 0;
-  if (hdr[0] != kMemMagic || hdr[1] != 1u || hdr[2] != kVecDim || hdr[3] > kMaxMem) return 0;
+  if (hdr[0] != kMemMagic || (hdr[1] != 1u && hdr[1] != 2u) ||
+      hdr[2] != kVecDim || hdr[3] > kMaxMem) return 0;
   std::vector<MemSlot> loaded;
   loaded.reserve(hdr[3]);
   for (uint32_t i = 0; i < hdr[3]; ++i) {
@@ -1116,9 +1803,16 @@ JB_EXPORT int memory_load(const char* path) {
     s.text[len] = '\0';
     if (!rd(in, s.vec.data(), kVecDim * 4)) return 0;
     for (float f : s.vec) if (!std::isfinite(f)) return 0;
+    if (hdr[1] >= 2u) {
+      if (!rd(in, &s.created_at, sizeof(s.created_at))) return 0;
+    } else {
+      s.created_at = static_cast<uint64_t>(
+          std::max<std::time_t>(0, std::time(nullptr)));
+    }
     s.last_used = static_cast<uint64_t>(i) + 1;
     loaded.push_back(s);
   }
+  if (in.peek() != std::char_traits<char>::eof()) return 0;
   std::lock_guard<std::mutex> lock(g_mu);
   g_mem = std::move(loaded);
   g_tick = static_cast<uint64_t>(g_mem.size());
@@ -1173,8 +1867,7 @@ JB_EXPORT int kb_save(const char* path) {
     out.flush();
     if (!out.good()) { out.close(); std::remove(tmp.c_str()); return 0; }
   }
-  std::remove(target.c_str());
-  if (std::rename(tmp.c_str(), target.c_str()) != 0) {
+  if (!atomic_replace_file(tmp, target)) {
     std::remove(tmp.c_str());
     return 0;
   }
@@ -1218,10 +1911,54 @@ JB_EXPORT int generate_response(const char* query, const char* context_json,
   out_text[0] = '\0';
   if (!query) return 0;
   std::string normalized;
-  normalize_utf8(query, bounded_len(query), false, normalized);
+  normalize_utf8(query, bounded_len(query), true, normalized);
   const std::string intent = discourse_intent(normalized);
   const std::string topic = topic_from_query(normalized);
   std::string response;
+
+  const bool asks_about_assistant =
+      normalized.find("como voce faz isso") != std::string::npos ||
+      normalized.find("como voce funciona") != std::string::npos ||
+      normalized.find("quem e voce") != std::string::npos ||
+      normalized.find("o que voce sabe fazer") != std::string::npos ||
+      normalized.find("qual sua arquitetura") != std::string::npos ||
+      normalized.find("qual e sua arquitetura") != std::string::npos;
+  if (asks_about_assistant) {
+    response = "Eu opero 100% localmente pelo meu córtex neural em C++17. "
+               "Ele combina classificação de intenções, busca semântica BM25 "
+               "com vetores de 64 dimensões e automação offline.";
+    copy_utf8(out_text, static_cast<size_t>(out_size), response.c_str());
+    return 1;
+  }
+
+  if (normalized.find("status do sistema") != std::string::npos ||
+      normalized.find("estado do sistema") != std::string::npos ||
+      normalized.find("como voce esta") != std::string::npos) {
+    std::lock_guard<std::mutex> lock(g_mu);
+    char stats[160] = {};
+    std::snprintf(stats, sizeof(stats),
+                  "Estou operando localmente. Modelo: %s; fatos de conhecimento: %u; "
+                  "memórias: %u; inferências: %llu; alertas de anomalia: %llu.",
+                  g_model.loaded ? "carregado" : "não carregado",
+                  static_cast<unsigned>(g_knowledge.size()),
+                  static_cast<unsigned>(g_mem.size()),
+                  static_cast<unsigned long long>(g_infer_count.load()),
+                  static_cast<unsigned long long>(g_anomaly_alerts.load()));
+    response = stats;
+    copy_utf8(out_text, static_cast<size_t>(out_size), response.c_str());
+    return 1;
+  }
+
+  double calculation = 0.0;
+  if (jb::math::evaluate_expression(normalized, calculation)) {
+    char value[64] = {};
+    std::snprintf(value, sizeof(value), "%.12g", calculation);
+    response = "O resultado é ";
+    response += value;
+    response += ".";
+    copy_utf8(out_text, static_cast<size_t>(out_size), response.c_str());
+    return 1;
+  }
 
   if (intent == "chat") {
     if (normalized.find("piada") != std::string::npos) {
@@ -1231,8 +1968,7 @@ JB_EXPORT int generate_response(const char* query, const char* context_json,
       response = "Sou J.A.R.V.I.S., seu assistente local. Posso organizar comandos, "
                  "consultar minha base de conhecimento e explicar assuntos sem depender de serviços externos.";
     } else if (normalized.find("como voce esta") != std::string::npos) {
-      response = "Todos os sistemas locais estão prontos para ajudar, senhor. "
-                 "O que gostaria de fazer?";
+      response = "Estou operando localmente e pronto para ajudar, senhor.";
     } else {
       response = "Olá, senhor. Estou operando localmente e pronto para ajudar.";
     }
@@ -1242,41 +1978,143 @@ JB_EXPORT int generate_response(const char* query, const char* context_json,
 
   std::vector<KnowledgeHit> hits;
   std::vector<std::string> evidence;
+  const std::string& retrieval_query = topic.empty() ? normalized : topic;
+  Scratch query_terms;
+  normalize_utf8(retrieval_query.data(), retrieval_query.size(), false, query_terms.norm);
+  tokenize_norm(query_terms.norm, query_terms);
+  std::vector<std::string> significant_terms;
+  for (size_t i = 0; i < query_terms.ntok; ++i) {
+    const std::string& token = query_terms.toks[i];
+    if (token.size() >= 4 && !is_generic_topic_term(token)) {
+      significant_terms.push_back(token);
+    }
+  }
+  std::string compare_left;
+  std::string compare_right;
+  const bool comparing = jb::nlg::comparison_topics(
+      normalized, compare_left, compare_right);
+  KnowledgeHit left_hit{};
+  KnowledgeHit right_hit{};
+  bool has_left = false;
+  bool has_right = false;
   {
     std::lock_guard<std::mutex> lock(g_mu);
-    const std::string& retrieval_query = topic.empty() ? normalized : topic;
-    hits = search_knowledge(retrieval_query, intent == "study_plan" ? 6u : 5u);
-    if (!hits.empty() && hits.front().score < 0.075f) hits.clear();
-    if (!hits.empty()) {
-      const float min_score = std::max(0.10f, hits.front().score * 0.45f);
+    if (comparing) {
+      const auto find_relevant = [](const std::string& subject,
+                                    const std::string& other_subject,
+                                    KnowledgeHit& selected) {
+        Scratch terms;
+        normalize_utf8(subject.data(), subject.size(), false, terms.norm);
+        tokenize_norm(terms.norm, terms);
+        std::vector<std::string> subject_terms;
+        for (size_t i = 0; i < terms.ntok; ++i) {
+          if (terms.toks[i].size() >= 3 &&
+              !is_generic_topic_term(terms.toks[i])) {
+            subject_terms.push_back(terms.toks[i]);
+          }
+        }
+        if (subject_terms.empty()) return false;
+        Scratch other_terms_scratch;
+        normalize_utf8(other_subject.data(), other_subject.size(), false,
+                       other_terms_scratch.norm);
+        tokenize_norm(other_terms_scratch.norm, other_terms_scratch);
+        std::vector<std::string> other_terms;
+        for (size_t i = 0; i < other_terms_scratch.ntok; ++i) {
+          if (other_terms_scratch.toks[i].size() >= 3 &&
+              !is_generic_topic_term(other_terms_scratch.toks[i])) {
+            other_terms.push_back(other_terms_scratch.toks[i]);
+          }
+        }
+        const std::vector<KnowledgeHit> candidates =
+            search_knowledge(subject, 64u);
+        bool found_combined = false;
+        KnowledgeHit combined{};
+        for (const KnowledgeHit& candidate : candidates) {
+          const KnowledgeFact& fact = g_knowledge[candidate.index];
+          if (candidate.score >= 0.50f &&
+              has_significant_match(fact, subject_terms)) {
+            if (!other_terms.empty() &&
+                has_significant_match(fact, other_terms)) {
+              if (!found_combined) {
+                combined = candidate;
+                found_combined = true;
+              }
+              continue;
+            }
+            selected = candidate;
+            return true;
+          }
+        }
+        if (found_combined) selected = combined;
+        return found_combined;
+      };
+      has_left = find_relevant(compare_left, compare_right, left_hit);
+      has_right = find_relevant(compare_right, compare_left, right_hit);
+      if (has_left && has_right) {
+        evidence.push_back(jb::nlg::remove_repeated_heading(
+            g_knowledge[left_hit.index].text, compare_left));
+        evidence.push_back(jb::nlg::remove_repeated_heading(
+            g_knowledge[right_hit.index].text, compare_right));
+      }
+    } else if (!significant_terms.empty()) {
+      hits = search_knowledge(retrieval_query, 128u);
       hits.erase(std::remove_if(hits.begin(), hits.end(),
-                                [min_score](const KnowledgeHit& hit) {
-                                  return hit.score < min_score;
+                                [&](const KnowledgeHit& hit) {
+                                  const KnowledgeFact& fact = g_knowledge[hit.index];
+                                  return hit.score < 0.50f ||
+                                         !has_significant_match(fact, significant_terms);
                                 }),
                  hits.end());
-      const size_t max_evidence = intent == "study_plan" ? 4u : 3u;
+      const size_t max_evidence =
+          intent == "study_plan" ? 4u : (intent == "explain" ? 1u : 2u);
       if (hits.size() > max_evidence) hits.resize(max_evidence);
+      for (const KnowledgeHit& hit : hits) {
+        if (!hits.empty() && !evidence.empty()) {
+          const KnowledgeFact& previous = g_knowledge[hits.front().index];
+          const KnowledgeFact& current = g_knowledge[hit.index];
+          if (cosine(previous.embedding.data(), current.embedding.data()) >= 0.90f) {
+            continue;
+          }
+        }
+        evidence.push_back(jb::nlg::remove_repeated_heading(
+            g_knowledge[hit.index].text, topic));
+      }
     }
-    evidence.reserve(hits.size());
-    for (const KnowledgeHit& hit : hits) evidence.push_back(g_knowledge[hit.index].text);
   }
   const std::vector<std::string> context = context_texts(context_json);
-  if (hits.empty() && context.empty()) {
-    response = "Ainda não encontrei conteúdo confiável sobre ";
-    response += topic.empty() ? "esse assunto" : topic;
-    response += ". Para me ensinar, adicione documentos em "
-                "memory/knowledge_docs/ ou training_inbox/ e execute o retreinamento local.";
+  if (comparing) {
+    if (!has_left || !has_right) {
+      response = jb::nlg::no_data_response(
+          !has_left ? compare_left : compare_right);
+    } else {
+      response = "Comparação entre ";
+      response += compare_left;
+      response += " e ";
+      response += compare_right;
+      response += ":\n";
+      response += compare_left;
+      response += ": ";
+      response += evidence[0];
+      response += "\n";
+      response += compare_right;
+      response += ": ";
+      response += evidence[1];
+      response += "\nA diferença deve ser entendida a partir dessas características.";
+    }
+  } else if (hits.empty() && context.empty()) {
+    response = jb::nlg::no_data_response(topic);
   } else if (intent == "study_plan") {
     response = "Roteiro de estudos para ";
     response += topic.empty() ? "o tema solicitado" : topic;
     response += ":\n";
     static const char* const stages[] = {
-      "Fundamentos: entenda os conceitos e a terminologia.",
-      "Prática guiada: reproduza exemplos pequenos e registre dúvidas.",
-      "Aplicação: construa um projeto simples usando o que aprendeu.",
-      "Revisão: teste seus conhecimentos, corrija lacunas e avance gradualmente."
+      "Fundamentos: defina os conceitos essenciais e explique-os com suas palavras.",
+      "Exemplos guiados: reproduza casos pequenos e registre cada dúvida.",
+      "Prática independente: resolva exercícios sem consultar a solução.",
+      "Projeto aplicado: construa algo pequeno que use os conceitos estudados.",
+      "Revisão espaçada: faça um teste, corrija lacunas e retome o conteúdo após alguns dias."
     };
-    for (size_t i = 0; i < 4; ++i) {
+    for (size_t i = 0; i < 5; ++i) {
       response += "Etapa ";
       response += static_cast<char>('1' + i);
       response += " — ";
@@ -1290,12 +2128,15 @@ JB_EXPORT int generate_response(const char* query, const char* context_json,
   } else {
     if (intent == "summarize") response = "Síntese: ";
     else if (intent == "explain") {
-      response = topic.empty() ? "Explicação: " : topic + " é abordado assim: ";
+      response = topic.empty() ? "Explicação: " : "Explicação sobre " + topic + ": ";
     } else {
       response = topic.empty() ? "Encontrei estas informações: " : "Sobre " + topic + ": ";
     }
     bool has_fact = false;
     for (const std::string& fact : evidence) {
+      if (intent != "study_plan" &&
+          (fact.find("Roteiro de estudos") != std::string::npos ||
+           fact.find("roteiro de estudos") != std::string::npos)) continue;
       if (has_fact) response += " Além disso, ";
       response += fact;
       has_fact = true;
@@ -1304,6 +2145,23 @@ JB_EXPORT int generate_response(const char* query, const char* context_json,
       if (has_fact) response += " Como contexto adicional, ";
       response += item;
       has_fact = true;
+    }
+    if (has_fact && intent == "explain" && !hits.empty()) {
+      std::unordered_set<std::string> excluded;
+      for (const std::string& term : significant_terms) {
+        excluded.insert(jb::nlp::stem(term));
+      }
+      std::lock_guard<std::mutex> lock(g_mu);
+      const std::vector<std::string> related =
+          jb::kg::related_concepts(g_knowledge[hits.front().index], excluded, 4);
+      if (!related.empty()) {
+        response += " Conceitos relacionados nesta base: ";
+        for (size_t i = 0; i < related.size(); ++i) {
+          if (i != 0) response += ", ";
+          response += related[i];
+        }
+        response += ".";
+      }
     }
     if (has_fact && intent == "explain") {
       response += " Em resumo, essa é a ideia central.";

@@ -208,6 +208,9 @@ def download(voice: str, log=None) -> Path:
 # ─────────────────────────────────────────────────────────────────────────────
 #  The provider
 # ─────────────────────────────────────────────────────────────────────────────
+
+DEFAULT_PIPER_VOICE = str(Path(__file__).resolve().parents[1] / "voice" / "pt_BR-faber-medium.onnx")
+
 class PiperTTS:
     def __init__(self, cfg: dict):
         self.voice = (cfg.get("voice") or "").strip()

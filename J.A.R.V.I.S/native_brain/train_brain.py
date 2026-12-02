@@ -25,8 +25,8 @@ NATIVE = Path(__file__).resolve().parent
 OUT_BIN = NATIVE / "brain_model.bin"
 MAGIC = 0x4A42524E
 VERSION = 3
-HIDDEN = 64
-EPOCHS = 40
+HIDDEN = 128
+EPOCHS = 65
 LR = 0.08
 SEED = 42
 AE_EPOCHS = 100
@@ -49,6 +49,11 @@ SEED_PHRASES: dict[str, list[str]] = {
     ],
     "computer_settings:file_explorer": [
         "abrir explorer", "abrir explorador de arquivos", "abrir pasta", "file explorer",
+        "abrir arquivo", "abra um arquivo", "abrir arquivos", "abra arquivos",
+    ],
+    "open_cameras": [
+        "abrir camera", "abrir cameras", "abrir webcam", "abra a web cam",
+        "abra webcam", "ligar camera", "ver cameras", "mostrar cameras",
     ],
     "computer_settings:mute": ["mutar", "silenciar", "sem som", "mute"],
     "computer_settings:unmute": ["desmutar", "ativar som", "unmute"],

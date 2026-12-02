@@ -112,6 +112,11 @@ class JarvisNativeBrain:
         if hasattr(d, "memory_search"):
             d.memory_search.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
             d.memory_search.restype = ctypes.c_float
+        if hasattr(d, "memory_search_topk"):
+            d.memory_search_topk.argtypes = [
+                ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_int,
+            ]
+            d.memory_search_topk.restype = ctypes.c_int
         if hasattr(d, "memory_save"):
             d.memory_save.argtypes = [ctypes.c_char_p]
             d.memory_save.restype = ctypes.c_int
@@ -159,7 +164,19 @@ class JarvisNativeBrain:
         if self._dll is not None:
             buf = ctypes.create_string_buffer(128)
             conf = float(self._dll.predict_intent(text.encode("utf-8"), buf, 128))
-            return buf.value.decode("utf-8", errors="replace"), conf
+            reply = buf.value.decode("utf-8", errors="replace")
+        if "Não encontrei dados confiáveis" in reply or "Ainda não encontrei conteúdo" in reply:
+            try:
+                from native_brain.background_research import search_and_learn_async
+                started = search_and_learn_async(query)
+                if started:
+                    return (
+                        f"{reply.split('.')[0]}. Iniciei uma pesquisa em segundo plano "
+                        f"em fontes confiáveis e já trago os resultados, senhor."
+                    )
+            except Exception:
+                pass
+        return reply, conf
         return self._fallback.predict(text) if self._fallback else ("", 0.0)
 
     def generate_response(self, query: str, context_json: str = "") -> str:
@@ -240,6 +257,24 @@ class JarvisNativeBrain:
             score = float(self._dll.memory_search(query.encode("utf-8"), buf, 256))
             return buf.value.decode("utf-8", errors="replace"), score
         return "", 0.0
+
+    def memory_search_topk(self, query: str, k: int = 5) -> list[dict[str, Any]]:
+        if not query or self._dll is None or not hasattr(self._dll, "memory_search_topk"):
+            return []
+        output = ctypes.create_string_buffer(16384)
+        count = int(self._dll.memory_search_topk(
+            query.encode("utf-8"), max(1, min(int(k), 32)), output, len(output),
+        ))
+        if count <= 0:
+            return []
+        payload = json.loads(output.value.decode("utf-8"))
+        memories = payload.get("memories") if isinstance(payload, dict) else None
+        if not isinstance(memories, list) or len(memories) != count:
+            raise ValueError("Formato inválido retornado por memory_search_topk")
+        if any(not isinstance(item, dict) or not isinstance(item.get("text"), str) or
+               not isinstance(item.get("score"), (int, float)) for item in memories):
+            raise ValueError("Entrada inválida retornada por memory_search_topk")
+        return memories
 
     def memory_save(self, path: str | Path | None = None) -> bool:
         if self._dll is None or not hasattr(self._dll, "memory_save"):

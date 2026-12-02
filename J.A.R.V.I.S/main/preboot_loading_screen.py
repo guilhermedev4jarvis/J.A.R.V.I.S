@@ -1,27 +1,23 @@
 """Cinematic pre-boot controller — Jarvis Windows Edition.
 
 Stage flow (deterministic, non-blocking GUI thread):
-  2) Fullscreen black WebView → dashboard/static/preboot_ollama.html
-     + parallel Ollama warmup /api/tags + /api/generate (keep_alive -1)
+  2) Fullscreen black WebView → native brain and knowledge-base load
   3) Crossfade → dashboard/static/jarvis_intro_animation.html + TTS greeting
   4) Destroy WebView → launch main HUD (ui)
 
 Hard guarantees:
-  - Ollama timeout 45s → cloud fallback flag, still continues intro/HUD
+  - Native core loading runs off the UI thread and never starts a cloud fallback
   - Window/page background #000000 (no white flash)
   - Network thread → UI only via pyqtSignal
   - Missing media/HTML resolved via core.paths / package static fallbacks
 """
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any, Callable
 
@@ -29,8 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_TIMEOUT_SEC = float(os.getenv("JARVIS_OLLAMA_BOOT_TIMEOUT", "45"))
+NATIVE_TIMEOUT_SEC = float(os.getenv("JARVIS_NATIVE_BOOT_TIMEOUT", "45"))
 INTRO_SAFETY_SEC = 6.0
 MIN_PREBOOT_VISIBLE_MS = 2500
 
@@ -87,61 +82,13 @@ def path_to_file_url(path: Path) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Ollama warmup (worker thread only)
+# Native model warmup (worker thread only)
 # ---------------------------------------------------------------------------
 
-def _http_json(url: str, data: dict | None = None, timeout: float = 8.0) -> tuple[int, Any]:
-    try:
-        body = None
-        headers = {"Content-Type": "application/json"}
-        if data is not None:
-            body = json.dumps(data).encode("utf-8")
-        req = urllib.request.Request(url, data=body, headers=headers, method="POST" if body else "GET")
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-            try:
-                return resp.status, json.loads(raw) if raw else {}
-            except Exception:
-                return resp.status, raw
-    except urllib.error.HTTPError as e:
-        return int(e.code), str(e)
-    except Exception as e:
-        return 0, f"{type(e).__name__}: {e}"
-
-
-def ensure_ollama_serve() -> None:
-    code, _ = _http_json(f"{OLLAMA_HOST}/api/tags", timeout=2.0)
-    if code == 200:
-        return
-    try:
-        kw: dict[str, Any] = {
-            "stdout": subprocess.DEVNULL,
-            "stderr": subprocess.DEVNULL,
-        }
-        if os.name == "nt":
-            kw["creationflags"] = 0x08000000
-        subprocess.Popen(["ollama", "serve"], **kw)
-    except Exception:
-        pass
-    # optional project warmup script (non-blocking)
-    ps1 = ROOT / "scripts" / "jarvis_ollama_warmup.ps1"
-    if ps1.is_file() and os.name == "nt":
-        try:
-            subprocess.Popen(
-                [
-                    "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                    "-WindowStyle", "Hidden", "-File", str(ps1),
-                ],
-                creationflags=0x08000000,
-            )
-        except Exception:
-            pass
-
-
-def ollama_warmup_loop(
+def native_brain_warmup(
     on_status: Callable[[int, str], None],
     *,
-    overall_timeout: float = OLLAMA_TIMEOUT_SEC,
+    overall_timeout: float = NATIVE_TIMEOUT_SEC,
     stop_event: threading.Event | None = None,
 ) -> dict[str, Any]:
     """Load the native model and knowledge base on the worker thread."""
@@ -235,9 +182,6 @@ def launch_main_hud() -> None:
     env = os.environ.copy()
     env["JARVIS_KIOSK"] = "1"
     env.setdefault("JARVIS_OFFLINE", env.get("JARVIS_OFFLINE", "1"))
-    env.setdefault("LLM_MODEL", "jarvis-os-coder")
-    env.setdefault("OPENAI_BASE_URL", "http://127.0.0.1:11434/v1")
-    env.setdefault("OLLAMA_FLASH_ATTENTION", "1")
     env["JARVIS_SKIP_PREBOOT"] = "1"
 
     py = ROOT / ".venv" / "Scripts" / "python.exe"
@@ -344,13 +288,13 @@ def _build_native_cinematic(parent_widget):
     return w
 
 
-def run_gui(*, overall_timeout: float = OLLAMA_TIMEOUT_SEC) -> int:
+def run_gui(*, overall_timeout: float = NATIVE_TIMEOUT_SEC) -> int:
     # Skip heavy UI when env set (debug / recovery)
     # Só pula UI se explicitamente pedido E não forçado
     _skip = (os.getenv("JARVIS_SKIP_PREBOOT_UI") or "").strip().lower() in ("1", "true", "yes")
     _force = (os.getenv("JARVIS_FORCE_PREBOOT") or "1").strip().lower() in ("1", "true", "yes", "")
     if _skip and not _force:
-        ollama_warmup_loop(lambda p, t: None, overall_timeout=min(15.0, overall_timeout))
+        native_brain_warmup(lambda p, t: None, overall_timeout=min(15.0, overall_timeout))
         speak_greeting()
         launch_main_hud()
         return 0
@@ -365,7 +309,7 @@ def run_gui(*, overall_timeout: float = OLLAMA_TIMEOUT_SEC) -> int:
         from PyQt6.QtWidgets import QApplication, QMainWindow, QVBoxLayout, QWidget, QLabel
     except ImportError:
         # Headless: still warmup then HUD
-        ollama_warmup_loop(lambda p, t: None, overall_timeout=min(overall_timeout, 20))
+        native_brain_warmup(lambda p, t: None, overall_timeout=min(overall_timeout, 20))
         speak_greeting()
         launch_main_hud()
         return 0
@@ -579,10 +523,10 @@ def run_gui(*, overall_timeout: float = OLLAMA_TIMEOUT_SEC) -> int:
         def status(p, t):
             bus.status.emit(int(p), str(t))
 
-        res = ollama_warmup_loop(status, overall_timeout=overall_timeout)
+        res = native_brain_warmup(status, overall_timeout=overall_timeout)
         bus.warmup_done.emit(res)
 
-    threading.Thread(target=worker, name="ollama-warmup", daemon=True).start()
+    threading.Thread(target=worker, name="native-brain-warmup", daemon=True).start()
 
     app.exec()
     if state["aborted"]:
