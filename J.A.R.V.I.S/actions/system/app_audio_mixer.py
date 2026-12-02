@@ -1,30 +1,30 @@
-"""Action: app_audio_mixer — per-app mute/volume (Windows/pycaw)."""
 from __future__ import annotations
-from core.outcome import failed
-
-def app_audio_mixer(parameters=None, player=None, session_memory=None, **ctx):
-    try:
-        from ._app_audio_mixer_impl import run
-        return run(parameters, player=player, session_memory=session_memory, **ctx)
-    except Exception as e:
-        return failed("app_audio_mixer", f"impl error: {e}")
+from core.outcome import done, failed
 
 TOOL = {
     "name": "app_audio_mixer",
-    "description": (
-        "List processes with audio and mute/unmute/set volume 0-100% per application "
-        "on Windows (pycaw). Use for 'muta o Discord', 'Chrome em 20%', 'lista áudio dos apps'."
-    ),
+    "description": "Ducking de áudio Windows (pycaw): abaixa apps ao ouvir Jarvis e restaura após TTS.",
     "parameters": {
-        "type": "OBJECT",
+        "type": "object",
         "properties": {
-            "action": {"type": "STRING", "enum": ["list", "mute", "unmute", "volume"]},
-            "app": {"type": "STRING", "description": "Process/app name fragment"},
-            "volume": {"type": "NUMBER", "description": "0-100"},
+            "action": {"type": "string", "enum": ["duck", "restore"]},
+            "ratio": {"type": "number", "description": "Fração do volume ao duck (default 0.15)"},
         },
-        "required": [],
+        "required": ["action"],
     },
-    "handler": app_audio_mixer,
+    "handler": "handler",
     "tier": "core",
-    "risk": "review",
+    "risk": "safe",
 }
+
+
+def handler(action: str = "duck", ratio: float = 0.15, **_):
+    try:
+        from actions.system import _app_audio_mixer_impl as impl
+        if action == "duck":
+            return done("app_audio_mixer", **impl.duck(ratio))
+        if action == "restore":
+            return done("app_audio_mixer", **impl.restore())
+        return failed("app_audio_mixer", reason="action_invalida")
+    except Exception as e:
+        return failed("app_audio_mixer", reason=type(e).__name__)

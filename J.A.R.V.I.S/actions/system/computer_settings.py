@@ -524,8 +524,26 @@ def lock_screen():
                 return
 
 def open_system_settings():
+    """Open OS settings — Windows: ms-settings: (reliable), not only Win+I hotkey."""
     if _OS == "Windows":
-        pyautogui.hotkey("win", "i")
+        # Prefer URI (works without focus / pyautogui)
+        for target in (
+            ["cmd", "/c", "start", "", "ms-settings:"],
+            ["explorer", "ms-settings:"],
+            ["control.exe"],
+        ):
+            try:
+                kw = {}
+                if hasattr(__import__("sys"), "platform") and __import__("sys").platform.startswith("win"):
+                    kw["creationflags"] = 0x08000000
+                subprocess.Popen(target, **kw)
+                return
+            except Exception:
+                continue
+        try:
+            pyautogui.hotkey("win", "i")
+        except Exception:
+            pass
     elif _OS == "Darwin":
         subprocess.Popen(["open", "-a", "System Preferences"])
     else:
@@ -536,7 +554,14 @@ def open_system_settings():
 
 def open_file_explorer():
     if _OS == "Windows":
-        pyautogui.hotkey("win", "e")
+        try:
+            subprocess.Popen(["explorer"], creationflags=0x08000000)
+            return
+        except Exception:
+            try:
+                pyautogui.hotkey("win", "e")
+            except Exception:
+                pass
     elif _OS == "Darwin":
         subprocess.Popen(["open", str(Path.home())])
     else:

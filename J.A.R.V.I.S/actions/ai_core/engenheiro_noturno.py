@@ -32,3 +32,28 @@ TOOL = {
     "tier": "core",
     "risk": "review",
 }
+
+
+def retrain_native_brain() -> dict:
+    """Nightly: retrain MLP + hot-reload jarvis_brain.dll weights."""
+    import subprocess, sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    train = root / "native_brain" / "train_brain.py"
+    report = {"ok": False}
+    if not train.is_file():
+        return {"ok": False, "reason": "train_brain.py missing"}
+    try:
+        r = subprocess.run([sys.executable, str(train)], cwd=str(root), capture_output=True, text=True, timeout=600)
+        report["train_code"] = r.returncode
+        report["train_tail"] = (r.stdout or "")[-500:]
+        report["ok"] = r.returncode == 0
+    except Exception as e:
+        report["error"] = type(e).__name__
+        return report
+    try:
+        from native_brain.bridge import get_brain
+        report["reload"] = get_brain().reload()
+    except Exception as e:
+        report["reload_error"] = type(e).__name__
+    return report

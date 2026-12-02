@@ -3,8 +3,9 @@
 J.A.R.V.I.S. / MARK LXI — setup is only a bridge to requirements*.txt.
 
     python setup.py                  # requirements.txt
-    python setup.py --local          # requirements.txt + requirements.txt
-    python setup.py --heavy          # requirements.txt + requirements.txt
+    python setup.py --local          # requirements-local.txt (STT/TTS)
+    python setup.py --vad            # requirements-voice.txt (Silero/PyTorch extra)
+    python setup.py --heavy          # requirements-heavy.txt
     python setup.py --local --heavy  # core + local + heavy
     python setup.py --browsers       # playwright chromium + firefox
     python setup.py --all            # local + heavy + browsers
@@ -27,6 +28,9 @@ MIN_PY = (3, 11)
 MAX_PY = (3, 13)
 
 REQ_CORE = HERE / "requirements.txt"
+REQ_LOCAL = HERE / "requirements-local.txt"
+REQ_HEAVY = HERE / "requirements-heavy.txt"
+REQ_VOICE = HERE / "requirements-voice.txt"
 
 
 def _pip_install_file(req: Path) -> None:
@@ -73,7 +77,7 @@ def _check_python() -> None:
         raise SystemExit(1)
     if v > MAX_PY:
         print(
-            f"\n⚠️  Python {v[0]}.{v[1]} é mais novo que o testado "
+            f"\n⚠️  Python {v[0]}.{v[1]} está fora da faixa testada "
             f"({MAX_PY[0]}.{MAX_PY[1]}). Continuando."
         )
 
@@ -95,12 +99,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--local",
         action="store_true",
-        help="Instala também requirements.txt (voz/OCR/BM25 offline)",
+        help="Instala STT/TTS locais (requirements-local.txt)",
+    )
+    parser.add_argument(
+        "--vad",
+        action="store_true",
+        help="Instala o VAD neural Silero e PyTorch (requirements-voice.txt)",
     )
     parser.add_argument(
         "--heavy",
         action="store_true",
-        help="Instala também requirements.txt (Real-ESRGAN, chroma, MCP…)",
+        help="Instala extras de processamento pesado e memória vetorial (requirements-heavy.txt)",
     )
     parser.add_argument(
         "--browsers",
@@ -110,12 +119,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--all",
         action="store_true",
-        help="Atalho: --local --heavy --browsers",
+        help="Atalho: --local --vad --heavy --browsers",
     )
     args = parser.parse_args(argv)
 
     if args.all:
         args.local = True
+        args.vad = True
         args.heavy = True
         args.browsers = True
 
@@ -129,9 +139,12 @@ def main(argv: list[str] | None = None) -> int:
     # Sempre o core primeiro
     _pip_install_file(REQ_CORE)
 
-    if args.local or args.heavy:
-        # Unified requirements.txt only
-        _pip_install_file(REQ_CORE)
+    if args.local:
+        _pip_install_file(REQ_LOCAL)
+    if args.vad:
+        _pip_install_file(REQ_VOICE)
+    if args.heavy:
+        _pip_install_file(REQ_HEAVY)
     if args.browsers:
         _install_browsers()
 
@@ -140,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
     layers = ["core"]
     if args.local:
         layers.append("local")
+    if args.vad:
+        layers.append("vad")
     if args.heavy:
         layers.append("heavy")
     if args.browsers:
@@ -181,7 +196,6 @@ def _setuptools_meta() -> None:
         author="Guilherme",
         license="CC-BY-NC-4.0",
         packages=find_packages(exclude=("tests", "tests.*")),
-        packages=["main", "ui"],
         install_requires=_read_requirements(REQ_CORE),
         python_requires=">=3.11",
         entry_points={
@@ -195,4 +209,14 @@ def _setuptools_meta() -> None:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Keep the project installable through pip/editable builds while retaining
+    # the repository's interactive dependency installer for `python setup.py`.
+    _SETUPTOOLS_COMMANDS = {
+        "build", "build_py", "build_ext", "build_clib", "build_scripts",
+        "clean", "check", "develop", "dist_info", "egg_info", "install",
+        "bdist", "bdist_wheel", "sdist", "editable_wheel",
+    }
+    if any(arg in _SETUPTOOLS_COMMANDS for arg in sys.argv[1:]):
+        _setuptools_meta()
+    else:
+        raise SystemExit(main())

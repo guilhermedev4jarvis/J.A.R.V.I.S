@@ -5,6 +5,7 @@ import logging
 from typing import Any, Callable, Optional
 
 _log = logging.getLogger("jarvis.background")
+_memory_compactor = None
 
 
 def _boot(label: str, fn: Callable[[], Any]) -> None:
@@ -74,12 +75,20 @@ def start_all(player: Any = None) -> None:
         from core.mcp_client import boot_mcp_async
         boot_mcp_async(timeout=8.0)
 
+    def _memory_daily():
+        global _memory_compactor
+        from memory.episodic_store import DailyCompactor
+        if _memory_compactor is None:
+            _memory_compactor = DailyCompactor()
+        _memory_compactor.start()
+
     def _heal():
         from actions.system._self_healing import start_watchdog
         start_watchdog()
 
     _boot("Self-healing watchdog", _heal)
     _boot("MCP servers", _mcp)
+    _boot("Daily episodic memory compactor", _memory_daily)
     _boot("Kaggle credentials", _kaggle)
     _boot("Telegram commander", _tg)
     _boot("Anti-sabotagem energia", _pwr)
@@ -93,3 +102,44 @@ def start_all(player: Any = None) -> None:
 
 
 __all__ = ["start_all"]
+
+
+def start_presence_sentinel():
+    try:
+        from core.presence_sentinel import start_background
+        start_background(idle_sec=180, away_sec=300)
+        return True
+    except Exception:
+        return False
+
+def start_all_background():
+    """Boot hooks for 24/7 services."""
+    ok = {}
+    ok["presence"] = start_presence_sentinel()
+    try:
+        from core.resource_governor import start_background as gov
+        ok["governor"] = gov()
+    except Exception:
+        ok["governor"] = False
+    try:
+        from core.continuous_listen import register_fast_path_hotkey
+        ok["hotkey"] = register_fast_path_hotkey("ctrl+space")
+    except Exception:
+        ok["hotkey"] = False
+    return ok
+
+
+def start_episodic_indexer(interval_sec: float = 120.0):
+    """Daemon: index lightweight session breadcrumbs into native memory."""
+    import threading, time
+    def _loop():
+        while True:
+            try:
+                from core.episodic_indexer import index_fact
+                index_fact("heartbeat sessao ativa", source="background")
+            except Exception:
+                pass
+            time.sleep(max(30.0, float(interval_sec)))
+    th = threading.Thread(target=_loop, name="episodic-indexer", daemon=True)
+    th.start()
+    return th

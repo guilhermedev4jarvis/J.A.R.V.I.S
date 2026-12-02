@@ -1,3 +1,4 @@
+import os
 """
 Local LLM client for MARK XL.
 
@@ -30,6 +31,18 @@ import requests
 # Avoids splitting on decimals (3.5) because those have no space after the dot.
 _SENT_END = re.compile(r'(?<=[.!?])\s+|(?<=\n)\s*\n')
 
+def _with_keep_alive(payload: dict) -> dict:
+    """Force model resident in VRAM (Ollama native API)."""
+    if not isinstance(payload, dict):
+        return payload
+    try:
+        ka = int(os.getenv("OLLAMA_KEEP_ALIVE", "-1"))
+    except ValueError:
+        ka = -1
+    payload.setdefault("keep_alive", ka)
+    return payload
+
+
 def get_base_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).parent
@@ -41,7 +54,7 @@ CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 
 _DEFAULTS = {
     "llm_url":      "http://localhost:11434",
-    "llm_model":    "qwen2.5-coder:7b",
+    "llm_model":    "jarvis-coder",
     "llm_provider": "ollama",   # "ollama" | "openai"
 }
 
@@ -231,12 +244,15 @@ def check_model_available(log: Callable | None = None) -> bool:
 
 
 def get_llm_settings() -> tuple[str, str]:
-    """Returns (base_url, model_name)."""
+    """Returns (base_url, model_name). Honors env overrides for offline/data-center mode."""
+    import os
     cfg   = _load_config()
-    url   = cfg.get("llm_url",   _DEFAULTS["llm_url"]).rstrip("/")
-    model = cfg.get("llm_model", _DEFAULTS["llm_model"])
+    url   = (os.getenv("OPENAI_BASE_URL") or os.getenv("OLLAMA_HOST") or cfg.get("llm_url", _DEFAULTS["llm_url"])).rstrip("/")
+    # Ollama OpenAI-compatible is /v1; native client uses base without /v1
+    if url.endswith("/v1"):
+        url = url[:-3].rstrip("/")
+    model = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL") or cfg.get("llm_model", _DEFAULTS["llm_model"])
     return url, model
-
 
 def call_llm(
     messages: list,
@@ -249,8 +265,27 @@ def call_llm(
     Returns:
         {"content": str, "tool_calls": list}
     """
+    try:
+        from core.gemini import is_gemini_explicitly_requested, query_gemini_on_demand
+        last_user = next(
+            (m.get("content", "") for m in reversed(messages) if m.get("role") == "user"),
+            "",
+        )
+        if is_gemini_explicitly_requested(last_user):
+            sys_ctx = next(
+                (m.get("content", "") for m in messages if m.get("role") == "system"),
+                "",
+            )
+            return {
+                "content": query_gemini_on_demand(last_user, system_context=sys_ctx),
+                "tool_calls": [],
+            }
+    except Exception as e:
+        print(f"[LLM] Gemini on-demand skip: {e}")
+
     url, model = get_llm_settings()
     provider   = get_llm_provider()
+
 
     if provider == "openai":
         endpoint = f"{url}/v1/chat/completions"
@@ -350,11 +385,24 @@ def call_llm_text(
     Simple text-only generation (no tools).
     Used by planner, executor, error_handler, code_helper, dev_agent.
     """
+    try:
+        from core.gemini import is_gemini_explicitly_requested, query_gemini_on_demand
+        if is_gemini_explicitly_requested(prompt):
+            return query_gemini_on_demand(prompt, system_context=system or "")
+    except Exception as e:
+        print(f"[LLM] Gemini on-demand skip: {e}")
+
     url, default_model = get_llm_settings()
     endpoint = f"{url}/api/chat"
     m        = model or default_model
 
     messages: list[dict] = []
+    try:
+        from core.self_inspector import abilities_prompt_block
+        dyn = abilities_prompt_block()
+        system = (system or "") + "\n\n" + dyn
+    except Exception:
+        pass
     if system:
         messages.append({"role": "system", "content": system})
     messages.append({"role": "user", "content": prompt})

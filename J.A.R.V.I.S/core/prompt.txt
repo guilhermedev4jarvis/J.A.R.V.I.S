@@ -246,3 +246,5 @@ Protocolos: "ativar protocolo 190" ou "ativar protocolo demo" → tool protocolo
 
 [MOVER DOWNLOADS]
 "pega X nos downloads" / "move X dos downloads para actions" → mover_downloads. Destinos: root, actions, core, config, memory, desktop, documentos.
+
+[CAPACIDADES_DINAMICAS]

@@ -199,3 +199,9 @@ def clear_profile() -> bool:
         _PROFILE.unlink()
         return True
     return False
+
+
+def enroll_from_microphone(*, seconds: float = 5.0, label: str = "owner", on_status=None) -> dict:
+    """Capture from default mic and enroll — never asks for a manual file."""
+    from core.mic_capture import enroll_owner_from_mic
+    return enroll_owner_from_mic(seconds=seconds, label=label, on_status=on_status)

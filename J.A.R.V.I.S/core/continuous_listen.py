@@ -82,3 +82,45 @@ def should_accept_without_wake(transcript: str = "") -> bool:
 def on_tts_finished() -> None:
     """Call after Jarvis finishes speaking to open follow-up window."""
     open_followup_window()
+
+
+# --- Fast-path global hotkey (Ctrl+Space) ---
+_hotkey_stop = None
+
+def register_fast_path_hotkey(combo: str = "ctrl+space") -> bool:
+    """Register global hotkey -> core.fast_path (best-effort, dedicated thread)."""
+    global _hotkey_stop
+    try:
+        import threading
+        def _run():
+            try:
+                import keyboard  # optional dep
+                def _handler():
+                    try:
+                        from core import fast_path
+                        if hasattr(fast_path, "route_utterance"):
+                            fast_path.route_utterance("status do sistema")
+                        elif hasattr(fast_path, "dispatch"):
+                            fast_path.dispatch("status")
+                        try:
+                            from providers import audio
+                            if hasattr(audio, "play_cue"):
+                                audio.play_cue("ack")
+                        except Exception:
+                            pass
+                    except Exception:
+                        pass
+                keyboard.add_hotkey(combo, _handler)
+                keyboard.wait()
+            except Exception:
+                try:
+                    from pynput import keyboard as pynput_kb
+                    # simplified: not all platforms map ctrl+space easily
+                    pass
+                except Exception:
+                    return
+        th = threading.Thread(target=_run, name="jarvis-hotkey", daemon=True)
+        th.start()
+        return True
+    except Exception:
+        return False

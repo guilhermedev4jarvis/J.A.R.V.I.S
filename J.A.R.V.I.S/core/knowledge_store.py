@@ -15,9 +15,15 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Optional
 
-_BASE = Path(__file__).resolve().parents[1]
-_DOCS = _BASE / "memory" / "knowledge_docs"
-_DB = _BASE / "memory" / "knowledge_base.db"
+try:
+    from core.paths import get_data_dir, knowledge_docs_dir
+    _BASE = get_data_dir()
+    _DOCS = knowledge_docs_dir()
+    _DB = get_data_dir() / "memory" / "knowledge_base.db"
+except Exception:
+    _BASE = Path(__file__).resolve().parents[1]
+    _DOCS = _BASE / "memory" / "knowledge_docs"
+    _DB = _BASE / "memory" / "knowledge_base.db"
 _lock = threading.RLock()
 _query_cache: dict[str, list[dict]] = {}
 _CACHE_MAX = 64

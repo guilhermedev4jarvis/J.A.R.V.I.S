@@ -766,3 +766,55 @@ def as_json(contents, tier: str = FAST, config=None,
     except Exception as e:
         print(f"[Gemini] reply was not JSON: {e}")
         return default
+
+
+import re
+
+EXPLICIT_GEMINI_TRIGGERS = (
+    "gemini",
+    "pergunte ao gemini",
+    "pergunta ao gemini",
+    "usar gemini",
+    "use o gemini",
+    "consultar gemini",
+    "consulte o gemini",
+    "modo gemini",
+    "via gemini",
+    "pesquise no gemini",
+)
+
+
+def is_gemini_explicitly_requested(user_text: str) -> bool:
+    if not user_text:
+        return False
+    normalized = re.sub(r"\s+", " ", user_text.strip().lower())
+    return any(trigger in normalized for trigger in EXPLICIT_GEMINI_TRIGGERS)
+
+
+def query_gemini_on_demand(user_text: str, system_context: str = "") -> str:
+    """
+    Executa consulta ao Gemini ESTRITAMENTE quando solicitada pelo usuário.
+    Usa as funções nativas api_key(), text() e SMART já existentes neste arquivo.
+    """
+    if not is_gemini_explicitly_requested(user_text):
+        return ""
+
+    if not api_key():
+        return (
+            "Senhor, a chave de acesso ao Gemini não está configurada no ambiente. "
+            "Deseja que eu processe sua solicitação localmente?"
+        )
+
+    cleaned_prompt = user_text
+    for trigger in sorted(EXPLICIT_GEMINI_TRIGGERS, key=len, reverse=True):
+        cleaned_prompt = re.sub(re.escape(trigger), "", cleaned_prompt, flags=re.IGNORECASE)
+    cleaned_prompt = cleaned_prompt.strip(" ,:;-") or user_text
+
+    cfg = {"system_instruction": system_context} if system_context else None
+    reply = text(cleaned_prompt, tier=SMART, config=cfg)
+    if not reply:
+        return (
+            "Senhor, os modelos do Gemini não responderam no momento. "
+            "Posso assumir o processamento localmente."
+        )
+    return reply

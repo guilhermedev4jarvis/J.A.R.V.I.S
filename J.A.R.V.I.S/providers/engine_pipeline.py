@@ -123,10 +123,9 @@ class PipelineEngine:
             "max_tool_chars": llm_caps.get("max_tool_chars"),
             "vision": bool(llm_caps.get("vision")),
             "audio_out": tts is not None,
-            # A local pipeline has no server deciding when the user has started
-            # talking over it. Until an engine can do that, `interrupt()` stops
-            # playback and this stays false rather than claiming otherwise.
-            "barge_in": False,
+            # JarvisLive now gates microphone barge-in through EchoGuard and
+            # calls interrupt() before forwarding the user's audio to this engine.
+            "barge_in": True,
             "non_blocking": False,
             "resumption": False,
         })
@@ -135,8 +134,13 @@ class PipelineEngine:
         # main.py already built for the Live session — same prompt, same tools,
         # same identity, same memory. Nothing is composed twice.
         self._system = ""
+        self._base_system = ""
         self._tools: Optional[list] = None
         self._declarations: list = []
+        self._all_declarations: list = []
+        self._tool_format = self.caps.get("tool_format")
+        self._vad_detector = None
+        self._vad_notice_sent = False
         if config is not None:
             self._read_config(config)
 
@@ -183,30 +187,61 @@ class PipelineEngine:
             if fd:
                 decls.extend(fd)
 
-        self._declarations = schema.budget(
-            decls,
-            max_tools=self.caps.get("max_tools"),
-            max_chars=self.caps.get("max_tool_chars"),
-        )
-        fmt = self.caps.get("tool_format")
-        if not self.caps.get("tools") or not self._declarations:
-            self._tools = None
-        elif fmt == "prompt":
-            # No native tool calling: the declarations become part of the
-            # instructions and the reply is parsed. Less reliable than a real
-            # tool API, and the engine says so through caps rather than
-            # pretending the difference is not there.
-            self._system = (self._system + "\n\n"
-                            + schema.to_prompt(self._declarations)).strip()
-            self._tools = None
-        else:
-            self._tools = schema.convert(self._declarations, fmt)
+        self._base_system = self._system
+        self._all_declarations = list(decls)
+        self._tool_format = self.caps.get("tool_format")
+        self._set_active_declarations(self._all_declarations)
 
         kept, total = len(self._declarations), len(decls)
         if kept < total:
             self._log(f"SYS: {kept} of {total} tools declared "
                       f"({schema.payload_size(self._declarations):,} chars) — "
                       f"this model's budget.")
+
+    def _set_active_declarations(self, decls: list) -> None:
+        """Build the provider-specific tool payload from the current shortlist."""
+        self._declarations = schema.budget(
+            decls,
+            max_tools=self.caps.get("max_tools"),
+            max_chars=self.caps.get("max_tool_chars"),
+        )
+        self._system = self._base_system
+        if not self.caps.get("tools") or not self._declarations:
+            self._tools = None
+        elif self._tool_format == "prompt":
+            self._system = (self._base_system + "\n\n"
+                            + schema.to_prompt(self._declarations)).strip()
+            self._tools = None
+        else:
+            self._tools = schema.convert(self._declarations, self._tool_format)
+
+    def _route_tools(self, user_content: Any) -> None:
+        """Expose only relevant actions to a small local model for this turn."""
+        if not self._all_declarations or not self.caps.get("tools"):
+            return
+        try:
+            from core.skill_router import rank_tools
+            query = _text_of(user_content)
+            if not query:
+                return
+            ranked = rank_tools(query, self._all_declarations, limit=8)
+            selected = [d for d, score in ranked if score > 0.0]
+            if not selected:
+                selected = [d for d, _ in ranked]
+            before = [self._decl_name(d) for d in self._declarations]
+            after = [self._decl_name(d) for d in selected]
+            if after and after != before:
+                self._set_active_declarations(selected)
+                self._log("SYS: Skill Router selected " + ", ".join(after[:8]))
+        except Exception as exc:
+            # A routing fault must never remove the existing working tool path.
+            self._log(f"SYS: Skill Router fallback ({type(exc).__name__}: {exc})")
+
+    @staticmethod
+    def _decl_name(decl: Any) -> str:
+        if isinstance(decl, dict):
+            return str(decl.get("name") or "")
+        return str(getattr(decl, "name", "") or "")
 
     def tool_names(self) -> list[str]:
         """What the model was actually offered. main.py uses this to decide what
@@ -268,6 +303,28 @@ class PipelineEngine:
             return
         import numpy as np
 
+        neural_speech = None
+        if self._vad_detector is None:
+            try:
+                import os
+                backend = (os.getenv("JARVIS_VAD_BACKEND") or "auto").strip().lower()
+                if backend in ("auto", "silero"):
+                    from .vad import SileroVAD
+                    self._vad_detector = SileroVAD(
+                        threshold=float(os.getenv("JARVIS_VAD_THRESHOLD", "0.55")),
+                        sample_rate=_a.MIC_RATE,
+                    )
+                else:
+                    self._vad_detector = False
+            except Exception:
+                self._vad_detector = False
+        if self._vad_detector:
+            neural_speech = self._vad_detector.is_speech(frame)
+            if neural_speech is None and self._vad_detector.error and not self._vad_notice_sent:
+                self._log("SYS: Silero VAD indisponível; usando VAD adaptativo RMS. "
+                          + self._vad_detector.error[:180])
+                self._vad_notice_sent = True
+
         rms = float(np.sqrt(np.mean(samples * samples)))
         ms = samples.size / _a.MIC_RATE * 1000.0
 
@@ -281,7 +338,8 @@ class PipelineEngine:
 
         threshold = max(self._vad_floor * _VAD_FLOOR_MARGIN, _VAD_ABSOLUTE_MIN)
 
-        if rms >= threshold:
+        speech_detected = bool(neural_speech) if neural_speech is not None else rms >= threshold
+        if speech_detected:
             self._vad_speech_ms += ms
             self._vad_quiet_ms = 0.0
             if self._vad_speech_ms >= _VAD_MIN_SPEECH_MS:
@@ -308,6 +366,9 @@ class PipelineEngine:
         self._vad_speech_ms = 0.0
         self._vad_quiet_ms = 0.0
         self._vad_started = False
+        reset = getattr(self._vad_detector, "reset", None)
+        if callable(reset):
+            reset()
 
     async def send_client_content(self, *, turns, turn_complete: bool = True) -> None:
         """A user turn: text, an image, or both. Starts a generation."""
@@ -334,6 +395,7 @@ class PipelineEngine:
         # the MICROPHONE heard and nothing else, so injected text never appears
         # there. The engine matches it — the transcript is emitted where speech
         # is actually recognised, in `flush_microphone`.
+        self._route_tools(content)
         self._history.append({"role": "user", "content": content})
         self._done_calls.clear()
         self._rounds = 0

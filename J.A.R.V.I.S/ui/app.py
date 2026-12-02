@@ -6503,6 +6503,8 @@ class MainWindow(QMainWindow):
         if not self._ready:
             self._show_setup()
 
+        sc_f2 = QShortcut(QKeySequence("F2"), self)
+        sc_f2.activated.connect(self._toggle_drawer)
         sc_mute = QShortcut(QKeySequence("F4"), self)
         sc_mute.activated.connect(self._toggle_mute)
         sc_full = QShortcut(QKeySequence("F11"), self)
@@ -7526,6 +7528,51 @@ class MainWindow(QMainWindow):
             self._position_ctrl_drawer()
         self._fit_video()
 
+
+    def _jarvisos_toggle_mode(self):
+        try:
+            from ui.jarvisos_hud import toggle_mode, current_mode_label
+            toggle_mode()
+            lbl, col = current_mode_label()
+            self._mode_badge.setText(lbl)
+            self._mode_badge.setStyleSheet(
+                f"QPushButton {{ color: {col}; background: transparent; border: 1px solid {col};"
+                f" border-radius: 4px; padding: 2px 8px; }}"
+                f"QPushButton:hover {{ background: rgba(0,229,255,0.12); }}"
+            )
+            try:
+                self._log.append_log(f"Sistema: modo alternado → {lbl}")
+            except Exception:
+                pass
+        except Exception as e:
+            try:
+                self._log.append_log(f"Modo: {e}")
+            except Exception:
+                pass
+
+    def _jarvisos_game_mode(self):
+        try:
+            from ui.jarvisos_hud import open_game_mode
+            msg = open_game_mode("")
+            try:
+                self._log.append_log(f"Modo jogo: {msg[:200]}")
+            except Exception:
+                pass
+        except Exception as e:
+            try:
+                self._log.append_log(f"Modo jogo erro: {e}")
+            except Exception:
+                pass
+
+    def _jarvisos_refresh_mode_badge(self):
+        try:
+            from ui.jarvisos_hud import current_mode_label
+            lbl, col = current_mode_label()
+            if hasattr(self, "_mode_badge"):
+                self._mode_badge.setText(lbl)
+        except Exception:
+            pass
+
     def _update_metrics(self):
         snap = _metrics.snapshot()
 
@@ -7576,6 +7623,29 @@ class MainWindow(QMainWindow):
         else:
             self._proc_lbl.setText("PROCESSOS  --")
 
+        # JarvisOS v2.5 — deep hardware + mode badge
+        try:
+            from ui.jarvisos_hud import telemetry_snapshot, current_mode_label
+            hw = telemetry_snapshot()
+            gpu = hw.get("gpu") or {}
+            if gpu.get("temp_c") is not None and hasattr(self, "_bar_tmp"):
+                tc = float(gpu["temp_c"])
+                self._bar_tmp.set_value(min(100, tc), f"GPU {tc:.0f}°C")
+            if gpu.get("util") is not None and hasattr(self, "_bar_gpu"):
+                gu = float(gpu["util"])
+                vram = gpu.get("vram_used_mb")
+                vtot = gpu.get("vram_total_mb") or 6144
+                if vram is not None:
+                    self._bar_gpu.set_value(gu, f"{gu:.0f}% {float(vram)/1024:.1f}/{float(vtot)/1024:.1f}GB")
+                else:
+                    self._bar_gpu.set_value(gu, f"{gu:.0f}%")
+            cpu_t = (hw.get("cpu") or {}).get("temp_c")
+            if cpu_t is not None and hasattr(self, "_uptime_lbl"):
+                self._uptime_lbl.setText(f"CPU {float(cpu_t):.0f}°C · " + self._uptime_lbl.text().replace("TEMPO  ", "T "))
+            self._jarvisos_refresh_mode_badge()
+        except Exception:
+            pass
+
 
     def _build_header(self) -> QWidget:
         w = QWidget()
@@ -7606,9 +7676,48 @@ class MainWindow(QMainWindow):
             QPushButton:checked {{ color: {C.PRI}; border-color: {C.PRI}; background: {C.PRI_GHO}; }}
         """)
         self._drawer_btn.setCheckable(True)
-        self._drawer_btn.setToolTip("Configuração — opções iniciais")
+        self._drawer_btn.setToolTip("Configuração — opções iniciais  ·  F2 Control Center")
         self._drawer_btn.clicked.connect(self._toggle_drawer)
         lay.addWidget(self._drawer_btn)
+
+        # JarvisOS v2.5 — mode badge + game mode
+        try:
+            from ui.jarvisos_hud import current_mode_label
+            _mlbl, _mcol = current_mode_label()
+        except Exception:
+            _mlbl, _mcol = "[ OFFLINE • QWEN 2.5 CODER (RTX 4050) ]", C.PRI
+        self._mode_badge = QPushButton(_mlbl)
+        self._mode_badge.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._mode_badge.setFont(QFont("Courier New", 8, QFont.Weight.Bold))
+        self._mode_badge.setStyleSheet(
+            f"QPushButton {{ color: {_mcol}; background: transparent; border: 1px solid {_mcol};"
+            f" border-radius: 4px; padding: 2px 8px; }}"
+            f"QPushButton:hover {{ background: rgba(0,229,255,0.12); }}"
+        )
+        self._mode_badge.setToolTip("Clique para alternar OFFLINE (Qwen) ↔ ONLINE (Gemini)")
+        self._mode_badge.clicked.connect(self._jarvisos_toggle_mode)
+        lay.addWidget(self._mode_badge)
+        self._game_btn = QPushButton("🎮 MODO JOGO")
+        self._game_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._game_btn.setFont(QFont("Courier New", 8))
+        self._game_btn.setStyleSheet(
+            f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; border: 1px solid {C.BORDER};"
+            f" border-radius: 4px; padding: 2px 8px; }}"
+            f"QPushButton:hover {{ color: {C.PRI}; border-color: {C.PRI_DIM}; }}"
+        )
+        self._game_btn.setToolTip("Libera VRAM da RTX 4050 e prepara jogos")
+        self._game_btn.clicked.connect(self._jarvisos_game_mode)
+        lay.addWidget(self._game_btn)
+        self._cc_btn = QPushButton("⚙ CONTROL CENTER [F2]")
+        self._cc_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._cc_btn.setFont(QFont("Courier New", 8))
+        self._cc_btn.setStyleSheet(
+            f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; border: 1px solid {C.BORDER};"
+            f" border-radius: 4px; padding: 2px 8px; }}"
+            f"QPushButton:hover {{ color: {C.PRI}; border-color: {C.PRI_DIM}; }}"
+        )
+        self._cc_btn.clicked.connect(self._toggle_drawer)
+        lay.addWidget(self._cc_btn)
 
         # A SECOND drawer, and the split is by how often a thing is touched.
         #

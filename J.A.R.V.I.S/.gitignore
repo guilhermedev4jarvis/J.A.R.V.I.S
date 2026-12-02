@@ -1,4 +1,5 @@
-.env
+.env*
+!.env.example
 config/api_keys.json
 config/secrets.vault
 config/*.backup_*
@@ -21,3 +22,4 @@ venv/
 *.bak
 *.backup_*
 .DS_Store
+jarvis_abilitys.json

@@ -204,7 +204,7 @@
     const _sessionKey = sessionStorage.getItem('jarvis_key');
 
     if (!_authToken) {
-      location.replace('/login');
+      location.replace('login.html');
     }
 
     function _authHeader() { return { 'Authorization': `Bearer ${_authToken}` }; }

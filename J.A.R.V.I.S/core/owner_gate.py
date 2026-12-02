@@ -19,13 +19,13 @@ require a fresh voice OR face match (user chooses). The model cannot skip this.
 """
 from __future__ import annotations
 
+import os
 import json
 import shutil
 import subprocess
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
-import os
 import threading
 import time
 from typing import Any, Optional
@@ -315,7 +315,6 @@ def master_password() -> str:
     Prefer JARVIS_MASTER_PASSWORD, then JARVIS_BOOT_PASSWORD, then the same
     default the preboot gate ships with (123gui834).
     """
-    import os
     return (
         os.getenv("JARVIS_MASTER_PASSWORD")
         or os.getenv("JARVIS_BOOT_PASSWORD")
@@ -396,6 +395,20 @@ def password_from_tool_args(args: dict | None) -> str | None:
 def is_critical(tool_name: str = "", action: str = "") -> bool:
     a = (action or "").strip().lower()
     t = (tool_name or "").strip().lower()
+    # Safe / UX actions — never ask password after boot
+    _SAFE = {
+        "open_settings", "settings", "open_file_explorer", "explorer",
+        "screenshot", "volume", "mute", "brightness", "status",
+        "get_status", "list", "read", "search", "help", "time", "date",
+        "weather", "lock_screen", "open_browser", "open_url",
+    }
+    if a in _SAFE or a.startswith("open_"):
+        return False
+    if (os.getenv("JARVIS_TRUST_SESSION") or "").strip().lower() in ("1", "true", "yes"):
+        # Only truly destructive remain critical when session trusted
+        if not any(k in a for k in ("shutdown", "restart", "wipe", "format", "delete", "rm ", "execute")):
+            if t not in ("powershell_tool", "powershell_cmd", "code_engine"):
+                return False
     if a in CRITICAL_ACTIONS:
         return True
     if t in ("file_manager", "file_controller"):
@@ -716,3 +729,39 @@ def require_unlocked_for_critical(
     r["locked"] = locked
     return r
 
+
+
+def unlock_session() -> None:
+    """After first successful auth at boot — no more password prompts for normal tools."""
+    os.environ["JARVIS_TRUST_SESSION"] = "1"
+    try:
+        touch_activity()
+    except Exception:
+        pass
+
+
+def is_session_trusted() -> bool:
+    return (os.getenv("JARVIS_TRUST_SESSION") or "").strip().lower() in ("1", "true", "yes")
+
+
+def register_voice_from_mic(*, seconds: float = 5.0, phrase: Optional[str] = None) -> dict[str, Any]:
+    """Record owner voice from default microphone and enroll (no manual file upload)."""
+    from core.mic_capture import enroll_owner_from_mic
+    from core import voice_auth
+    import shutil
+    result = enroll_owner_from_mic(seconds=seconds, label="owner")
+    if not result.get("ok"):
+        return result
+    wav = Path(result.get("wav") or "")
+    try:
+        if wav.is_file() and VOICE_WAV != wav:
+            VOICE_WAV.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(wav, VOICE_WAV)
+    except Exception:
+        pass
+    if phrase:
+        try:
+            save_command_phrase(phrase)
+        except Exception:
+            pass
+    return {"ok": True, "enroll": result, "voice_path": str(VOICE_WAV)}
