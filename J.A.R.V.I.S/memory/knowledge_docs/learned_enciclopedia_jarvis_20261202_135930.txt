@@ -1,0 +1,397 @@
+Buraco negro: Região do espaço-tempo onde a gravidade é tão intensa que nada, nem mesmo a luz, consegue escapar de seu horizonte de eventos. Forma-se pelo colapso gravitacional de estrelas massivas ao final de seu ciclo de vida.
+
+Relatividade geral: Teoria geométrica da gravitação publicada por Albert Einstein em 1915 que descreve a gravidade como a curvatura do espaço-tempo provocada pela presença de massa e energia.
+
+Relatividade restrita: Teoria que estabelece que as leis da física são invariantes para observadores inerciais e que a velocidade da luz no vácuo é constante (E = mc²).
+
+Mecânica quântica: Ramo da física que estuda fenômenos em escala atômica e subatômica, onde energia e matéria exibem propriedades de onda e partícula.
+
+Princípio da incerteza de Heisenberg: Princípio quântico que afirma ser impossível medir simultaneamente com precisão arbitrária a posição e o momento linear de uma partícula.
+
+Entrelaçamento quântico: Fenômeno em que duas ou mais partículas permanecem conectadas de modo que o estado quântico de uma determina instantaneamente o estado da outra, independentemente da distância.
+
+Supercondutividade: Estado físico em que certos materiais conduzem eletricidade sem resistência elétrica e expelem campos magnéticos quando resfriados abaixo de uma temperatura crítica.
+
+Termodinâmica: Estudo das relações entre calor, trabalho e energia. A energia total de um sistema isolado é constante e sua entropia tende sempre a aumentar.
+
+Entropia: Grandeza termodinâmica que mede o grau de desordem ou o número de microestados possíveis de um sistema físico.
+
+Eletromagnetismo: Força fundamental que governa a interação entre partículas eletricamente carregadas e campos elétricos e magnéticos, unificada pelas equações de Maxwell.
+
+Lei de Ohm: Relação fundamental da eletricidade que estabelece que a tensão elétrica (V) é igual ao produto da corrente (I) pela resistência (R).
+
+Leis de Newton: Três leis da mecânica clássica: Inércia, Princípio Fundamental da Dinâmica (F = m * a) e Ação e Reação.
+
+Gravitação universal: Lei formulada por Isaac Newton indicando que dois corpos se atraem com força proporcional ao produto de suas massas e inversamente proporcional ao quadrado da distância.
+
+Conservação de energia: Princípio físico segundo o qual a energia não pode ser criada nem destruída, apenas transformada de uma forma em outra.
+
+Fusão nuclear: Processo em que dois núcleos atômicos leves se unem para formar um núcleo mais pesado, liberando imensa quantidade de energia, como ocorre no interior das estrelas.
+
+Fissão nuclear: Divisão de um núcleo atômico pesado (como urânio-235) em núcleos menores, liberando nêutrons e grande energia térmica.
+
+Antimatéria: Matéria composta por antipartículas com mesma massa das partículas comuns, mas carga elétrica oposta, como o pósitron (antielétron).
+
+Matéria escura: Forma hipotética de matéria que não emite nem absorve luz, mas exerce efeitos gravitacionais observáveis na rotação e estrutura das galáxias.
+
+Energia escura: Forma de energia que permeia todo o espaço e acelera a expansão do universo.
+
+Big Bang: Modelo cosmológico que descreve a expansão inicial do universo a partir de um estado extremamente quente e denso há cerca de 13,8 bilhões de anos.
+
+Sistema Solar: Sistema planetário composto pelo Sol e pelos corpos celestes ligados à sua gravidade, incluindo oito planetas: Mercúrio, Vênus, Terra, Marte, Júpiter, Saturno, Urano e Netuno.
+
+Exoplaneta: Planeta localizado fora do Sistema Solar que orbita outra estrela.
+
+Ano-luz: Unidade de distância astronômica equivalente ao trajeto percorrido pela luz no vácuo durante um ano terrestre, aproximadamente 9,46 trilhões de quilômetros.
+
+Supernova: Explosão estelar de altíssima luminosidade que marca o estágio final da evolução de estrelas massivas.
+
+Estrela de nêutrons: Remanescente estelar extremamente denso composto quase inteiramente por nêutrons compactados após o colapso de uma supernova.
+
+Galáxia: Sistema massivo ligado gravitacionalmente composto por estrelas, restos estelares, gás interestelar, poeira e matéria escura, como a Via Láctea.
+
+Tabela periódica: Organização sistemática dos elementos químicos por número atômico, configuração eletrônica e propriedades químicas recorrentes.
+
+Átomo: Unidade básica da matéria composta por um núcleo denso com prótons e nêutrons cercado por uma nuvem de elétrons.
+
+Ligação covalente: Ligação química caracterizada pelo compartilhamento de pares de elétrons entre átomos.
+
+Ligação iônica: Ligação química formada pela transferência de elétrons entre átomos, gerando íons de cargas opostas que se atraem eletrostaticamente.
+
+Ligação metálica: Tipo de ligação química que ocorre entre átomos de metais, formando uma rede de cátions imersa em uma nuvem de elétrons livres.
+
+pH: Escala logarítmica que mede a acidez ou basicidade de uma solução aquosa, variando de 0 (ácido) a 14 (alcalino), sendo 7 neutro.
+
+Reação de oxirredução: Reação química em que ocorre transferência de elétrons entre espécies, envolvendo oxidação (perda de elétrons) e redução (ganho de elétrons).
+
+Catálise: Processo de aumentar a velocidade de uma reação química pela adição de um catalisador, que reduz a energia de ativação sem ser consumido.
+
+Polímero: Macromolécula formada pela repetição de unidades estruturais menores chamadas monômeros, presente em plásticos, proteínas e DNA.
+
+Estequiometria: Cálculo das quantidades relativas de reagentes e produtos envolvidos em uma reação química com base na conservação das massas.
+
+DNA: Ácido desoxirribonucleico, molécula em dupla hélice que armazena o código genético de todos os seres vivos.
+
+RNA: Ácido ribonucleico, molécula essencial na síntese de proteínas e na regulação da expressão gênica.
+
+Célula: Unidade estrutural e funcional fundamental de todos os organismos vivos, classificada em procarionte (sem núcleo definido) ou eucarionte (com núcleo).
+
+Mitocôndria: Organela celular responsável pela respiração celular e produção de ATP, a principal moeda energética da célula.
+
+Ribossomo: Estrutura celular responsável pela síntese de proteínas a partir da leitura do RNA mensageiro.
+
+Fotossíntese: Processo pelo qual plantas, algas e cianobactérias convertem luz solar, água e gás carbônico em glicose e oxigênio.
+
+Respiração celular: Conjunto de reações metabólicas que convertem energia bioquímica de nutrientes em ATP, liberando gás carbônico e água.
+
+Evolução biológica: Processo de mudança nas características hereditárias das populações ao longo das gerações, guiado principalmente pela seleção natural de Charles Darwin.
+
+Genética mendeliana: Conjunto de princípios da hereditariedade formulados por Gregor Mendel sobre segregação e distribuição independente de alelos.
+
+Mutação genética: Alteração permanente na sequência de nucleotídeos do DNA de um organismo, podendo ser neutra, benéfica ou prejudicial.
+
+Sistema imunológico: Rede complexa de células, tecidos e órgãos que defende o organismo contra patógenos como vírus, bactérias e fungos.
+
+Vacina: Preparação biológica que estimula o sistema imunológico a desenvolver memória e proteção específica contra doenças infecciosas.
+
+Antibiótico: Substância química capaz de eliminar ou inibir o crescimento de bactérias, sem eficácia contra infecções virais.
+
+Ecossistema: Comunidade de organismos vivos interagindo entre si e com os fatores físicos e químicos de seu ambiente.
+
+Biodiversidade: Variabilidade de organismos vivos de todas as origens, compreendendo diversidade genética, de espécies e de ecossistemas.
+
+Cálculo diferencial e integral: Ramo da matemática que estuda taxas de variação instantânea (derivadas) e acumulação de quantidades (integrais).
+
+Derivada: Medida da taxa de variação instantânea de uma função em relação a uma de suas variáveis, representando geometricamente a inclinação da reta tangente.
+
+Integral: Operação matemática inversa da derivada usada para calcular áreas sob curvas, volumes e acumulação total de grandezas contínuas.
+
+Álgebra linear: Área da matemática que estuda vetores, espaços vetoriais, matrizes e transformações lineares, base da computação gráfica e inteligência artificial.
+
+Matriz: Tabela retangular de números organizada em linhas e colunas usada para representar sistemas lineares e transformações geométricas.
+
+Produto escalar: Operação algébrica entre dois vetores de mesma dimensão que retorna um número escalar, fundamental para calcular ângulos e similaridade vetorial.
+
+Estatística: Ciência da coleta, organização, análise e interpretação de dados numéricos para tomada de decisão sob incerteza.
+
+Probabilidade: Ramo da matemática que quantifica a chance de ocorrência de eventos aleatórios em uma escala de 0 a 1.
+
+Teorema de Bayes: Fórmula matemática que atualiza a probabilidade de uma hipótese à medida que novas evidências são observadas.
+
+Desvio padrão: Medida estatística de dispersão que indica o quanto os valores de um conjunto de dados se afastam da média aritmética.
+
+Distribuição normal: Distribuição de probabilidade contínua simétrica em forma de sino, caracterizada pela média e pelo desvio padrão.
+
+Teorema de Pitágoras: Relação geométrica em triângulos retângulos onde o quadrado da hipotenusa é igual à soma dos quadrados dos catetos (a² = b² + c²).
+
+Número primo: Número natural maior que 1 que possui exatamente dois divisores positivos distintos: 1 e ele mesmo.
+
+Sequência de Fibonacci: Sequência numérica em que cada termo subsequente corresponde à soma dos dois anteriores (0, 1, 1, 2, 3, 5, 8, 13...).
+
+Logaritmo: Operação matemática inversa da exponenciação, indicando a que expoente uma base deve ser elevada para produzir determinado número.
+
+Lógica booleana: Sistema algébrico baseado em valores binários (verdadeiro/falso ou 1/0) e operadores AND, OR e NOT, fundamento dos circuitos digitais.
+
+Teoria dos grafos: Ramo da matemática que estuda estruturas formadas por vértices (nós) conectados por arestas, aplicadas em redes, mapas e rotas.
+
+Inteligência artificial: Área da computação que desenvolve sistemas capazes de executar tarefas cognitivas como aprendizado, raciocínio, percepção e linguagem.
+
+Aprendizado de máquina: Subcampo da IA em que modelos ajustam parâmetros a partir de dados para fazer previsões sem programação explícita de regras.
+
+Aprendizado supervisionado: Treinamento de modelos utilizando pares de entradas e respostas corretas rotuladas para classificação e regressão.
+
+Aprendizado não supervisionado: Identificação de padrões ocultos e agrupamentos (clustering) em dados sem rótulos prévios.
+
+Aprendizado por reforço: Paradigma de IA onde um agente aprende a tomar decisões maximizando recompensas acumuladas em um ambiente.
+
+Rede neural artificial: Modelo matemático composto por camadas de neurônios artificiais conectados por pesos treináveis via retropropagação.
+
+Perceptron multicamadas: Arquitetura clássica de rede neural feedforward com camadas ocultas e funções de ativação não lineares como ReLU e Softmax.
+
+Retropropagação: Algoritmo de treinamento de redes neurais que calcula o gradiente da função de perda em relação aos pesos usando a regra da cadeia.
+
+Gradiente descendente: Método de otimização iterativo que ajusta os parâmetros de um modelo na direção oposta ao gradiente do erro para minimizar perdas.
+
+Autoencoder: Rede neural treinada para comprimir dados em uma representação latente reduzida e reconstruí-los, muito usada para detectar anomalias.
+
+Processamento de linguagem natural: Área da IA dedicada à compreensão, análise e geração de linguagem humana por computadores.
+
+Tokenização: Processo de dividir um texto em unidades menores chamadas tokens (palavras, subpalavras ou n-gramas) para análise computacional.
+
+TF-IDF: Métrica estatística que avalia a importância de uma palavra em um documento relativa à sua frequência em toda a coleção de documentos.
+
+BM25: Função de ranqueamento probabilística amplamente utilizada em motores de busca para calcular relevância textual com base em frequência de termos e tamanho do documento.
+
+Similaridade de cosseno: Medida que calcula o cosseno do ângulo entre dois vetores, indicando o quanto apontam na mesma direção semântica.
+
+Embeddings vetoriais: Representações numéricas densas de palavras ou frases em um espaço vetorial contínuo onde proximidade indica similaridade.
+
+Overfitting: Fenômeno em que um modelo de IA memoriza os dados de treino, incluindo ruídos, perdendo capacidade de generalização em dados novos.
+
+Underfitting: Situação em que um modelo é simples demais para capturar os padrões subjacentes dos dados, apresentando baixo desempenho tanto no treino quanto no teste.
+
+C++: Linguagem compilada de alto desempenho com controle fino de memória e hardware, ideal para motores nativos de baixa latência.
+
+C++17: Padrão moderno da linguagem C++ que introduziu std::string_view, std::optional, std::filesystem e melhorias na biblioteca padrão.
+
+Ponteiro em C++: Variável que armazena o endereço de memória de outra variável ou objeto.
+
+Referência em C++: Apelido seguro e não nulo para uma variável existente, usado para evitar cópias desnecessárias em funções.
+
+RAII: Idioma de programação em C++ (Resource Acquisition Is Initialization) onde recursos como memória e arquivos são vinculados ao ciclo de vida de objetos.
+
+Smart pointers: Ponteiros inteligentes da biblioteca padrão C++ (std::unique_ptr e std::shared_ptr) que gerenciam automaticamente a liberação de memória.
+
+STL: Standard Template Library do C++, conjunto de contêineres (vector, map, array), iteradores e algoritmos genéricos de alta eficiência.
+
+Biblioteca dinâmica DLL: Arquivo compilado no Windows (Dynamic-Link Library) que contém código e funções reutilizáveis carregadas em tempo de execução.
+
+Python: Linguagem interpretada de alto nível conhecida pela legibilidade e vasto ecossistema para automação, IA e ciência de dados.
+
+List comprehension: Sintaxe concisa em Python para criar listas a partir de iteráveis aplicando transformações e filtros em uma única linha.
+
+Decorador em Python: Função que envolve outra função ou classe para estender ou modificar seu comportamento sem alterar seu código-fonte.
+
+Ambiente virtual venv: Diretório isolado em Python que mantém dependências e pacotes específicos de um projeto separados da instalação global.
+
+NumPy: Biblioteca fundamental do Python para computação científica com arrays multidimensionais e operações vetorizadas em C.
+
+SQLite: Banco de dados relacional embutido, leve e sem servidor que armazena toda a base em um único arquivo local.
+
+JSON: Formato leve de intercâmbio de dados baseado em texto estruturado em pares chave-valor e listas.
+
+Algoritmo: Sequência finita e não ambígua de passos lógicos para resolver um problema computacional.
+
+Complexidade Big-O: Notação assintótica usada para descrever o crescimento do tempo de execução ou uso de memória de um algoritmo conforme a entrada aumenta.
+
+Busca binária: Algoritmo eficiente de busca em listas ordenadas que divide o espaço de busca pela metade a cada passo, com complexidade O(log n).
+
+Tabela hash: Estrutura de dados que mapeia chaves a valores por meio de uma função hash, permitindo buscas em tempo médio constante O(1).
+
+Árvore binária de busca: Estrutura de dados hierárquica onde cada nó tem até dois filhos, mantendo valores menores à esquerda e maiores à direita.
+
+Pilha e Fila: Estruturas de dados lineares fundamentais; a pilha segue a ordem LIFO (último a entrar, primeiro a sair) e a fila segue FIFO (primeiro a entrar, primeiro a sair).
+
+Recursão: Técnica de programação em que uma função chama a si mesma para resolver subproblemas menores até atingir um caso base.
+
+Programação orientada a objetos: Paradigma baseado em classes e objetos que encapsulam estado (atributos) e comportamento (métodos).
+
+Encapsulamento: Princípio da orientação a objetos que oculta detalhes internos de implementação e expõe apenas interfaces seguras.
+
+Polimorfismo: Capacidade de objetos de diferentes classes responderem de maneiras específicas à mesma chamada de método ou interface.
+
+API REST: Interface de comunicação entre sistemas que utiliza protocolos HTTP e métodos padrão como GET, POST, PUT e DELETE.
+
+WebSocket: Protocolo de comunicação bidirecional em tempo real sobre uma única conexão TCP persistente.
+
+Git: Sistema de controle de versão distribuído usado para rastrear alterações em código-fonte e colaborar em projetos.
+
+Docker: Plataforma de conteinerização que empacota aplicações e suas dependências em ambientes isolados e portáveis.
+
+Sistema operacional: Software principal que gerencia recursos de hardware (CPU, RAM, disco, rede) e fornece interface para programas.
+
+Kernel: Núcleo central do sistema operacional responsável pela comunicação direta entre software e hardware, escalonamento de processos e memória.
+
+Processo e Thread: Processo é uma instância de programa em execução com memória isolada; thread é a menor unidade de execução dentro de um processo.
+
+Mutex: Primitiva de sincronização (exclusão mútua) usada para evitar condições de corrida quando múltiplas threads acessam dados compartilhados.
+
+Deadlock: Situação de bloqueio permanente em que duas ou mais threads aguardam indefinidamente por recursos mantidos umas pelas outras.
+
+Memória RAM: Memória volátil de acesso aleatório e alta velocidade onde ficam os programas e dados em execução imediata.
+
+Memória Cache: Memória ultrarrápida integrada ao processador (L1, L2, L3) que armazena instruções e dados acessados com frequência.
+
+CPU: Unidade Central de Processamento, responsável por buscar, decodificar e executar instruções aritméticas e lógicas.
+
+GPU: Unidade de Processamento Gráfico, especializada em processamento massivamente paralelo de matrizes, tensores e gráficos.
+
+SSD: Unidade de armazenamento de estado sólido baseada em memória flash, muito mais rápida que discos rígidos mecânicos (HDD).
+
+Endereço IP: Identificador numérico lógico atribuído a cada dispositivo conectado a uma rede que utiliza o protocolo IP.
+
+DNS: Sistema de Nomes de Domínio que traduz nomes legíveis (como example.com) em endereços IP numéricos.
+
+DHCP: Protocolo de rede que atribui automaticamente endereços IP, máscara de sub-rede e gateway aos dispositivos conectados.
+
+TCP e UDP: Protocolos da camada de transporte; o TCP garante entrega confiável e ordenada, enquanto o UDP prioriza baixa latência sem verificação de entrega.
+
+HTTP e HTTPS: Protocolos de transferência de hipertexto da web, sendo o HTTPS a versão protegida por criptografia TLS.
+
+Firewall: Barreira de segurança de rede que monitora e filtra o tráfego de entrada e saída com base em regras definidas.
+
+VPN: Rede Privada Virtual que cria um túnel criptografado sobre redes públicas para proteger tráfego e privacidade.
+
+Criptografia simétrica: Método criptográfico que usa a mesma chave secreta para cifrar e decifrar informações, como o padrão AES.
+
+Criptografia assimétrica: Sistema que utiliza um par de chaves matematicamente ligadas (chave pública e chave privada), como RSA e curvas elípticas.
+
+Hash criptográfico: Função matemática unidirecional (como SHA-256) que transforma dados de qualquer tamanho em uma assinatura fixa única.
+
+Autenticação multifator: Camada extra de segurança que exige duas ou mais evidências distintas para confirmar a identidade de um usuário.
+
+Phishing: Técnica de engenharia social usada para enganar usuários e roubar senhas ou dados sensíveis por meio de mensagens falsas.
+
+Ransomware: Tipo de software malicioso que sequestra dados criptografando arquivos e exige resgate para liberação.
+
+SQL Injection: Vulnerabilidade de segurança em que comandos SQL maliciosos são inseridos em campos de entrada não sanitizados.
+
+Zero Trust: Modelo de segurança cibernética baseado no princípio de nunca confiar implicitamente, verificando continuamente cada acesso.
+
+PowerShell: Shell de linha de comando e linguagem de script avançada da Microsoft voltada para administração e automação no Windows.
+
+Registro do Windows: Banco de dados hierárquico interno do Windows que armazena configurações do sistema operacional, hardware e aplicativos.
+
+Revolução Industrial: Transição para novos processos de manufatura iniciada no século XVIII com máquinas a vapor, mecanização e fábricas.
+
+Revolução Digital: Mudança tecnológica iniciada na segunda metade do século XX com semicondutores, computadores pessoais e internet.
+
+Antiguidade Clássica: Período histórico centrado nas civilizações da Grécia Antiga e de Roma Antiga, base da filosofia, democracia e direito ocidental.
+
+Idade Média: Período histórico europeu entre os séculos V e XV, marcado pelo feudalismo, surgimento das universidades e expansão do comércio.
+
+Renascimento: Movimento cultural, artístico e científico iniciado na Itália no século XIV que valorizou o humanismo e o conhecimento clássico.
+
+Iluminismo: Movimento intelectual do século XVIII que defendeu a razão, a ciência, a liberdade individual e a separação dos poderes.
+
+Revolução Francesa: Marco histórico de 1789 que aboliu o absolutismo na França e difundiu os ideais de liberdade, igualdade e fraternidade.
+
+Primeira Guerra Mundial: Conflito global ocorrido entre 1914 e 1918 envolvendo as principais potências europeias e mundiais.
+
+Segunda Guerra Mundial: Maior conflito armado da história (1939–1945), que resultou na criação da ONU e no início da Guerra Fria.
+
+Guerra Fria: Período de tensão geopolítica e corrida espacial e tecnológica entre Estados Unidos e União Soviética (1947–1991).
+
+Corrida Espacial: Competição tecnológica entre EUA e URSS durante o século XX que levou ao lançamento do Sputnik e à chegada do homem à Lua em 1969.
+
+Independência do Brasil: Processo histórico culminado em 7 de setembro de 1822 que emancipou o Brasil de Portugal.
+
+Proclamação da República no Brasil: Movimento político-militar de 15 de novembro de 1889 que encerrou o Império e instaurou o regime republicano.
+
+Constituição de 1988: Lei fundamental e suprema do Brasil promulgada após a redemocratização, estabelecendo direitos individuais e sociais.
+
+Clima e tempo atmosférico: Tempo refere-se às condições momentâneas da atmosfera, enquanto clima é o padrão médio observado ao longo de décadas.
+
+Efeito estufa: Fenômeno natural de retenção de calor na atmosfera por gases como CO₂ e vapor d'água, intensificado por emissões humanas.
+
+Placas tectônicas: Grandes blocos rígidos da litosfera terrestre cujo movimento origina terremotos, vulcões e cadeias de montanhas.
+
+Ciclo hidrológico: Circulação contínua da água na Terra envolvendo evaporação, condensação, precipitação e infiltração.
+
+Camada de ozônio: Região da estratosfera terrestre rica em ozônio (O₃) que absorve a maior parte da radiação ultravioleta nociva do Sol.
+
+PIB: Produto Interno Bruto, soma de todos os bens e serviços finais produzidos em um país durante um período determinado.
+
+Inflação: Aumento generalizado e contínuo dos preços de bens e serviços, resultando na perda do poder de compra da moeda.
+
+Taxa Selic: Taxa básica de juros da economia brasileira definida pelo Banco Central para controlar a inflação e o crédito.
+
+Oferta e demanda: Lei econômica fundamental que determina o preço de mercado a partir da relação entre disponibilidade de bens e desejo dos consumidores.
+
+Juros compostos: Regime financeiro em que os juros de cada período são incorporados ao capital principal, gerando crescimento exponencial.
+
+Reserva de emergência: Montante financeiro líquido guardado para cobrir despesas imprevistas equivalentes a 6 a 12 meses de custo de vida.
+
+Diversificação de investimentos: Estratégia de distribuir recursos entre diferentes classes de ativos para reduzir riscos específicos.
+
+Método científico: Procedimento sistemático baseado em observação, hipótese testável, experimentação, análise e revisão por pares.
+
+Estoicismo: Escola filosófica fundada na Grécia Antiga que ensina o autocontrole, a racionalidade e o foco apenas no que está sob nosso controle.
+
+Utilitarismo: Corrente ética que avalia a moralidade das ações com base na maximização do bem-estar coletivo.
+
+Epistemologia: Ramo da filosofia que investiga a natureza, origem, limites e validade do conhecimento humano.
+
+Lógica formal: Estudo da validade dos argumentos e regras de inferência independentemente do conteúdo específico das proposições.
+
+Falácia lógica: Raciocínio aparentemente válido, mas estruturalmente falho que compromete a conclusão de um argumento.
+
+Viés de confirmação: Tendência cognitiva humana de buscar, interpretar e lembrar informações que confirmam crenças preexistentes.
+
+Efeito Dunning-Kruger: Viés cognitivo em que pessoas com pouco conhecimento sobre um tema superestimam sua própria competência.
+
+Memória de trabalho: Sistema cognitivo de capacidade limitada responsável por manter e manipular informações temporariamente durante o raciocínio.
+
+Neuroplasticidade: Capacidade do cérebro de reorganizar suas conexões sinápticas em resposta ao aprendizado e à experiência.
+
+Ritmo circadiano: Ciclo biológico interno de aproximadamente 24 horas que regula sono, vigília, temperatura corporal e liberação hormonal.
+
+Gestão do tempo: Conjunto de práticas para planejar prioridades e proteger blocos de atenção focada contra interrupções.
+
+Técnica Pomodoro: Método de produtividade que alterna 25 minutos de trabalho focado com 5 minutos de pausa curta.
+
+Matriz de Eisenhower: Ferramenta de priorização que classifica tarefas em quatro quadrantes com base em urgência e importância.
+
+Princípio de Pareto: Regra 80/20 observando que aproximadamente 80% dos resultados provêm de 20% das causas ou esforços mais relevantes.
+
+Automação residencial: Integração de sensores, iluminação, climatização e segurança controlada por regras inteligentes ou comandos de voz.
+
+Internet das Coisas IoT: Rede de dispositivos físicos equipados com sensores e conectividade que coletam e trocam dados pela internet.
+
+Computação em nuvem: Entrega sob demanda de recursos computacionais como servidores, armazenamento e bancos de dados via internet.
+
+Engenharia de software: Disciplina dedicada ao projeto, desenvolvimento, teste e manutenção sistemática de sistemas de software confiáveis.
+
+Testes unitários: Testes automatizados que verificam isoladamente o comportamento correto de pequenas unidades de código, como funções ou métodos.
+
+Refatoração de código: Processo de reestruturar código existente para melhorar legibilidade, desempenho e manutenção sem alterar seu comportamento externo.
+
+Roteiro de estudos de Python: Etapa 1: Sintaxe básica, variáveis, condicionais e laços. Etapa 2: Listas, dicionários, funções e manipulação de arquivos. Etapa 3: Orientação a objetos, módulos e ambientes virtuais. Etapa 4: NumPy, SQLite, automação de scripts e testes.
+
+Roteiro de estudos de C++: Etapa 1: Tipos estáticos, ponteiros, referências e alocação de memória. Etapa 2: C++17 moderno, STL (vector, map, string), RAII e smart pointers. Etapa 3: Compilação nativa (.dll/.so), multithreading e otimização de performance.
+
+Roteiro de estudos de Inteligência Artificial: Etapa 1: Vetores, matrizes, probabilidade e estatística. Etapa 2: NLP clássico (tokenização, TF-IDF, BM25, embeddings). Etapa 3: Redes neurais, backpropagation, Autoencoders e avaliação de modelos.
+
+Roteiro de estudos de Cibersegurança: Etapa 1: Redes TCP/IP, DNS, HTTP e arquitetura Windows/Linux. Etapa 2: Criptografia, controle de acesso e auditoria de logs. Etapa 3: Análise de vulnerabilidades web, defesa de rede e resposta a incidentes.
+
+Roteiro de estudos de Matemática para Computação: Etapa 1: Lógica proposicional, conjuntos e funções. Etapa 2: Álgebra linear (vetores, produto escalar e matrizes). Etapa 3: Probabilidade, estatística descritiva e noções de cálculo.
+
+Roteiro de estudos de Desenvolvimento Web: Etapa 1: Estrutura semântica HTML5 e estilização responsiva CSS3. Etapa 2: JavaScript moderno, manipulação de DOM e consumo de APIs JSON. Etapa 3: Backend com Python, bancos de dados relacionais e segurança.
+
+Roteiro de estudos de Linux e Terminal: Etapa 1: Navegação de diretórios, permissões chmod/chown e manipulação de arquivos. Etapa 2: Processos, redirecionamento de entrada e saída e shell script. Etapa 3: Gerenciamento de pacotes, redes e automação de serviços.
+
+Roteiro de estudos de Banco de Dados: Etapa 1: Modelagem relacional, chaves primárias e estrangeiras. Etapa 2: Consultas SQL (SELECT, JOIN, GROUP BY, índices). Etapa 3: Transações ACID, otimização de consultas e bancos vetoriais.
+
+Roteiro de estudos de Redes de Computadores: Etapa 1: Modelo OSI, arquitetura TCP/IP e endereçamento IPv4/IPv6. Etapa 2: Roteamento, DNS, DHCP, HTTP/HTTPS e diagnóstico com ping e traceroute. Etapa 3: Firewalls, VPNs, análise de pacotes e segurança de rede.
+
+Roteiro de estudos de Arquitetura de Computadores: Etapa 1: Sistemas numéricos binário e hexadecimal e portas lógicas. Etapa 2: Organização de CPU, registradores, pipeline e hierarquia de memória cache. Etapa 3: Barramentos, entrada e saída e sistemas operacionais.

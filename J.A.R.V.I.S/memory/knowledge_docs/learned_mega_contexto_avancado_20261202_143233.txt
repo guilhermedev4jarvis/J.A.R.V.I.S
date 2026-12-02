@@ -1,0 +1,17 @@
+Previsão de aumento de cotas e limites de sistema: Para prever o esgotamento ou aumento de cotas (armazenamento em disco, memória RAM, limite de requisições ou orçamento), calcula-se a taxa média de crescimento diário (delta de consumo dividido pelo intervalo de tempo) e projeta-se linear ou exponencialmente quando o uso atingirá 85% e 100% da capacidade total.
+
+Análise de tendências e projeções financeiras: Previsões de aumento de preços, custos ou cotas utilizam médias móveis, regressão linear sobre séries históricas e análise de sazonalidade para estimar cenários conservador, moderado e acelerado, sempre considerando margens de segurança contra volatilidade.
+
+Cálculo de aumento percentual e reajuste de cotas: Para calcular um aumento percentual sobre um valor ou cota atual, multiplica-se o valor base por (1 + taxa/100). Por exemplo, um aumento de 15% sobre uma cota de 200 resulta em 230. Para descobrir a variação percentual entre dois períodos, divide-se (valor_novo - valor_antigo) pelo valor_antigo e multiplica-se por 100.
+
+Projeção de câmbio e cotação do dólar: A variação cambial é influenciada pelo diferencial de taxas de juros (Selic vs Fed Funds), balança comercial, fluxo de capital estrangeiro, inflação relativa e cenário fiscal. Projeções confiáveis trabalham com bandas de oscilação e indicadores do Boletim Focus do Banco Central (https://bcb.gov.br).
+
+Previsão de consumo de hardware e gargalos: O monitoramento contínuo de CPU, RAM, disco e rede via média móvel exponencial (EWMA) permite antecipar sobrecargas antes do travamento, recomendando encerramento de processos ociosos ou limpeza de cache preventivo.
+
+Planejamento de capacidade e escalabilidade: Dimensionar recursos corretamente exige manter uma folga operacional mínima de 20% a 30% acima do pico médio de uso, evitando degradação de latência em momentos de alta demanda.
+
+Sistema de auto-atualização de conhecimento do J.A.R.V.I.S.: Quando solicitado a auto-atualizar sobre um tema, o J.A.R.V.I.S. pesquisa o assunto em fontes confiáveis (como Wikipédia, documentações oficiais e portais institucionais), extrai o conteúdo principal das páginas, salva na fila de treinamento e executa o retreinamento neural local automaticamente.
+
+Indicadores macroeconômicos e inflação IPCA: O IPCA (Índice Nacional de Preços ao Consumidor Amplo), medido pelo IBGE (https://ibge.gov.br), é o indicador oficial da inflação no Brasil e serve de base para reajustes de contratos, salários e metas de juros.
+
+Gestão de risco e tomada de decisão sob incerteza: Toda previsão envolve probabilidade e margem de erro. Boas decisões combinam análise quantitativa dos dados históricos com planos de contingência caso o cenário pessimista se concretize.

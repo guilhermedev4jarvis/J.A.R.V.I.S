@@ -6,7 +6,11 @@ from core.outcome import done, failed, ask
 
 TOOL = {
     "name": "switch_operation_mode",
+<<<<<<< HEAD
     "description": "Alterna modo offline (jarvis-os-coder/RTX4050) e online (Gemini API).",
+=======
+    "description": "Alterna operação local do núcleo nativo e serviços online opcionais.",
+>>>>>>> 836dbd58e8d1fccd6dc5ff1ec06b1bbb74b56c62
     "parameters": {
         "type": "object",
         "properties": {
@@ -70,8 +74,11 @@ def _apply(mode: str) -> None:
     if mode == "offline":
         os.environ["JARVIS_OFFLINE"] = "1"
         os.environ["JARVIS_FORCE_LOCAL"] = "1"
+<<<<<<< HEAD
         os.environ.setdefault("LLM_MODEL", "jarvis-os-coder")
         os.environ["OPENAI_BASE_URL"] = "http://127.0.0.1:11434/v1"
+=======
+>>>>>>> 836dbd58e8d1fccd6dc5ff1ec06b1bbb74b56c62
         try:
             from actions.ai_core._offline_impl import set_offline
             set_offline(True)
@@ -130,8 +137,13 @@ def handler(parameters=None, **_ctx):
         _apply("offline")
         set_operation_mode("offline")
         return done("switch_operation_mode", mode="offline",
+<<<<<<< HEAD
                     message="Modo offline ativado. Operando 100% localmente na RTX 4050 com Qwen 2.5 Coder.",
                     spoken="Modo offline ativado. Operando 100% localmente na RTX 4050 com Qwen 2.5 Coder.")
+=======
+                    message="Modo offline ativado. Operando pelo núcleo nativo local, sem serviço de LLM externo.",
+                    spoken="Modo offline ativado. Operando pelo núcleo nativo local, sem serviço de LLM externo.")
+>>>>>>> 836dbd58e8d1fccd6dc5ff1ec06b1bbb74b56c62
     return failed("switch_operation_mode", f"Ação inválida: {action}")
 
 

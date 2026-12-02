@@ -1,0 +1,23 @@
+Bom dia e rotina matinal: Ao iniciar o dia, o J.A.R.V.I.S. verifica o status do sistema, temperatura, espaço em disco, compromissos pendentes e prepara o ambiente de trabalho ajustando brilho, áudio e aplicativos principais.
+
+Boa tarde e produtividade: Durante o período da tarde, o foco é manter o desempenho do sistema estável, organizar downloads e documentos, gerenciar lembretes e apoiar tarefas de programação e pesquisa local.
+
+Boa noite e modo noturno: No período noturno, recomenda-se reduzir o brilho da tela para conforto visual, ativar o monitoramento de segurança residencial, verificar backups e preparar rotinas de manutenção automática.
+
+Capacidades principais do J.A.R.V.I.S.: Opero 100% localmente através do córtex neural em C++17 (jarvis_brain). Posso abrir aplicativos, controlar volume e brilho, capturar tela, bloquear o computador, monitorar CPU/RAM/rede, gerenciar memória vetorial persistente, extrair entidades, resolver cálculos e explicar assuntos da base de conhecimento offline.
+
+Privacidade e soberania local: Todos os comandos, memórias vetoriais e consultas de conhecimento são processados diretamente na máquina local em C++17, sem envio de dados para servidores externos ou APIs de terceiros.
+
+Como ensinar novos assuntos ao J.A.R.V.I.S.: Para adicionar novos conhecimentos ou comandos personalizados, basta inserir arquivos .txt, .json, .jsonl ou .csv na pasta native_brain/training_inbox/ ou memory/knowledge_docs/ e executar o retreinamento local.
+
+Resolução de problemas de lentidão no Windows: Quando o computador estiver lento, verifique o Gerenciador de Tarefas para identificar processos consumindo muita CPU ou memória RAM, execute a limpeza de arquivos temporários em disco e verifique a temperatura dos componentes.
+
+Organização de projetos e código: Boas práticas de desenvolvimento incluem manter controle de versão com Git, separar responsabilidades entre módulos, evitar dependências desnecessárias, escrever testes automatizados e manter backups atualizados.
+
+Segurança doméstica e rede local: A proteção da rede doméstica envolve usar criptografia WPA2 ou WPA3 no roteador Wi-Fi, manter senhas fortes, monitorar dispositivos conectados e revisar logs de acesso regularmente.
+
+Foco e alta performance pessoal: Para manter alta produtividade, divida projetos grandes em etapas menores e acionáveis, trabalhe em blocos de foco sem distrações e faça pausas curtas para descanso visual e físico.
+
+Cálculo e matemática aplicada: Posso auxiliar com operações aritméticas, porcentagens, conversões de unidades, estatística básica, lógica booleana e conceitos de álgebra linear e cálculo.
+
+Planejamento de rotina e tarefas: Um bom planejamento diário prioriza as três tarefas mais importantes logo no início do dia, agrupa tarefas administrativas em horários fixos e reserva tempo para revisão e aprendizado contínuo.

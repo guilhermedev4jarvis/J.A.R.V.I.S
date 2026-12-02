@@ -22,3 +22,5 @@ venv/
 *.bak
 *.backup_*
 .DS_Store
+jarvis_abilitys.json
+*.pyc

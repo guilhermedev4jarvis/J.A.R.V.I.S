@@ -3,20 +3,13 @@ The contract every provider signs — and the only thing the rest of the app is
 allowed to know about this folder.
 
 WHY THIS FOLDER EXISTS
-    The assistant is built on the Gemini Live API, which is one socket carrying
-    audio in, audio out, transcripts and tool calls together. That is the
-    fastest shape there is, and it is also a single point of failure and a
-    single vendor. Some people cannot send their microphone to a third party,
-    some have no Gemini quota left, and some simply want to choose. So this
-    folder adds a second way to hold the conversation — speech recognition, a
-    language model and speech synthesis wired together — and a way to point the
-    one-shot calls at somebody else's API.
+    The local pipeline is the default conversation engine: speech recognition,
+    the native language model and speech synthesis wired together. Hosted
+    engines and one-shot API providers remain explicit opt-ins.
 
 WHY IT COSTS NOTHING WHEN IT IS NOT USED
-    Nothing in the app imports `providers` unless the configuration says a
-    provider is selected. When the mode is "gemini" — the default, and what
-    every existing install has — this package is never executed at all. No
-    import, no discovery, no thread, no measurable startup cost.
+    Nothing in the app imports `providers` until the configured conversation
+    engine is resolved. Provider modules are imported individually on demand.
 
     That is why the folder CAN be deleted and also why deleting it is pointless.
 

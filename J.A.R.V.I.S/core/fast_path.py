@@ -40,11 +40,83 @@ def _norm(text: str) -> str:
 # Intent matchers
 # ---------------------------------------------------------------------------
 
+<<<<<<< HEAD
+=======
+
+# ---------------------------------------------------------------------------
+# Native neural brain (C++ DLL / Python fallback)
+# ---------------------------------------------------------------------------
+_BRAIN_HIGH = 0.85
+_BRAIN_MID = 0.50
+
+def _neural_route(text: str, t0: float) -> Optional[dict[str, Any]]:
+    try:
+        from native_brain.bridge import get_brain
+        brain = get_brain()
+        if not brain.ready:
+            return None
+        label, conf = brain.predict(text)
+        if not label or conf < _BRAIN_MID:
+            # low confidence — silent fallthrough to regex / LLM
+            try:
+                from pathlib import Path
+                import json, time as _t
+                log = Path(__file__).resolve().parents[1] / "memory" / "audit" / "brain_low_conf.jsonl"
+                log.parent.mkdir(parents=True, exist_ok=True)
+                with open(log, "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"ts": _t.time(), "text": text, "label": label, "conf": conf}, ensure_ascii=False) + "\n")
+            except Exception:
+                pass
+            return None
+        # Parse label forms: "computer_settings:open_settings" | "action:name" | "pc_control:open_app:chrome"
+        parts = label.split(":")
+        params: dict[str, Any] = {"neural_conf": round(float(conf), 4), "neural_label": label}
+        if conf >= _BRAIN_HIGH:
+            params["neural_execute"] = True
+        else:
+            params["neural_confirm"] = True  # mid band — still route but mark confirm
+        if len(parts) >= 2 and parts[0] == "computer_settings":
+            return {"fast_path": True, "action": "computer_settings", "params": {**params, "action": parts[1]},
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if len(parts) >= 2 and parts[0] == "pc_control":
+            if parts[1] == "open_app" and len(parts) >= 3:
+                return {"fast_path": True, "action": "pc_control", "params": {**params, "action": "open_app", "app": parts[2]},
+                        "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+            return {"fast_path": True, "action": "pc_control", "params": {**params, "action": parts[1]},
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if len(parts) >= 2 and parts[0] == "switch_mode":
+            return {"fast_path": True, "action": "switch_mode", "params": {**params, "mode": parts[1]},
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if label == "status_time" or parts[0] == "status_time":
+            return {"fast_path": True, "action": "status_time", "params": params,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if parts[0] == "disk_space_analyzer":
+            return {"fast_path": True, "action": "disk_space_analyzer", "params": {**params, "action": parts[1] if len(parts)>1 else "analyze"},
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if parts[0] == "house_map":
+            return {"fast_path": True, "action": "house_map", "params": {**params, "action": parts[1] if len(parts)>1 else "summary"},
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        if parts[0] == "action" and len(parts) >= 2:
+            return {"fast_path": True, "action": parts[1], "params": params,
+                    "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
+        return None
+    except Exception:
+        return None
+
+
+>>>>>>> 836dbd58e8d1fccd6dc5ff1ec06b1bbb74b56c62
 def try_fast_path(utterance: str) -> Optional[dict[str, Any]]:
     text = (utterance or "").strip()
     if not text or len(text) > 200:
         return None
     t0 = time.perf_counter()
+<<<<<<< HEAD
+=======
+    # --- Native C++/MLP brain (sub-ms when DLL loaded) ---
+    neural = _neural_route(text, t0)
+    if neural is not None:
+        return neural
+>>>>>>> 836dbd58e8d1fccd6dc5ff1ec06b1bbb74b56c62
     n = _norm(text)
 
     def finish(d: dict[str, Any]) -> dict[str, Any]:
@@ -143,6 +215,13 @@ def try_fast_path(utterance: str) -> Optional[dict[str, Any]]:
     if re.search(r"\b(minecraft)\b", n):
         return finish(_ok("windows_os_shell", action="open_minecraft"))
 
+<<<<<<< HEAD
+=======
+    # --- Protocols / swarm ---
+    if re.search(r"\b(protocolo\s+de\s+foco|modo\s+casa\s+segura|iniciar\s+protocolo)\b", n):
+        return finish(_ok("protocol_run", name="foco" if "foco" in n else "casa_segura"))
+
+>>>>>>> 836dbd58e8d1fccd6dc5ff1ec06b1bbb74b56c62
     # --- Updates ---
     if re.search(r"\b(verificar|checar|buscar)\s+atualizac", n) or re.search(r"\b(update|atualizacao do jarvis)\b", n):
         return finish(_ok("check_updates", action="check"))

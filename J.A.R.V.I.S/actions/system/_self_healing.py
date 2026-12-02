@@ -1,8 +1,7 @@
-"""Self-healing 24/7: RTSP, Ollama, Telegram polling."""
+"""Self-healing 24/7: RTSP, native brain health and Telegram polling."""
 from __future__ import annotations
 
 import os
-import subprocess
 import threading
 import time
 from typing import Any, Optional
@@ -10,7 +9,7 @@ from typing import Any, Optional
 _state: dict[str, Any] = {
     "thread": None,
     "stop": threading.Event(),
-    "fails": {"rtsp": 0, "ollama": 0, "telegram": 0},
+    "fails": {"rtsp": 0, "native_brain": 0, "telegram": 0},
 }
 
 try:
@@ -65,29 +64,22 @@ def check_rtsp() -> dict:
         return {"ok": False, "error": str(e)[:120], "fails": _state["fails"]["rtsp"]}
 
 
-def check_ollama() -> dict:
+def check_native_brain() -> dict:
     try:
-        from core.resilience import http_request
-        r = http_request("GET", "http://127.0.0.1:11434/api/tags", timeout=(2, 4), attempts=1, offline_result=None)
-        if r is not None and getattr(r, "status_code", 0) == 200:
-            _state["fails"]["ollama"] = 0
+        from native_brain.bridge import get_brain
+        if get_brain().ready:
+            _state["fails"]["native_brain"] = 0
             return {"ok": True}
-        raise RuntimeError("bad_status")
+        raise RuntimeError("native brain is not loaded")
     except Exception as e:
-        _state["fails"]["ollama"] = int(_state["fails"].get("ollama") or 0) + 1
-        # try restart
-        try:
-            subprocess.Popen(
-                ["ollama", "serve"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            time.sleep(2)
-            _eb_pub("system.service_healed", service="ollama")
-            _audit("service_healed", {"service": "ollama"})
-            return {"ok": True, "healed": True, "error": str(e)[:80]}
-        except Exception as e2:
-            return {"ok": False, "error": str(e2)[:120], "fails": _state["fails"]["ollama"]}
+        _state["fails"]["native_brain"] = int(
+            _state["fails"].get("native_brain") or 0
+        ) + 1
+        return {
+            "ok": False,
+            "error": str(e)[:120],
+            "fails": _state["fails"]["native_brain"],
+        }
 
 
 def check_telegram() -> dict:
@@ -120,7 +112,11 @@ def _notify_persistent_failure(service: str, fails: int) -> None:
 def _loop():
     while not _state["stop"].is_set():
         try:
-            for name, fn in (("rtsp", check_rtsp), ("ollama", check_ollama), ("telegram", check_telegram)):
+            for name, fn in (
+                ("rtsp", check_rtsp),
+                ("native_brain", check_native_brain),
+                ("telegram", check_telegram),
+            ):
                 try:
                     r = fn()
                     if not r.get("ok") and not r.get("skipped"):

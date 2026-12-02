@@ -1,0 +1,514 @@
+[
+  {
+    "text": "abrir o google chrome",
+    "action": "pc_control:open_app:chrome"
+  },
+  {
+    "text": "abre o navegador chrome",
+    "action": "pc_control:open_app:chrome"
+  },
+  {
+    "text": "iniciar google chrome",
+    "action": "pc_control:open_app:chrome"
+  },
+  {
+    "text": "quero navegar na internet",
+    "action": "pc_control:open_app:chrome"
+  },
+  {
+    "text": "abrir calculadora",
+    "action": "pc_control:open_app:calc"
+  },
+  {
+    "text": "abre a calculadora pra mim",
+    "action": "pc_control:open_app:calc"
+  },
+  {
+    "text": "preciso fazer uma conta",
+    "action": "pc_control:open_app:calc"
+  },
+  {
+    "text": "abrir bloco de notas",
+    "action": "pc_control:open_app:notepad"
+  },
+  {
+    "text": "abre o notepad",
+    "action": "pc_control:open_app:notepad"
+  },
+  {
+    "text": "quero anotar uma coisa",
+    "action": "pc_control:open_app:notepad"
+  },
+  {
+    "text": "abrir explorador de arquivos",
+    "action": "computer_settings:file_explorer"
+  },
+  {
+    "text": "abra um arquivo",
+    "action": "computer_settings:file_explorer"
+  },
+  {
+    "text": "abrir minhas pastas",
+    "action": "computer_settings:file_explorer"
+  },
+  {
+    "text": "mostrar arquivos do computador",
+    "action": "computer_settings:file_explorer"
+  },
+  {
+    "text": "abrir gerenciador de tarefas",
+    "action": "computer_settings:task_manager"
+  },
+  {
+    "text": "ver processos abertos",
+    "action": "computer_settings:task_manager"
+  },
+  {
+    "text": "abrir task manager",
+    "action": "computer_settings:task_manager"
+  },
+  {
+    "text": "tirar print da tela",
+    "action": "computer_settings:screenshot"
+  },
+  {
+    "text": "faz uma captura de tela",
+    "action": "computer_settings:screenshot"
+  },
+  {
+    "text": "printar a tela agora",
+    "action": "computer_settings:screenshot"
+  },
+  {
+    "text": "bloquear o computador",
+    "action": "computer_settings:lock_screen"
+  },
+  {
+    "text": "trancar a tela do pc",
+    "action": "computer_settings:lock_screen"
+  },
+  {
+    "text": "vou sair bloqueia o pc",
+    "action": "computer_settings:lock_screen"
+  },
+  {
+    "text": "aumentar o volume",
+    "action": "computer_settings:volume_up"
+  },
+  {
+    "text": "sobe o som",
+    "action": "computer_settings:volume_up"
+  },
+  {
+    "text": "volume mais alto",
+    "action": "computer_settings:volume_up"
+  },
+  {
+    "text": "diminuir o volume",
+    "action": "computer_settings:volume_down"
+  },
+  {
+    "text": "abaixa o som",
+    "action": "computer_settings:volume_down"
+  },
+  {
+    "text": "volume mais baixo",
+    "action": "computer_settings:volume_down"
+  },
+  {
+    "text": "mutar o som",
+    "action": "computer_settings:mute"
+  },
+  {
+    "text": "deixa tudo mudo",
+    "action": "computer_settings:mute"
+  },
+  {
+    "text": "silenciar computador",
+    "action": "computer_settings:mute"
+  },
+  {
+    "text": "desmutar o som",
+    "action": "computer_settings:unmute"
+  },
+  {
+    "text": "volta o audio",
+    "action": "computer_settings:unmute"
+  },
+  {
+    "text": "ativar som do pc",
+    "action": "computer_settings:unmute"
+  },
+  {
+    "text": "aumentar brilho da tela",
+    "action": "computer_settings:brightness_up"
+  },
+  {
+    "text": "deixa a tela mais clara",
+    "action": "computer_settings:brightness_up"
+  },
+  {
+    "text": "subir o brilho",
+    "action": "computer_settings:brightness_up"
+  },
+  {
+    "text": "diminuir brilho da tela",
+    "action": "computer_settings:brightness_down"
+  },
+  {
+    "text": "escurecer a tela",
+    "action": "computer_settings:brightness_down"
+  },
+  {
+    "text": "abaixar o brilho",
+    "action": "computer_settings:brightness_down"
+  },
+  {
+    "text": "abrir configuracoes do windows",
+    "action": "computer_settings:open_settings"
+  },
+  {
+    "text": "abre o painel de controle",
+    "action": "computer_settings:open_settings"
+  },
+  {
+    "text": "ir para configuracoes",
+    "action": "computer_settings:open_settings"
+  },
+  {
+    "text": "que horas sao",
+    "action": "status_time"
+  },
+  {
+    "text": "me fala a hora atual",
+    "action": "status_time"
+  },
+  {
+    "text": "que horas tem agora",
+    "action": "status_time"
+  },
+  {
+    "text": "analisar espaco em disco",
+    "action": "disk_space_analyzer:analyze"
+  },
+  {
+    "text": "quanto espaco livre tenho no hd",
+    "action": "disk_space_analyzer:analyze"
+  },
+  {
+    "text": "ver armazenamento do pc",
+    "action": "disk_space_analyzer:analyze"
+  },
+  {
+    "text": "mostrar mapa da casa",
+    "action": "house_map:summary"
+  },
+  {
+    "text": "qual a planta da casa",
+    "action": "house_map:summary"
+  },
+  {
+    "text": "resumo dos comodos da casa",
+    "action": "house_map:summary"
+  },
+  {
+    "text": "ativar modo offline",
+    "action": "switch_mode:offline"
+  },
+  {
+    "text": "trabalhar 100 por cento local",
+    "action": "switch_mode:offline"
+  },
+  {
+    "text": "desconectar da nuvem",
+    "action": "switch_mode:offline"
+  },
+  {
+    "text": "ativar modo online",
+    "action": "switch_mode:online"
+  },
+  {
+    "text": "conectar modo rede",
+    "action": "switch_mode:online"
+  },
+  {
+    "text": "abrir webcam",
+    "action": "open_cameras"
+  },
+  {
+    "text": "abra a web cam",
+    "action": "open_cameras"
+  },
+  {
+    "text": "ligar camera de seguranca",
+    "action": "open_cameras"
+  },
+  {
+    "text": "mostrar cameras da casa",
+    "action": "open_cameras"
+  },
+  {
+    "text": "o que voce pode fazer",
+    "action": "action:system_health"
+  },
+  {
+    "text": "jarvis o que voce pode fazer",
+    "action": "action:system_health"
+  },
+  {
+    "text": "por favor o que voce pode fazer",
+    "action": "action:system_health"
+  },
+  {
+    "text": "ei jarvis o que voce pode fazer",
+    "action": "action:system_health"
+  },
+  {
+    "text": "quais sao suas funcoes",
+    "action": "action:system_health"
+  },
+  {
+    "text": "jarvis quais sao suas funcoes",
+    "action": "action:system_health"
+  },
+  {
+    "text": "por favor quais sao suas funcoes",
+    "action": "action:system_health"
+  },
+  {
+    "text": "ei jarvis quais sao suas funcoes",
+    "action": "action:system_health"
+  },
+  {
+    "text": "me ajude a organizar meu dia",
+    "action": "action:briefing_matinal_contexto"
+  },
+  {
+    "text": "jarvis me ajude a organizar meu dia",
+    "action": "action:briefing_matinal_contexto"
+  },
+  {
+    "text": "por favor me ajude a organizar meu dia",
+    "action": "action:briefing_matinal_contexto"
+  },
+  {
+    "text": "ei jarvis me ajude a organizar meu dia",
+    "action": "action:briefing_matinal_contexto"
+  },
+  {
+    "text": "como esta meu computador agora",
+    "action": "action:system_health"
+  },
+  {
+    "text": "jarvis como esta meu computador agora",
+    "action": "action:system_health"
+  },
+  {
+    "text": "por favor como esta meu computador agora",
+    "action": "action:system_health"
+  },
+  {
+    "text": "ei jarvis como esta meu computador agora",
+    "action": "action:system_health"
+  },
+  {
+    "text": "meu pc esta lento",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "jarvis meu pc esta lento",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "por favor meu pc esta lento",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "ei jarvis meu pc esta lento",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "o que esta gastando muita memoria",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "jarvis o que esta gastando muita memoria",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "por favor o que esta gastando muita memoria",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "ei jarvis o que esta gastando muita memoria",
+    "action": "action:top_memoria"
+  },
+  {
+    "text": "quem esta conectado na minha rede",
+    "action": "action:radar_dispositivos_wifi"
+  },
+  {
+    "text": "jarvis quem esta conectado na minha rede",
+    "action": "action:radar_dispositivos_wifi"
+  },
+  {
+    "text": "por favor quem esta conectado na minha rede",
+    "action": "action:radar_dispositivos_wifi"
+  },
+  {
+    "text": "ei jarvis quem esta conectado na minha rede",
+    "action": "action:radar_dispositivos_wifi"
+  },
+  {
+    "text": "limpar lixo do computador",
+    "action": "action:limpeza_profunda_disco"
+  },
+  {
+    "text": "jarvis limpar lixo do computador",
+    "action": "action:limpeza_profunda_disco"
+  },
+  {
+    "text": "por favor limpar lixo do computador",
+    "action": "action:limpeza_profunda_disco"
+  },
+  {
+    "text": "ei jarvis limpar lixo do computador",
+    "action": "action:limpeza_profunda_disco"
+  },
+  {
+    "text": "preparar ambiente de trabalho",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "jarvis preparar ambiente de trabalho",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "por favor preparar ambiente de trabalho",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "ei jarvis preparar ambiente de trabalho",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "ativar modo noturno",
+    "action": "computer_settings:brightness_down"
+  },
+  {
+    "text": "jarvis ativar modo noturno",
+    "action": "computer_settings:brightness_down"
+  },
+  {
+    "text": "por favor ativar modo noturno",
+    "action": "computer_settings:brightness_down"
+  },
+  {
+    "text": "ei jarvis ativar modo noturno",
+    "action": "computer_settings:brightness_down"
+  },
+  {
+    "text": "quero estudar agora",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "jarvis quero estudar agora",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "por favor quero estudar agora",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "ei jarvis quero estudar agora",
+    "action": "action:modo_foco"
+  },
+  {
+    "text": "verificar seguranca da rede",
+    "action": "action:network_guard"
+  },
+  {
+    "text": "jarvis verificar seguranca da rede",
+    "action": "action:network_guard"
+  },
+  {
+    "text": "por favor verificar seguranca da rede",
+    "action": "action:network_guard"
+  },
+  {
+    "text": "ei jarvis verificar seguranca da rede",
+    "action": "action:network_guard"
+  },
+  {
+    "text": "quanto esta o dolar agora",
+    "action": "action:cotacao_dolar"
+  },
+  {
+    "text": "jarvis quanto esta o dolar agora",
+    "action": "action:cotacao_dolar"
+  },
+  {
+    "text": "por favor quanto esta o dolar agora",
+    "action": "action:cotacao_dolar"
+  },
+  {
+    "text": "ei jarvis quanto esta o dolar agora",
+    "action": "action:cotacao_dolar"
+  },
+  {
+    "text": "fazer backup dos arquivos",
+    "action": "action:backup_nuvem"
+  },
+  {
+    "text": "jarvis fazer backup dos arquivos",
+    "action": "action:backup_nuvem"
+  },
+  {
+    "text": "por favor fazer backup dos arquivos",
+    "action": "action:backup_nuvem"
+  },
+  {
+    "text": "ei jarvis fazer backup dos arquivos",
+    "action": "action:backup_nuvem"
+  },
+  {
+    "text": "auto atualizar conhecimento",
+    "action": "action:auto_updater"
+  },
+  {
+    "text": "auto atualizar sobre",
+    "action": "action:auto_updater"
+  },
+  {
+    "text": "atualizar base de conhecimento na internet",
+    "action": "action:auto_updater"
+  },
+  {
+    "text": "pesquisar e aprender sobre",
+    "action": "action:auto_updater"
+  },
+  {
+    "text": "buscar conteudo confiavel e treinar",
+    "action": "action:auto_updater"
+  },
+  {
+    "text": "previsao de aumento de cotas",
+    "action": "action:system_health"
+  },
+  {
+    "text": "prever consumo de recursos",
+    "action": "action:system_health"
+  },
+  {
+    "text": "projecao de espaco em disco",
+    "action": "disk_space_analyzer:analyze"
+  },
+  {
+    "text": "previsao do dolar e mercado",
+    "action": "action:cotacao_dolar"
+  },
+  {
+    "text": "analise de tendencias e cotas",
+    "action": "action:action_analytics"
+  }
+]

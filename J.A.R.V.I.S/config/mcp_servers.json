@@ -126,6 +126,17 @@
       "description": "Automação de navegador Playwright.",
       "requires_internet": true,
       "timeout_sec": 60
+    },
+    "cpp_ai": {
+      "enabled": true,
+      "transport": "stdio",
+      "command": "python",
+      "args": [
+        "mcp_servers/cpp_ai_mcp_server.py"
+      ],
+      "description": "Cérebro nativo C++: compile, train, benchmark, health.",
+      "requires_internet": false,
+      "timeout_sec": 120
     }
   }
 }
