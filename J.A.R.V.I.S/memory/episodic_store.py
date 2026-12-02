@@ -15,7 +15,11 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
-_BASE = Path(__file__).resolve().parents[1]
+try:
+    from core.paths import get_data_dir
+    _BASE = get_data_dir()
+except Exception:
+    _BASE = Path(__file__).resolve().parents[1]
 _DB = _BASE / "memory" / "episodic_memory.db"
 _DAILY_DIR = _BASE / "memory" / "daily"
 _LOCK = threading.RLock()

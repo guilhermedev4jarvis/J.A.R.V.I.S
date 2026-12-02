@@ -1,88 +1,71 @@
-"""Per-application volume/mute via pycaw on Windows; graceful fallback elsewhere."""
+"""Audio ducking via pycaw — lower other apps while Jarvis listens/speaks."""
 from __future__ import annotations
 
-import platform
-from typing import Optional
+import threading
+import time
+from typing import Any
 
-from core.outcome import ask, done, failed, unverified
+_saved: dict[int, float] = {}
+_lock = threading.Lock()
 
-_OS = platform.system()
 
-
-def _sessions_windows() -> list[dict]:
+def _sessions():
     from pycaw.pycaw import AudioUtilities  # type: ignore
-    out = []
-    for s in AudioUtilities.GetAllSessions():
-        if s.Process:
+    return AudioUtilities.GetAllSessions()
+
+
+def duck(target_ratio: float = 0.15) -> dict[str, Any]:
+    """Reduce all non-python session volumes to target_ratio of current."""
+    try:
+        sessions = _sessions()
+    except Exception as e:
+        return {"ok": False, "error": type(e).__name__}
+    touched = 0
+    with _lock:
+        _saved.clear()
+        for s in sessions:
             try:
+                if s.Process and s.Process.name() and "python" in s.Process.name().lower():
+                    continue
                 vol = s.SimpleAudioVolume
-                out.append({
-                    "pid": s.Process.pid,
-                    "name": s.Process.name(),
-                    "muted": bool(vol.GetMute()),
-                    "volume": round(float(vol.GetMasterVolume()) * 100),
-                })
+                if vol is None:
+                    continue
+                cur = float(vol.GetMasterVolume())
+                pid = int(s.Process.pid) if s.Process else id(s)
+                _saved[pid] = cur
+                vol.SetMasterVolume(max(0.0, min(1.0, cur * float(target_ratio))), None)
+                touched += 1
             except Exception:
                 continue
-    return out
+    return {"ok": True, "sessions": touched}
 
 
-def _set_windows(name: str, *, mute: Optional[bool] = None, volume: Optional[int] = None) -> tuple[int, str]:
-    from pycaw.pycaw import AudioUtilities  # type: ignore
-    target = name.lower().strip()
-    hit = 0
-    for s in AudioUtilities.GetAllSessions():
-        if not s.Process:
-            continue
-        pname = (s.Process.name() or "").lower()
-        if target not in pname and target not in pname.replace(".exe", ""):
-            continue
-        vol = s.SimpleAudioVolume
-        if mute is not None:
-            vol.SetMute(1 if mute else 0, None)
-        if volume is not None:
-            v = max(0, min(100, int(volume))) / 100.0
-            vol.SetMasterVolume(v, None)
-        hit += 1
-    return hit, "ok" if hit else "no matching audio session"
-
-
-def run(parameters: Optional[dict] = None, player=None, **_ctx) -> str:
-    p = dict(parameters or {})
-    action = str(p.get("action") or p.get("mode") or "list").strip().lower()
-    app = str(p.get("app") or p.get("process") or p.get("name") or "").strip()
-
-    if _OS != "Windows":
-        if action == "list":
-            return unverified("app_audio_mixer", "per-app mixer requires Windows/pycaw on this OS")
-        return failed("app_audio_mixer", "app_audio_mixer is Windows-only (pycaw)")
-
+def restore(fade_ms: int = 500) -> dict[str, Any]:
     try:
-        if action in ("list", "show"):
-            sessions = _sessions_windows()
-            summary = ", ".join(f"{s['name']}:{s['volume']}%{' muted' if s['muted'] else ''}" for s in sessions[:20])
-            return done("app_audio_mixer", op="list", count=len(sessions), sessions=summary or "(none)")
-
-        if not app:
-            return ask("app_audio_mixer", "Qual aplicativo? (ex: chrome, discord)")
-
-        if action in ("mute",):
-            n, msg = _set_windows(app, mute=True)
-            return done("app_audio_mixer", op="mute", app=app, matched=n) if n else failed("app_audio_mixer", msg, app=app)
-
-        if action in ("unmute",):
-            n, msg = _set_windows(app, mute=False)
-            return done("app_audio_mixer", op="unmute", app=app, matched=n) if n else failed("app_audio_mixer", msg, app=app)
-
-        if action in ("volume", "set", "set_volume"):
-            if p.get("volume") is None and p.get("level") is None:
-                return ask("app_audio_mixer", "Qual volume de 0 a 100?")
-            level = int(float(p.get("volume") if p.get("volume") is not None else p.get("level")))
-            n, msg = _set_windows(app, volume=level)
-            return done("app_audio_mixer", op="volume", app=app, volume=level, matched=n) if n else failed("app_audio_mixer", msg, app=app)
-
-        return failed("app_audio_mixer", f"unknown action {action}")
-    except ImportError:
-        return failed("app_audio_mixer", "pycaw not installed — pip install pycaw comtypes")
+        sessions = _sessions()
     except Exception as e:
-        return failed("app_audio_mixer", str(e))
+        return {"ok": False, "error": type(e).__name__}
+    steps = max(1, int(fade_ms / 50))
+    with _lock:
+        targets = dict(_saved)
+    if not targets:
+        return {"ok": True, "sessions": 0}
+    for i in range(1, steps + 1):
+        frac = i / steps
+        for s in sessions:
+            try:
+                pid = int(s.Process.pid) if s.Process else id(s)
+                if pid not in targets:
+                    continue
+                vol = s.SimpleAudioVolume
+                if vol is None:
+                    continue
+                cur = float(vol.GetMasterVolume())
+                goal = targets[pid]
+                vol.SetMasterVolume(cur + (goal - cur) * frac, None)
+            except Exception:
+                continue
+        time.sleep(fade_ms / steps / 1000.0)
+    with _lock:
+        _saved.clear()
+    return {"ok": True, "sessions": len(targets)}

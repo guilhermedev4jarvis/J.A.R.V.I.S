@@ -211,7 +211,131 @@ def create_app(runtime: Any = None) -> FastAPI:
 
     @app.get("/api/telemetry")
     async def telemetry(_=Depends(auth)):
-        return _state_snapshot(get_runtime())
+        base = _state_snapshot(get_runtime())
+        try:
+            from actions.system.hw_telemetry import collect
+            hw = collect()
+            base["hardware"] = hw
+            base["cpu_percent"] = (hw.get("cpu") or {}).get("percent", base.get("cpu_percent"))
+            base["ram_percent"] = (hw.get("memory") or {}).get("ram_percent", base.get("ram_percent"))
+            base["gpu"] = hw.get("gpu") or {}
+            base["datacenter"] = hw.get("datacenter") or {}
+            base["cpu_temp"] = (hw.get("cpu") or {}).get("temp_c")
+        except Exception as exc:
+            base["hardware_error"] = type(exc).__name__
+        try:
+            from core.control_center import load
+            base["operation_mode"] = load().get("operation_mode", "offline")
+            base["llm_model"] = load().get("llm_model", "jarvis-os-coder")
+        except Exception:
+            import os
+            base["operation_mode"] = "offline" if os.getenv("JARVIS_OFFLINE", "1") == "1" else "online"
+        return base
+
+    @app.get("/api/control-center")
+    async def get_control_center(_=Depends(auth)):
+        try:
+            from core.control_center import load
+            return {"ok": True, "config": load()}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    class ControlCenterBody(BaseModel):
+        updates: dict = Field(default_factory=dict)
+        operation_mode: str | None = None
+        gemini_api_key: str | None = None
+
+    @app.post("/api/control-center")
+    async def post_control_center(body: ControlCenterBody, _=Depends(auth)):
+        try:
+            from core.control_center import load, save, set_operation_mode
+            cfg = load()
+            if body.updates:
+                cfg = save(body.updates)
+            if body.operation_mode:
+                from actions.ai_core.switch_operation_mode import handler as sw
+                result = sw(parameters={
+                    "action": body.operation_mode,
+                    "gemini_api_key": body.gemini_api_key or "",
+                })
+                cfg = load()
+                return {"ok": True, "config": cfg, "switch": str(result)}
+            return {"ok": True, "config": cfg}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"{type(exc).__name__}: {exc}")
+
+    class GameModeBody(BaseModel):
+        action: str = Field(default="game_mode")
+        app: str = Field(default="")
+
+    @app.post("/api/system/game-mode")
+    async def game_mode(body: GameModeBody, _=Depends(auth)):
+        try:
+            from actions.system.windows_os_shell import handler as gm
+            result = gm(parameters={"action": body.action, "app": body.app})
+            return {"ok": True, "result": str(result)}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    
+    @app.get("/api/storage/analyze")
+    async def storage_analyze(path: str = "C:\\", _=Depends(auth)):
+        try:
+            from actions.system.disk_space_analyzer import handler as ha
+            result = ha(parameters={"action": "analyze", "path": path})
+            return {"ok": True, "result": result}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    @app.get("/api/house-map")
+    async def house_map_get(_=Depends(auth)):
+        try:
+            from core.house_map import get_manager
+            return {"ok": True, "summary": get_manager().get_house_summary()}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    class HouseRoomBody(BaseModel):
+        key: str
+        nome_exibicao: str | None = None
+        largura_m: float = 0
+        comprimento_m: float = 0
+        pe_direito_m: float = 2.8
+        andar: int = 1
+        conectado_com: list[str] = Field(default_factory=list)
+        notas: str = ""
+
+    @app.post("/api/house-map/room")
+    async def house_map_room(body: HouseRoomBody, _=Depends(auth)):
+        try:
+            from core.house_map import get_manager
+            room = get_manager().register_room(
+                body.key,
+                nome_exibicao=body.nome_exibicao,
+                largura_m=body.largura_m,
+                comprimento_m=body.comprimento_m,
+                pe_direito_m=body.pe_direito_m,
+                andar=body.andar,
+                conectado_com=body.conectado_com,
+                notas=body.notas,
+            )
+            return {"ok": True, "room": room}
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc))
+
+    @app.get("/api/house-map/image/{filename}")
+    async def house_map_image(filename: str, _=Depends(auth)):
+        try:
+            from core.paths import get_house_map_dir
+            fp = get_house_map_dir() / Path(filename).name
+            if not fp.is_file():
+                raise HTTPException(status_code=404, detail="not found")
+            return FileResponse(fp)
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc))
+
 
     @app.post("/api/chat")
     async def chat(body: ChatBody, _=Depends(auth)):
@@ -239,65 +363,6 @@ def create_app(runtime: Any = None) -> FastAPI:
         except Exception as exc:
             raise HTTPException(status_code=503, detail=f"Falha no áudio: {type(exc).__name__}")
         return {"ok": True, "bytes_received": len(data), "sample_rate": sample_rate}
-
-    
-    @app.post("/api/biometric/face")
-    async def biometric_face(request: Request, _=Depends(auth)):
-        body = await request.json()
-        b64 = str(body.get("image_base64") or "").strip()
-        if "," in b64:
-            b64 = b64.split(",", 1)[1]
-        if not b64:
-            raise HTTPException(status_code=400, detail="Imagem ausente.")
-        tmp = Path("cache") / "remote_face_probe.jpg"
-        tmp.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_bytes(base64.b64decode(b64))
-        from core import owner_gate
-        res = await asyncio.to_thread(owner_gate.verify_face, str(tmp), camera=False)
-        if res.get("accepted"):
-            owner_gate.touch_activity()
-            return {"ok": True, "accepted": True, "score": res.get("score"), "detail": "Rosto reconhecido e sessao desbloqueada."}
-        return {"ok": False, "accepted": False, "score": res.get("score"), "detail": res.get("detail", "Rosto nao reconhecido.")}
-
-    
-    @app.get("/api/auth/mode")
-    async def get_auth_mode_api(_=Depends(auth)):
-        from core import owner_gate
-        return {"mode": owner_gate.get_auth_mode(), "phone_trusted": owner_gate.has_valid_phone_trust()}
-
-    @app.post("/api/auth/mode")
-    async def set_auth_mode_api(request: Request, _=Depends(auth)):
-        body = await request.json()
-        from core import owner_gate
-        m = owner_gate.set_auth_mode(str(body.get("mode") or "computador"))
-        return {"ok": True, "mode": m}
-
-    @app.post("/api/biometric/triple")
-    async def biometric_triple_phone(request: Request, _=Depends(auth)):
-        body = await request.json()
-        pwd = str(body.get("password") or "").strip()
-        human_ok = bool(body.get("human_confirmed"))
-        b64 = str(body.get("image_base64") or "").strip()
-        if "," in b64:
-            b64 = b64.split(",", 1)[1]
-
-        from core import owner_gate
-        if not owner_gate.password_ok(pwd):
-            raise HTTPException(status_code=403, detail="Senha mestra incorreta.")
-        if not human_ok:
-            raise HTTPException(status_code=403, detail="Confirmacao humana obrigatoria.")
-        if not b64:
-            raise HTTPException(status_code=400, detail="Foto facial obrigatoria.")
-
-        tmp = Path("cache") / "remote_triple_face.jpg"
-        tmp.parent.mkdir(parents=True, exist_ok=True)
-        tmp.write_bytes(base64.b64decode(b64))
-        res = await asyncio.to_thread(owner_gate.verify_face, str(tmp), camera=False)
-        if not res.get("accepted"):
-            raise HTTPException(status_code=403, detail=f"Facial recusada (score={res.get('score')}): {res.get('detail')}")
-
-        owner_gate.grant_remote_phone_trust(ttl_sec=300)
-        return {"ok": True, "score": res.get("score"), "detail": "Verificacao tripla aprovada por 5 minutos!"}
 
     @app.post("/api/vision")
     async def vision(body: VisionBody, _=Depends(auth)):

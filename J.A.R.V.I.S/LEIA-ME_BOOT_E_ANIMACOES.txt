@@ -1,0 +1,22 @@
+ANIMACOES + BOOT
+================
+
+1) Por que as animacoes nao rodaram antes
+   - INICIAR_OFFLINE.bat ia direto para "python -m main" e PULAVA o preboot.
+   - Agora SEMPRE chama: python -m main.preboot_loading_screen
+   - Se nao houver QtWebEngine, roda animacao nativa em tela cheia (aneis + nucleo).
+
+2) Como testar animacoes
+   INICIAR_OFFLINE.bat
+   (nao use atalhos antigos que chamam so main)
+
+3) Boot Manager (bootmgfw.efi)
+   NAO substituimos nem patchamos bootmgfw.efi.
+   Motivos: Secure Boot, assinatura Microsoft, risco de brick, recuperacao dificil.
+   Caminho suportado: Windows Boot Manager intacto -> logon -> explorer + Jarvis
+   com cara propria (preboot + intro + HUD).
+
+   Script seguro: BOOT_NATIVO_SEGURO.ps1
+
+4) Recuperacao
+   REPARAR_WINDOWS.bat

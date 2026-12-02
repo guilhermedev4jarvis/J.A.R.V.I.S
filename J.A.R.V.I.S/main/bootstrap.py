@@ -34,3 +34,9 @@ def apply() -> None:
     apply._done = True  # type: ignore[attr-defined]
 
 apply()
+
+
+def should_run_preboot() -> bool:
+    """False when child HUD process was spawned by preboot (env JARVIS_SKIP_PREBOOT=1)."""
+    import os
+    return (os.getenv("JARVIS_SKIP_PREBOOT") or "").strip() not in ("1", "true", "yes")

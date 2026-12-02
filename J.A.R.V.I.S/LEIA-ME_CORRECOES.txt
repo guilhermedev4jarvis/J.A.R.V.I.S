@@ -1,0 +1,23 @@
+CORRECOES v3.5 (estabilidade Windows)
+====================================
+1) O Jarvis NAO substitui mais o explorer por padrao.
+   - Barra de tarefas e area de trabalho permanecem.
+   - ATIVAR_BOOT_JARVIS.ps1 so cria atalho em Startup.
+   - -ReplaceShell e opcional e NAO recomendado.
+
+2) Se o PC ficou estranho apos teste anterior:
+   Duplo clique em REPARAR_WINDOWS.bat
+   (ou: powershell -ExecutionPolicy Bypass -File RESTAURAR_WINDOWS_PADRAO.ps1)
+
+3) Senha: so no desbloqueio inicial da sessao.
+   - Acoes como "abrir configuracoes", volume, explorer, status: SEM senha.
+   - JARVIS_TRUST_SESSION=1 nos BAT de inicio.
+
+4) "Abrir configuracoes" usa ms-settings: (nao depende so de Win+I).
+
+5) Telas de preboot: se travar, use:
+   set JARVIS_SKIP_PREBOOT_UI=1
+   antes de INICIAR_OFFLINE.bat
+
+6) Inicio recomendado:
+   INICIAR_OFFLINE.bat

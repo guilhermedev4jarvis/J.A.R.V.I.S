@@ -1,0 +1,7 @@
+{
+  "product": "JarvisOS",
+  "current_version": "3.8.0",
+  "channel": "stable",
+  "manifest_url": "",
+  "notes": "Defina manifest_url para um JSON hospedado (GitHub Releases, seu servidor, etc.)"
+}

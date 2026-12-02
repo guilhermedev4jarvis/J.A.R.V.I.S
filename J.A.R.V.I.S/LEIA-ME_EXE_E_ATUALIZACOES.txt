@@ -1,0 +1,32 @@
+JarvisOS.exe + sistema de atualizacoes
+======================================
+
+1) GERAR O .EXE (no seu Windows)
+   - Extraia o projeto
+   - Duplo clique: BUILD_JARVIS_EXE.bat
+   - Resultado: dist\JarvisOS\JarvisOS.exe
+   - Distribua a PASTA dist\JarvisOS inteira (DLL + _internal)
+
+   Nao e possivel eu enviar um .exe pre-compilado daqui (ambiente Linux;
+   o binario precisa ser gerado na sua maquina Windows com suas DLLs).
+
+2) ATUALIZAR (modo simples — recomendado)
+   a) Baixe o ZIP novo do JarvisOS
+   b) Feche o Jarvis
+   c) ATUALIZAR_LOCAL.bat
+   d) Cole o caminho do ZIP
+   e) Abra de novo INICIAR_OFFLINE.bat ou JarvisOS.exe
+
+   O updater faz backup em backups\pre_update_X.Y.Z\
+   e NAO apaga: .venv, memory\, config\api_keys.json
+
+3) ATUALIZAR (modo online — opcional)
+   - Hospede um JSON (GitHub Releases):
+     veja config\update_manifest.example.json
+   - Em config\update_channel.json ponha:
+     "manifest_url": "https://.../update_manifest.json"
+   - VERIFICAR_ATUALIZACOES.bat
+   - Ou por voz/texto: "verificar atualizacoes"
+
+4) VERSAO
+   Arquivo VERSION na raiz (agora 3.8.0)

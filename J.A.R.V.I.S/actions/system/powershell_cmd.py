@@ -24,5 +24,5 @@ TOOL.update({
         "também exigem a verificação do proprietário. Informe command e timeout quando necessário."
     ),
     "handler": powershell_cmd,
-    "risk": "moderate",
+    "risk": "destructive",
 })

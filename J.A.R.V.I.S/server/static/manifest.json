@@ -1,25 +1,16 @@
 {
-  "name": "J.A.R.V.I.S. // REMOTE",
-  "short_name": "J.A.R.V.I.S.",
-  "description": "Painel de comando remoto do J.A.R.V.I.S. Mark LXI",
+  "id": "/",
+  "name": "J.A.R.V.I.S. Remote HUD",
+  "short_name": "JARVIS",
+  "description": "Painel remoto privado do assistente J.A.R.V.I.S.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait-primary",
   "background_color": "#050b12",
   "theme_color": "#050b12",
   "icons": [
-    {
-      "src": "/static/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/static/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
   ]
 }

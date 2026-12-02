@@ -1,25 +1,16 @@
 {
-  "mode": "manual",
-  "avatar_paused": false,
-  "proactive_interval_sec": 45,
-  "max_heavy_actions": 4,
-  "background_priority": "normal",
-  "last_applied": "2026-11-05T11:09:41",
-  "history": [
-    {
-      "at": "2026-11-05T11:05:16",
-      "from": "auto",
-      "to": "performance",
-      "cpu": 9.8,
-      "mem": 24.4
-    },
-    {
-      "at": "2026-11-05T11:09:21",
-      "from": "auto",
-      "to": "performance",
-      "cpu": 5.1,
-      "mem": 24.4
-    }
-  ],
-  "updated_at": "2026-11-05T11:09:41"
+  "vram_threshold_pct": 80,
+  "poll_sec": 5,
+  "model": "jarvis-os-coder",
+  "heavy_processes": [
+    "obs64.exe",
+    "obs32.exe",
+    "RobloxPlayerBeta.exe",
+    "RobloxStudioBeta.exe",
+    "FortniteClient-Win64-Shipping.exe",
+    "Minecraft.Windows.exe",
+    "javaw.exe",
+    "GTA5.exe",
+    "r5apex.exe"
+  ]
 }

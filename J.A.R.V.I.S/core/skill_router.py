@@ -95,3 +95,19 @@ def select_tools(query: str, declarations: Iterable[Any], limit: int = 8) -> lis
 
 
 __all__ = ["rank_tools", "select_tools"]
+
+
+def route_utterance(utterance: str, declarations=None, limit: int = 8):
+    try:
+        from core.fast_path import try_fast_path, dispatch_fast_path
+        hit = try_fast_path(utterance or "")
+        if hit:
+            try:
+                result = dispatch_fast_path(hit)
+            except Exception as exc:
+                result = {"error": str(exc), "match": hit}
+            return {"mode": "fast_path", "result": result}
+    except Exception:
+        pass
+    ranked = rank_tools(utterance or "", declarations or [], limit=limit)
+    return {"mode": "llm_or_tools", "ranked": ranked}

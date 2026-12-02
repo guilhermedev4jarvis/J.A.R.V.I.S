@@ -86,13 +86,6 @@ def start_all(player: Any = None) -> None:
         from actions.system._self_healing import start_watchdog
         start_watchdog()
 
-    def _screen_stream():
-        from core.continuous_screen_stream import screen_stream
-        screen_stream.start()
-    def _coder():
-        from core.live_coder import live_coder
-        live_coder.init_core()
-
     _boot("Self-healing watchdog", _heal)
     _boot("MCP servers", _mcp)
     _boot("Daily episodic memory compactor", _memory_daily)
@@ -106,8 +99,31 @@ def start_all(player: Any = None) -> None:
     _boot("Radar climático Rio Preto", _clima)
     _boot("Diário cognitivo", _diario)
     _boot("Watchdog internet", _watchdog)
-    _boot("Screen stream (OBS-Mode)", _screen_stream)
-    _boot("Core Live Coder Engine", _coder)
 
 
 __all__ = ["start_all"]
+
+
+def start_presence_sentinel():
+    try:
+        from core.presence_sentinel import start_background
+        start_background(idle_sec=180, away_sec=300)
+        return True
+    except Exception:
+        return False
+
+def start_all_background():
+    """Boot hooks for 24/7 services."""
+    ok = {}
+    ok["presence"] = start_presence_sentinel()
+    try:
+        from core.resource_governor import start_background as gov
+        ok["governor"] = gov()
+    except Exception:
+        ok["governor"] = False
+    try:
+        from core.continuous_listen import register_fast_path_hotkey
+        ok["hotkey"] = register_fast_path_hotkey("ctrl+space")
+    except Exception:
+        ok["hotkey"] = False
+    return ok

@@ -13,15 +13,19 @@ from typing import Any
 from core.outcome import done, ask
 from core.resilience import atomic_write_json, safe_read_json
 
-_BASE = Path(__file__).resolve().parents[2]
+try:
+    from core.paths import get_data_dir
+    _BASE = get_data_dir()
+except Exception:
+    _BASE = Path(__file__).resolve().parents[2]
 _STATE = _BASE / "memory" / "offline_state.json"
 _lock = threading.Lock()
-OLLAMA_MODEL = os.getenv("OFFLINE_OLLAMA_MODEL", "qwen2.5:7b")
+OLLAMA_MODEL = os.getenv("OFFLINE_OLLAMA_MODEL", os.getenv("LLM_MODEL", "jarvis-coder"))
 PIPER_VOICE = os.getenv("OFFLINE_PIPER_VOICE", "pt_BR-faber-medium")
 
 
 def _load() -> dict:
-    data = safe_read_json(_STATE, default={"offline": False})
+    data = safe_read_json(_STATE, default={"offline": True})
     return data if isinstance(data, dict) else {"offline": False}
 
 
@@ -31,6 +35,8 @@ def _save(data: dict) -> None:
 
 
 def is_offline() -> bool:
+    if (os.getenv("JARVIS_OFFLINE") or os.getenv("JARVIS_FORCE_LOCAL") or "").strip().lower() in ("1", "true", "yes"):
+        return True
     return bool(_load().get("offline"))
 
 
@@ -63,16 +69,35 @@ def set_offline(value: bool) -> dict:
 
 def prepare_offline_stack() -> dict:
     report: dict[str, Any] = {"ollama_model": OLLAMA_MODEL, "piper_voice": PIPER_VOICE}
-    # Ollama model
+    # Ollama model: ensure base + custom jarvis-coder from Modelfile
     try:
         if shutil.which("ollama"):
+            base = "qwen2.5-coder:7b"
             r = subprocess.run(
-                ["ollama", "pull", OLLAMA_MODEL],
+                ["ollama", "pull", base],
                 capture_output=True,
                 text=True,
-                timeout=600,
+                timeout=900,
             )
-            report["ollama_pull"] = {"code": r.returncode, "out": (r.stdout or r.stderr or "")[-400:]}
+            report["ollama_pull_base"] = {"code": r.returncode, "out": (r.stdout or r.stderr or "")[-300:]}
+            modelfile = _BASE / "Modelfile"
+            if modelfile.is_file() and OLLAMA_MODEL in ("jarvis-coder", "jarvis-coder:latest"):
+                r2 = subprocess.run(
+                    ["ollama", "create", "jarvis-coder", "-f", str(modelfile)],
+                    capture_output=True,
+                    text=True,
+                    timeout=300,
+                )
+                report["ollama_create_jarvis"] = {"code": r2.returncode, "out": (r2.stdout or r2.stderr or "")[-300:]}
+            else:
+                # fallback: pull the named model directly
+                r3 = subprocess.run(
+                    ["ollama", "pull", OLLAMA_MODEL],
+                    capture_output=True,
+                    text=True,
+                    timeout=900,
+                )
+                report["ollama_pull"] = {"code": r3.returncode, "out": (r3.stdout or r3.stderr or "")[-300:]}
         else:
             report["ollama_pull"] = {"ok": False, "reason": "ollama_not_in_path"}
     except Exception as e:

@@ -1,3 +1,4 @@
+import os
 """
 Local LLM client for MARK XL.
 
@@ -30,6 +31,18 @@ import requests
 # Avoids splitting on decimals (3.5) because those have no space after the dot.
 _SENT_END = re.compile(r'(?<=[.!?])\s+|(?<=\n)\s*\n')
 
+def _with_keep_alive(payload: dict) -> dict:
+    """Force model resident in VRAM (Ollama native API)."""
+    if not isinstance(payload, dict):
+        return payload
+    try:
+        ka = int(os.getenv("OLLAMA_KEEP_ALIVE", "-1"))
+    except ValueError:
+        ka = -1
+    payload.setdefault("keep_alive", ka)
+    return payload
+
+
 def get_base_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).parent
@@ -41,7 +54,7 @@ CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 
 _DEFAULTS = {
     "llm_url":      "http://localhost:11434",
-    "llm_model":    "qwen2.5-coder:7b",
+    "llm_model":    "jarvis-coder",
     "llm_provider": "ollama",   # "ollama" | "openai"
 }
 
@@ -231,10 +244,14 @@ def check_model_available(log: Callable | None = None) -> bool:
 
 
 def get_llm_settings() -> tuple[str, str]:
-    """Returns (base_url, model_name)."""
+    """Returns (base_url, model_name). Honors env overrides for offline/data-center mode."""
+    import os
     cfg   = _load_config()
-    url   = cfg.get("llm_url",   _DEFAULTS["llm_url"]).rstrip("/")
-    model = cfg.get("llm_model", _DEFAULTS["llm_model"])
+    url   = (os.getenv("OPENAI_BASE_URL") or os.getenv("OLLAMA_HOST") or cfg.get("llm_url", _DEFAULTS["llm_url"])).rstrip("/")
+    # Ollama OpenAI-compatible is /v1; native client uses base without /v1
+    if url.endswith("/v1"):
+        url = url[:-3].rstrip("/")
+    model = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL") or cfg.get("llm_model", _DEFAULTS["llm_model"])
     return url, model
 
 

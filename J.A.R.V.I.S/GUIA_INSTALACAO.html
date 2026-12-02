@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JarvisOS — Guia de Instalação Completa</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --panel: #0d1522;
+      --border: #1e334d;
+      --cyan: #00e5ff;
+      --cyan-dim: rgba(0, 229, 255, 0.12);
+      --text: #e2ecf7;
+      --muted: #8ea4bf;
+      --green: #00e676;
+      --warn: #ffb300;
+    }
+    * { box-sizing: border-box; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #0e1c30, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      padding: 28px 24px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 18, 0.92);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+    }
+    .header-top {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.45rem;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+    }
+    header p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-top {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+    .btn-top:hover { background: var(--cyan); color: #050a10; font-weight: 600; }
+    nav {
+      max-width: 980px;
+      margin: 14px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.82rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      transition: 0.2s;
+    }
+    nav a:hover { border-color: var(--cyan); color: var(--cyan); }
+    main { max-width: 980px; margin: 0 auto; padding: 24px 20px 64px; }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 1.15rem;
+      color: var(--cyan);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    h3 { font-size: 1rem; color: #a9d6ff; margin: 18px 0 8px; }
+    .specs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      background: rgba(0, 229, 255, 0.05);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 8px;
+    }
+    .specs-bar strong { color: var(--cyan); }
+    .callout {
+      border-left: 3px solid var(--warn);
+      background: rgba(255, 179, 0, 0.08);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      margin: 10px 0;
+    }
+    .code-wrap {
+      position: relative;
+      background: #05080f;
+      border: 1px solid #1a2d45;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 12px 0;
+      font-family: 'Cascadia Code', Consolas, monospace;
+      font-size: 0.88rem;
+      overflow-x: auto;
+    }
+    .code-wrap pre { margin: 0; white-space: pre-wrap; }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--cyan); color: #041018; }
+    code { color: #7ef3ff; }
+    ul, ol { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+    th, td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; }
+    th { background: rgba(0, 229, 255, 0.08); color: var(--cyan); }
+    .checklist label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .checklist label:hover { background: rgba(255, 255, 255, 0.03); }
+    .checklist input { accent-color: var(--green); width: 17px; height: 17px; }
+    a { color: var(--cyan); }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      padding-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>JARVIS OS · GUIA DE INSTALAÇÃO</h1>
+        <p>Windows Edition v3.0 GOLD — do zero ao HUD com voz offline, Ollama na RTX 4050 e data center em <code>J:\</code></p>
+      </div>
+      <div class="header-actions">
+        <a href="index.html" class="btn-top">← Página de Downloads</a>
+        <a href="GUIA_INSTALACAO_COMPLETA.md" download class="btn-top">⬇ Baixar Guia (.md)</a>
+      </div>
+    </div>
+    <nav>
+      <a href="#cap1">1. Hardware &amp; Sate AX-322</a>
+      <a href="#cap2">2. Motores base</a>
+      <a href="#cap3">3. Ollama &amp; modelo</a>
+      <a href="#cap4">4. Voz offline</a>
+      <a href="#cap5">5. Gemini (opcional)</a>
+      <a href="#cap6">6. Apps, jogos, PWA</a>
+      <a href="#cap7">7. Boot &amp; emergência</a>
+      <a href="#checklist">Checklist</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="specs-bar">
+      <span><strong>Destino:</strong> <code>C:\JARVIS</code></span>
+      <span><strong>Hardware alvo:</strong> Intel Core i7-12H · NVIDIA RTX 4050 (6 GB) · 16 GB RAM · Case Sate AX-322 em <code>J:\</code></span>
+    </div>
+
+    <section id="cap1">
+      <h2>Capítulo 1 — Preparação do Hardware e do Mini Data Center (Case Sate AX-322)</h2>
+      <h3>1.1 Montagem física</h3>
+      <ol>
+        <li>Desligue a fonte 12V do case.</li>
+        <li>Abra o Sate AX-322 e fixe o HD 3.5" nos trilhos (SATA + alimentação).</li>
+        <li>Feche o case, conecte a fonte 12V e ligue o botão de power do case.</li>
+        <li>Conecte o cabo USB <strong>3.0 (porta azul)</strong> ao notebook/PC.</li>
+      </ol>
+      <h3>1.2 Formatar em NTFS e fixar letra <code>J:</code></h3>
+      <div class="callout">
+        <strong>Por que NTFS?</strong> Modelos como <code>qwen2.5-coder:7b</code> geram arquivos <strong>&gt; 4 GB</strong>. FAT32 <strong>não suporta</strong>.
+      </div>
+      <ol>
+        <li><code>Win + X</code> → <strong>Gerenciamento de Disco</strong> (<code>diskmgmt.msc</code>).</li>
+        <li>Localize o disco novo (não inicializado ou com partição antiga).</li>
+        <li>Clique com o botão direito → <strong>Novo Volume Simples</strong> (ou formate se já existir).</li>
+        <li>Sistema de arquivos: <strong>NTFS</strong> · Rótulo: <code>JarvisData</code> · Atribua a letra <strong><code>J</code></strong>.</li>
+        <li>Confirme. No Explorer deve aparecer <code>J:\</code>.</li>
+      </ol>
+      <h3>1.3 Desativar suspensão seletiva USB</h3>
+      <p>Para o HD <strong>não dormir</strong> no meio de uma inferência: Painel de Controle → Opções de Energia → <strong>Alterar configurações do plano</strong> → <strong>Alterar configurações de energia avançadas</strong> → <strong>Configurações de USB</strong> → <strong>Suspensão seletiva de USB</strong> → <strong>Desativado</strong> (na bateria e na tomada). Ou, após instalar o JarvisOS, o <code>INSTALAR_JARVIS_OS.bat</code> já aplica <code>powercfg</code> para isso.</p>
+      <h3>1.4 Estrutura automática em <code>J:\</code></h3>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>J:\Jarvis_Memory\
+  Ollama\          ← modelos Ollama (OLLAMA_MODELS)
+  memory\          ← memória / house_map / biometrics
+  backups\
+  cache\
+  logs\</pre>
+      </div>
+      <p>O código permanece em <code>C:\JARVIS</code> (SSD, rápido). Dados pesados vão para <code>J:\</code>.</p>
+    </section>
+
+    <section id="cap2">
+      <h2>Capítulo 2 — Instalação dos Motores Base no Windows (Ordem Exata)</h2>
+      <h3>2.1 Drivers NVIDIA &amp; CUDA (RTX 4050)</h3>
+      <ol>
+        <li>Instale o driver Game Ready ou Studio mais recente em <a href="https://www.nvidia.com/Download/index.aspx" target="_blank" rel="noopener">nvidia.com/drivers</a>.</li>
+        <li>Abra o <strong>PowerShell</strong> e valide (deve exibir <strong>RTX 4050</strong> e <strong>6144 MiB</strong>):</li>
+      </ol>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>nvidia-smi</pre>
+      </div>
+      <h3>2.2 Python 3.10 ou 3.11 (64-bit)</h3>
+      <ol>
+        <li>Baixe em <a href="https://www.python.org/downloads/" target="_blank" rel="noopener">python.org/downloads</a> e marque ✅ <strong>Add python.exe to PATH</strong>.</li>
+        <li>Valide a instalação:</li>
+      </ol>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>python --version
+pip --version</pre>
+      </div>
+      <h3>2.3 Git e Node.js LTS</h3>
+      <p>Instale o <a href="https://git-scm.com/" target="_blank" rel="noopener">Git</a> (padrão) e o <a href="https://nodejs.org/" target="_blank" rel="noopener">Node.js LTS</a> (necessário para o Codex CLI):</p>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>npm install -g @openai/codex</pre>
+      </div>
+      <h3>2.4 LibreHardwareMonitor (temperatura real do i7-12H)</h3>
+      <ol>
+        <li>Baixe o release em <a href="https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases" target="_blank" rel="noopener">LibreHardwareMonitor</a>.</li>
+        <li>Extraia e execute <code>LibreHardwareMonitor.exe</code>.</li>
+        <li>Menu <strong>Options</strong>: ✅ Start minimized · ✅ Minimize to tray · ✅ Run on Windows startup.</li>
+        <li>O HUD lê sensores via WMI <code>root\LibreHardwareMonitor</code>.</li>
+      </ol>
+    </section>
+
+    <section id="cap3">
+      <h2>Capítulo 3 — Instalação e Configuração do Ollama + qwen2.5-coder:7b (100% Offline)</h2>
+      <h3>3.1 Instalar Ollama for Windows</h3>
+      <p>Baixe em <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com</a>, instale e confirme:</p>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>ollama --version</pre>
+      </div>
+      <h3>3.2 Variáveis de ambiente (modelos no HD <code>J:</code>)</h3>
+      <ul>
+        <li><code>OLLAMA_MODELS</code> = <code>J:\Jarvis_Memory\Ollama</code> (ou <code>C:\JARVIS\Ollama</code> temporariamente)</li>
+        <li><code>OLLAMA_FLASH_ATTENTION</code> = <code>1</code></li>
+        <li>Feche e reabra o terminal após salvar.</li>
+      </ul>
+      <h3>3.3 Extrair o JarvisOS e SETUP</h3>
+      <ol>
+        <li>Extraia <strong>todo</strong> o conteúdo do ZIP em <code>C:\JARVIS</code> (arquivos na raiz, não em subpasta extra).</li>
+        <li>Clique com o botão direito em <code>INSTALAR_JARVIS_OS.bat</code> → <strong>Executar como administrador</strong>.</li>
+      </ol>
+      <h3>3.4 Verificação manual (opcional)</h3>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>ollama pull qwen2.5-coder:7b
+ollama create jarvis-os-coder -f C:\JARVIS\Modelfile
+ollama list
+ollama ps</pre>
+      </div>
+      <h3>3.5 Primeiro start</h3>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>cd C:\JARVIS
+.\INICIAR_OFFLINE.bat</pre>
+      </div>
+    </section>
+
+    <section id="cap4">
+      <h2>Capítulo 4 — Configuração Completa de Voz Offline</h2>
+      <h3>4.1 Microfone</h3>
+      <p>Configurações do Windows → Sistema → Som → <strong>Entrada</strong>. Selecione o microfone padrão, teste o medidor e desative “Aprimoramentos” se houver eco. No JarvisOS: <strong>F2 → Áudio &amp; Voz</strong> (padrão Faster-Whisper em <code>providers/stt_whisper.py</code>).</p>
+      <h3>4.2 Wake Word “Jarvis”</h3>
+      <p>Fale claramente <strong>“Jarvis”</strong> + comando. Em ambientes ruidosos, reduza o ganho do Windows.</p>
+      <h3>4.3 TTS (falar)</h3>
+      <p><strong>Piper</strong> (neural PT-BR, modelos <code>.onnx</code> em <code>cache/piper/</code>) com fallback <strong>SAPI5</strong> nativo (<code>providers/tts_system.py</code>). Ajuste velocidade e tom no Control Center F2.</p>
+    </section>
+
+    <section id="cap5">
+      <h2>Capítulo 5 — Configuração Opcional da Chave API do Gemini (Modo Online)</h2>
+      <ol>
+        <li>Acesse o <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a> → <strong>Get API key</strong>.</li>
+        <li>No HUD: <strong>F2 → Cérebro &amp; IA</strong> → cole a chave → <strong>Salvar</strong> (ou edite <code>C:\JARVIS\config\api_keys.json</code> na chave <code>gemini_api_key</code>).</li>
+        <li>Alternância por voz: <em>“modo online”</em> / <em>“usar gemini”</em> ou <em>“modo offline”</em> / <em>“usar qwen”</em>; ou clique no badge <strong>OFFLINE / ONLINE</strong> no topo do HUD.</li>
+      </ol>
+      <p>Sem internet ou sem chave, o sistema permanece no Qwen local com segurança.</p>
+    </section>
+
+    <section id="cap6">
+      <h2>Capítulo 6 — Softwares Integrados, Jogos e Acesso Remoto pelo Celular</h2>
+      <table>
+        <thead>
+          <tr><th>App / recurso</th><th>Como abrir / comando</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Opera GX</td><td>PATH / protocolo</td></tr>
+          <tr><td>VS Code</td><td><code>code</code> + Continue → <code>http://127.0.0.1:11434</code></td></tr>
+          <tr><td>Codex CLI</td><td><code>npm i -g @openai/codex</code> · wrapper offline</td></tr>
+          <tr><td>Fortnite / Minecraft</td><td>“modo jogo” / “abrir fortnite” (libera 6 GB VRAM). Voltar: “voltar para o jarvisos”</td></tr>
+          <tr><td>Share Data Center</td><td><code>INSTALAR_JARVIS_OS.ps1 (etapa 5 — SMB)</code> → <code>\\SEU-PC\Jarvis_Memory</code></td></tr>
+          <tr><td>Tailscale + PWA</td><td>Mesma conta no PC e celular → <code>http://&lt;nome-do-pc&gt;:8000</code></td></tr>
+          <tr><td>Mapa da casa</td><td><code>memory/house_map/</code> · F2 → Mapa da Casa</td></tr>
+        </tbody>
+      </table>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>powershell -ExecutionPolicy Bypass -File C:\JARVIS\INSTALAR_JARVIS_OS.ps1 (etapa 5 — SMB)</pre>
+      </div>
+    </section>
+
+    <section id="cap7">
+      <h2>Capítulo 7 — Ativação do JarvisOS no Boot + Kit de Emergência</h2>
+      <h3>7.1 Teste seguro (sem alterar o logon)</h3>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>cd C:\JARVIS
+.\INICIAR_BOOT_SELECTOR.bat</pre>
+      </div>
+      <p>Fluxo: <strong>Boot Selector → Pre-Boot Loading → HUD + saudação por voz</strong>.</p>
+      <h3>7.2 Ativar no logon do Windows</h3>
+      <div class="code-wrap">
+        <button type="button" class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        <pre>powershell -ExecutionPolicy Bypass -File C:\JARVIS\ATIVAR_BOOT_JARVIS.ps1</pre>
+      </div>
+      <h3>7.3 Emergência — voltar ao Windows normal</h3>
+      <ul>
+        <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd> na tela de boot ou pre-boot</li>
+        <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd> → Executar nova tarefa → <code>explorer.exe</code></li>
+        <li><code>RESTAURAR_WINDOWS_PADRAO.ps1</code></li>
+      </ul>
+      <h3>7.4 FAQ</h3>
+      <table>
+        <thead><tr><th>Problema</th><th>Solução</th></tr></thead>
+        <tbody>
+          <tr><td>Ollama sem GPU</td><td>Driver + <code>OLLAMA_FLASH_ATTENTION=1</code> + reiniciar ollama</td></tr>
+          <tr><td>J: mudou de letra</td><td><code>diskmgmt.msc</code> → letra <strong>J</strong></td></tr>
+          <tr><td>Microfone mudo</td><td>Som do Windows → dispositivo padrão</td></tr>
+          <tr><td>Porta 8000 ocupada</td><td>Feche o processo ou altere a porta do PWA</td></tr>
+          <tr><td>Script PS1 bloqueado</td><td><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></td></tr>
+          <tr><td>CPU temp N/A</td><td>LibreHardwareMonitor na bandeja</td></tr>
+          <tr><td>Modelo &gt; 4 GB no J:</td><td>Formate <strong>NTFS</strong> (não FAT32)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="checklist">
+      <h2>Checklist rápido interativo</h2>
+      <div class="checklist">
+        <label><input type="checkbox" id="c1"/> HD no Sate AX-322 · USB 3.0 · letra J: · NTFS</label>
+        <label><input type="checkbox" id="c2"/> USB selective suspend off</label>
+        <label><input type="checkbox" id="c3"/> nvidia-smi mostra RTX 4050</label>
+        <label><input type="checkbox" id="c4"/> Python no PATH · Git · Node (Codex)</label>
+        <label><input type="checkbox" id="c5"/> LibreHardwareMonitor no startup</label>
+        <label><input type="checkbox" id="c6"/> Ollama · OLLAMA_MODELS=J:\Jarvis_Memory\Ollama</label>
+        <label><input type="checkbox" id="c7"/> ZIP em C:\JARVIS · INSTALAR_JARVIS_OS.bat (Admin)</label>
+        <label><input type="checkbox" id="c8"/> ollama list contém jarvis-os-coder</label>
+        <label><input type="checkbox" id="c9"/> INICIAR_OFFLINE.bat abre o HUD</label>
+        <label><input type="checkbox" id="c10"/> (Opcional) Gemini · Tailscale · Boot no logon</label>
+      </div>
+      <p style="margin-top:16px;color:var(--muted);font-size:0.9rem;">Documentação Markdown: <a href="GUIA_INSTALACAO_COMPLETA.md">GUIA_INSTALACAO_COMPLETA.md</a></p>
+    </section>
+
+    <footer>© 2026 Guilherme · JarvisOS Windows Edition v3.0 GOLD</footer>
+  </main>
+
+  <script>
+    function copyCode(btn) {
+      const pre = btn.nextElementSibling;
+      const text = pre ? pre.innerText : '';
+      navigator.clipboard.writeText(text).then(function () {
+        var old = btn.innerText;
+        btn.innerText = 'Copiado!';
+        setTimeout(function () { btn.innerText = old; }, 1600);
+      });
+    }
+    document.querySelectorAll('.checklist input[type="checkbox"]').forEach(function (cb) {
+      cb.checked = localStorage.getItem('jarvis_guide_' + cb.id) === 'true';
+      cb.addEventListener('change', function () {
+        localStorage.setItem('jarvis_guide_' + cb.id, cb.checked);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -13,7 +13,16 @@ def get_base_dir() -> Path:
 
 
 BASE_DIR         = get_base_dir()
-MEMORY_PATH      = BASE_DIR / "memory" / "long_term.json"
+
+def _data_root() -> Path:
+    try:
+        from core.paths import get_data_dir
+        return get_data_dir()
+    except Exception:
+        return BASE_DIR
+
+_DATA            = _data_root()
+MEMORY_PATH      = _DATA / "memory" / "long_term.json"
 _lock            = Lock()
 MAX_VALUE_LENGTH = 380
 
@@ -490,8 +499,8 @@ def pop_last_session() -> dict | None:
 # search. Without it, search falls back to keyword scoring (same spirit as
 # search_memory).
 
-EPISODES_PATH = BASE_DIR / "memory" / "episodes.jsonl"
-GRAPH_PATH    = BASE_DIR / "memory" / "graph.json"
+EPISODES_PATH = _DATA / "memory" / "episodes.jsonl"
+GRAPH_PATH    = _DATA / "memory" / "graph.json"
 _EPISODE_MAX_CHARS = 600
 _EPISODE_SEARCH_LIMIT = 8
 _GRAPH_MAX_NODES = 400
@@ -790,7 +799,7 @@ def _chroma_collection():
         return None
     import chromadb
     from chromadb.config import Settings
-    path = str(BASE_DIR / "memory" / "chroma")
+    path = str(_DATA / "memory" / "chroma")
     client = chromadb.PersistentClient(path=path, settings=Settings(anonymized_telemetry=False))
     return client.get_or_create_collection(name="jarvis_episodes")
 
@@ -854,7 +863,7 @@ def episode_stats() -> dict:
 
 # ── Memory quality: consolidation, forget policy, hygiene ────────────────────
 
-_CONSOLIDATE_STATE = BASE_DIR / "memory" / "consolidate_state.json"
+_CONSOLIDATE_STATE = _DATA / "memory" / "consolidate_state.json"
 _DEFAULT_EPISODE_TTL_DAYS = 30
 _MIN_EPISODES_TO_COMPACT = 40
 

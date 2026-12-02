@@ -1,1 +1,1 @@
-"""J.A.R.V.I.S. actions package."""
+"""actions.finance_shopping — domain package."""

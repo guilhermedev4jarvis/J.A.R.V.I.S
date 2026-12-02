@@ -77,7 +77,11 @@ def is_force_local() -> bool:
     with _force_lock:
         if _force_local:
             return True
-    return (os.getenv("JARVIS_FORCE_LOCAL") or "").strip() in ("1", "true", "yes")
+    if (os.getenv("JARVIS_FORCE_LOCAL") or "").strip().lower() in ("1", "true", "yes"):
+        return True
+    if (os.getenv("JARVIS_OFFLINE") or "").strip().lower() in ("1", "true", "yes"):
+        return True
+    return False
 
 
 # patch should_use_local via wrapper

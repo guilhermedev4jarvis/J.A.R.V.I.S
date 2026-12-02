@@ -19,13 +19,13 @@ require a fresh voice OR face match (user chooses). The model cannot skip this.
 """
 from __future__ import annotations
 
+import os
 import json
 import shutil
 import subprocess
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
-import os
 import threading
 import time
 from typing import Any, Optional
@@ -315,7 +315,6 @@ def master_password() -> str:
     Prefer JARVIS_MASTER_PASSWORD, then JARVIS_BOOT_PASSWORD, then the same
     default the preboot gate ships with (123gui834).
     """
-    import os
     return (
         os.getenv("JARVIS_MASTER_PASSWORD")
         or os.getenv("JARVIS_BOOT_PASSWORD")
@@ -396,6 +395,20 @@ def password_from_tool_args(args: dict | None) -> str | None:
 def is_critical(tool_name: str = "", action: str = "") -> bool:
     a = (action or "").strip().lower()
     t = (tool_name or "").strip().lower()
+    # Safe / UX actions — never ask password after boot
+    _SAFE = {
+        "open_settings", "settings", "open_file_explorer", "explorer",
+        "screenshot", "volume", "mute", "brightness", "status",
+        "get_status", "list", "read", "search", "help", "time", "date",
+        "weather", "lock_screen", "open_browser", "open_url",
+    }
+    if a in _SAFE or a.startswith("open_"):
+        return False
+    if (os.getenv("JARVIS_TRUST_SESSION") or "").strip().lower() in ("1", "true", "yes"):
+        # Only truly destructive remain critical when session trusted
+        if not any(k in a for k in ("shutdown", "restart", "wipe", "format", "delete", "rm ", "execute")):
+            if t not in ("powershell_tool", "powershell_cmd", "code_engine"):
+                return False
     if a in CRITICAL_ACTIONS:
         return True
     if t in ("file_manager", "file_controller"):
@@ -718,107 +731,14 @@ def require_unlocked_for_critical(
 
 
 
-# ── Modo de Autenticação Remota (Celular vs Computador) + Classe OwnerGate ──
-_AUTH_MODE_FILE = _BASE / "config" / "auth_mode.json"
-_REMOTE_TRUST_UNTIL = 0.0
-_PHONE_AUTH_EVENT = threading.Event()
-
-def get_auth_mode() -> str:
+def unlock_session() -> None:
+    """After first successful auth at boot — no more password prompts for normal tools."""
+    os.environ["JARVIS_TRUST_SESSION"] = "1"
     try:
-        if _AUTH_MODE_FILE.is_file():
-            data = json.loads(_AUTH_MODE_FILE.read_text(encoding="utf-8"))
-            m = str(data.get("mode") or "computador").strip().lower()
-            if m in ("celular", "computador"):
-                return m
+        touch_activity()
     except Exception:
         pass
-    return "computador"
-
-def set_auth_mode(mode: str) -> str:
-    m = "celular" if "cel" in str(mode).lower() else "computador"
-    _AUTH_MODE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    _AUTH_MODE_FILE.write_text(json.dumps({"mode": m}, indent=2), encoding="utf-8")
-    return m
-
-def grant_remote_phone_trust(ttl_sec: int = 300) -> None:
-    global _REMOTE_TRUST_UNTIL
-    _REMOTE_TRUST_UNTIL = time.time() + max(30, int(ttl_sec))
-    touch_activity()
-    _PHONE_AUTH_EVENT.set()
-
-def has_valid_phone_trust() -> bool:
-    return time.time() < _REMOTE_TRUST_UNTIL
-
-class OwnerGate:
-    """Compatibilidade para actions e redirecionamento para o celular quando modo='celular'."""
-    def check(self, tool_name: str = "", action: str = "", password: str | None = None, **kwargs) -> dict[str, Any]:
-        mode = get_auth_mode()
-        if mode == "celular":
-            if has_valid_phone_trust():
-                touch_activity()
-                return {"ok": True, "accepted": True, "method": "phone_triple_auth", "detail": "Autenticado via celular."}
-
-            _PHONE_AUTH_EVENT.clear()
-            try:
-                from server import bridge
-                bridge.publish({
-                    "type": "phone_auth_required",
-                    "tool": tool_name,
-                    "action": action,
-                    "detail": f"Acao ({tool_name}) aguardando Senha Mestra + Confirmacao Humana + Facial no celular..."
-                })
-            except Exception:
-                pass
-
-            # Aguarda ate 90 segundos voce concluir as 3 etapas no celular
-            approved = _PHONE_AUTH_EVENT.wait(timeout=90.0)
-            if approved and has_valid_phone_trust():
-                touch_activity()
-                return {"ok": True, "accepted": True, "method": "phone_triple_auth", "detail": "Verificacao tripla no celular aprovada."}
-
-            return {
-                "ok": False,
-                "accepted": False,
-                "method": "phone_triple_auth",
-                "detail": "Tempo esgotado ou verificacao tripla recusada no celular."
-            }
-
-        # Modo computador
-        if password_ok(password):
-            touch_activity()
-            return {"ok": True, "accepted": True, "method": "password", "detail": "ok"}
-        if not is_session_locked():
-            touch_activity()
-            return {"ok": True, "accepted": True, "method": "desktop_session", "detail": "ok"}
-        return require_unlocked_for_critical(tool_name=tool_name, action=action, password=password)
-
-    def require(self, *args, **kwargs) -> dict[str, Any]:
-        return self.check(*args, **kwargs)
 
 
-# ── Interceptação Global: Redireciona TODAS as verificações para o Celular quando modo='celular' ──
-_orig_require_owner = require_owner
-_orig_require_unlocked = require_unlocked_for_critical
-_orig_prompt_pwd = prompt_password_dialog
-
-def require_owner(tool_name: str = "", action: str = "", *args, **kwargs) -> dict:
-    if get_auth_mode() == "celular":
-        return OwnerGate().check(tool_name=tool_name or "acao_critica", action=action or "executar")
-    return _orig_require_owner(tool_name=tool_name, action=action, *args, **kwargs)
-
-def require_unlocked_for_critical(tool_name: str = "", action: str = "", *args, **kwargs) -> dict[str, Any]:
-    if get_auth_mode() == "celular":
-        res = OwnerGate().check(tool_name=tool_name or "acao_critica", action=action or "executar")
-        res["critical"] = True
-        res["locked"] = False
-        return res
-    return _orig_require_unlocked(tool_name=tool_name, action=action, *args, **kwargs)
-
-def prompt_password_dialog(parent=None) -> dict[str, Any]:
-    if get_auth_mode() == "celular":
-        return OwnerGate().check(tool_name="verificacao_identidade", action="autorizar_no_celular")
-    return _orig_prompt_pwd(parent=parent)
-
-# Hook extra: bloqueia qualquer janela de confirmacao no PC se ja validado ou em modo celular
-def should_skip_pc_dialog() -> bool:
-    return get_auth_mode() == "celular" or has_valid_phone_trust()
+def is_session_trusted() -> bool:
+    return (os.getenv("JARVIS_TRUST_SESSION") or "").strip().lower() in ("1", "true", "yes")

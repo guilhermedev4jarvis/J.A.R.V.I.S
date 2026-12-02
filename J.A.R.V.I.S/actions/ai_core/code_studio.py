@@ -28,7 +28,7 @@ def code_studio(parameters=None, **ctx) -> str:
     engine = get_engine()
 
     if mode in ("help", "status"):
-        return done("code_studio", modes=["pipeline", "forge", "helper", "review", "dev", "self", "programador", "list", "criar"])
+        return done("code_studio", modes=["pipeline", "forge", "helper", "review", "dev", "self", "programador"])
 
     if mode in ("pipeline", "assist", "code_assist", "implement"):
         if not goal:
@@ -55,13 +55,6 @@ def code_studio(parameters=None, **ctx) -> str:
     if mode in ("programador", "program"):
         return _dispatch("_programador_impl", ["programador"], params, **ctx)
 
-    if mode in ("list", "capabilities", "criar", "skill"):
-        try:
-            from actions.ai_core.programacao import programacao
-            return programacao(params, **ctx)
-        except Exception as e:
-            return failed("code_studio", f"programacao: {e}")
-
     if goal:
         return engine.pipeline(goal, write=True, run=False).as_outcome("code_studio")
     return ask("code_studio", "mode or goal?", hint="pipeline|forge|helper|review|dev|self")
@@ -69,7 +62,7 @@ def code_studio(parameters=None, **ctx) -> str:
 
 TOOL = {
     "name": "code_studio",
-    "description": "Alias legado → preferir tool programacao. Modes: pipeline|forge|helper|review|dev|self|list|criar.",
+    "description": "Studio de programacao unificado (CodeEngine): mode=pipeline|forge|helper|review|dev|self|programador.",
     "parameters": {
         "type": "OBJECT",
         "properties": {

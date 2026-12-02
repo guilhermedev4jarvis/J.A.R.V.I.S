@@ -49,5 +49,5 @@ TOOL = {
     },
     "handler": file_manager,
     "tier": "core",
-    "risk": "moderate",
+    "risk": "destructive",
 }

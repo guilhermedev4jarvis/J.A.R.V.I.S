@@ -2,6 +2,39 @@
 
 Documentação unificada do projeto.
 
+
+## Modo 100% Offline (Ollama `jarvis-coder`)
+
+O sistema foi preparado para operação **offline-first** com o modelo customizado `jarvis-coder` (base `qwen2.5-coder:7b`).
+
+### Instalação rápida offline
+```bat
+INSTALAR_JARVIS_OS.bat
+```
+(ou `./INSTALAR_JARVIS_OS.ps1` no Linux/macOS)
+
+Isso instala deps, faz `ollama pull qwen2.5-coder:7b` e cria o modelo `jarvis-coder` a partir do `Modelfile` na raiz.
+
+### Inicialização offline
+```bat
+INICIAR_OFFLINE.bat
+```
+Define `JARVIS_OFFLINE=1`, `LLM_MODEL=jarvis-coder`, `OPENAI_BASE_URL=http://localhost:11434/v1` e sobe o Ollama se necessário.
+
+### Mini data center (HD externo)
+```bat
+set JARVIS_DATA_DIR=J:\JARVIS_DATA
+set OLLAMA_MODELS=%JARVIS_DATA_DIR%\ollama_models
+INICIAR_OFFLINE.bat
+```
+Pastas pesadas (`memory/`, `backups/`, `cache/`, `knowledge_docs/`) passam a residir no volume externo via `core/paths.py`.
+
+### Arquivos-chave
+- `Modelfile` — SYSTEM prompt + `num_ctx 16384` + temperature 0.2
+- `core/llm_client.py` — default `jarvis-coder` / Ollama
+- `core/paths.py` — `JARVIS_DATA_DIR`
+- `core/network_fallback.py` + `actions/ai_core/_offline_impl.py` — força local com `JARVIS_OFFLINE=1`
+
 ## Índice
 
 1. [ARCHITECTURE_F1_F2.md](#architecture-f1-f2-md)
@@ -710,7 +743,7 @@ Recomenda-se **ffmpeg** no PATH (voz Telegram e conversões).
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass -Force
-.\install_24h.ps1
+.\INSTALAR_JARVIS_OS.ps1 (etapa 5 — 24h)
 ```
 
 Cria venv, `rodar_jarvis_24h.bat`, atalho de Inicialização, `powercfg` AC=0 e tarefa 04:00.
@@ -928,7 +961,7 @@ python tests/test_action_contracts.py
 
 ## 8. Default local model
 
-Default Ollama model is now **`qwen2.5-coder:7b`** in:
+Default Ollama model is now **`jarvis-coder`** (FROM `qwen2.5-coder:7b`) in:
 
 - `core/llm_client.py` (`_DEFAULTS`)
 - `core/offline_assistant.py` (`MODEL_NAME`)
