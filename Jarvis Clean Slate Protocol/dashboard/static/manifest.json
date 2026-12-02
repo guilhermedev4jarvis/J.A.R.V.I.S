@@ -1,0 +1,21 @@
+{
+  "id": "/jarvis-app",
+  "name": "JARVIS — Controle remoto",
+  "short_name": "JARVIS",
+  "description": "Painel remoto privado do JARVIS",
+  "start_url": "/jarvis-app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070b",
+  "theme_color": "#05070b",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/static/jarvis-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

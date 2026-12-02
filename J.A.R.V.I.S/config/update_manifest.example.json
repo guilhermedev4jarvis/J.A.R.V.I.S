@@ -1,7 +1,0 @@
-{
-  "version": "3.9.0",
-  "channel": "stable",
-  "zip_url": "https://github.com/SEU_USER/J.A.R.V.I.S/releases/download/v3.9.0/J.A.R.V.I.S-update.zip",
-  "sha256": "cole_hash_opcional",
-  "changelog": "Controle PC, animacoes, instalador mestre."
-}

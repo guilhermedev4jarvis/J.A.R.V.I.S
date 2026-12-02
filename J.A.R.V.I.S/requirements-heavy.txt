@@ -1,6 +1,0 @@
-# Extras pesados: instale somente quando usar os recursos correspondentes.
-openai-whisper>=20231117
-scipy>=1.11,<2
-chromadb>=0.5,<2
-pytesseract>=0.3.10,<1
-mcp>=2.0,<3

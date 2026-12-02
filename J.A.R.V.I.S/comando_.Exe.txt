@@ -1,2 +1,0 @@
-pip install pyinstaller
-pyinstaller --noconfirm --onedir --console --name "Jarvis" --icon="config\jarvis.ico" --add-data "dashboard;dashboard" --add-data "config;config" --add-data "native_brain;native_brain" --add-data "memory;memory" --add-data "actions;actions" --add-data "core;core" --add-data "providers;providers" --add-data "server;server" --add-data "voice;voice" --add-data "ui;ui" --add-data "mcp_servers;mcp_servers" launcher.py

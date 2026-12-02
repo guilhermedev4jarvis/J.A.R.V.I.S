@@ -1,0 +1,25 @@
+{
+  "last_update_check": 1796237019.226929,
+  "gemini_api_key": "AQ.Ab8RN6JkvrJFNau3bT5_RjU8tJFjDydPoCBTYT5uRiIfzkHSKg",
+  "os_system": "windows",
+  "hand_show_skeleton": true,
+  "hand_space_folder": "C:/",
+  "ui_theme": "ironman",
+  "ui_color": "#ffb23d",
+  "hand_cursor_enabled": false,
+  "gesture_enabled": false,
+  "gesture_map": {
+    "open_palm": "volume_down",
+    "fist": "fullscreen",
+    "thumbs_up": "fullscreen",
+    "thumbs_down": "volume_down",
+    "peace": "screenshot",
+    "point": "next_track",
+    "three": "prev_track"
+  },
+  "gesture_camera": 0,
+  "face_lock_minutes": 0,
+  "face_greet": true,
+  "face_alert_unknown": false,
+  "hs_weather_city": "São José do Rio Preto (SP)"
+}

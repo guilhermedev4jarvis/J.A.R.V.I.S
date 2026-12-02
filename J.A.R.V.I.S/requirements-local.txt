@@ -1,6 +1,0 @@
-# Recursos locais opcionais de voz e transcrição.
-faster-whisper>=1.0,<2
-piper-tts>=1.2,<2
-soundfile>=0.12,<1
-pyttsx3>=2.90,<3
-audioop-lts>=0.2; python_version >= "3.13"

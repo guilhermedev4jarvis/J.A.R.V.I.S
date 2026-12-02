@@ -1,0 +1,32 @@
+{
+  "city": {
+    "value": "São José Do Rio Preto",
+    "updated": "2026-12-02"
+  },
+  "identity": {
+    "language": {
+      "value": "Portuguese",
+      "updated": "2026-12-02"
+    }
+  },
+  "preferences": {
+    "workout_preference": {
+      "value": "Does not want workout nudges",
+      "updated": "2026-12-02"
+    }
+  },
+  "projects": {},
+  "relationships": {},
+  "wishes": {},
+  "notes": {
+    "google_drive_path_hint": {
+      "value": "C:\\Users\\overp\\Downloads\\Jarvis Clean Slate Protocol\\config\\google_credentials.json",
+      "updated": "2026-12-02"
+    },
+    "workout_schedule": {
+      "value": "Thursday: legs. Friday: arms and upper body.",
+      "updated": "2026-12-02"
+    }
+  },
+  "sessions": []
+}

@@ -1,1 +1,0 @@
-"""actions.smarthome — domain package."""
