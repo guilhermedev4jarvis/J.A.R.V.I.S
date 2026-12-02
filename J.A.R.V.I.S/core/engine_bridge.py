@@ -241,7 +241,7 @@ def dispatch(op: dict[str, Any]) -> dict[str, Any]:
     Examples
     --------
     {"target":"roblox","type":"build_structure","structure":"house"}
-    {"target":"blender","type":"mesh_export","output":"/tmp/a.fbx","name":"Prop"}
+    {"target":"blender","type":"mesh_export","output":str(Path.home() / "a.fbx"),"name":"Prop"}
     {"target":"godot","type":"write_script","root":"~/GodotProjects/X","rel":"player.gd","code":"..."}
     """
     target = str(op.get("target") or "roblox").lower()

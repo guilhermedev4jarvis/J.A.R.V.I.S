@@ -19,6 +19,10 @@ py native_brain/train_brain.py
 ```
 
 Writes `native_brain/brain_model.bin`.
+The JBRN v3 export contains unigram/bigram TF-IDF features, a trained 8-4-8
+autoencoder (100 epochs; anomaly threshold at percentile 98), and IDF weights.
+Training updates the model file only; `bridge.get_brain().reload()` unloads
+the current native library before rebuilding/reloading when required.
 
 ## Benchmark
 
@@ -38,4 +42,4 @@ print(get_brain().benchmark("abrir configuracoes", n=2000))
 
 ## Nightly
 
-`retrain_native_brain()` em `actions/ai_core/_engenheiro_noturno_impl.py` retreina e `reload_model()`.
+`retrain_native_brain()` em `actions/ai_core/_engenheiro_noturno_impl.py` retreina e chama `reload()`.

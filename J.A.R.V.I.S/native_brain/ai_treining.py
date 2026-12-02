@@ -152,10 +152,6 @@ def _trigger_retrain_and_hot_reload() -> bool:
     if str(PROJECT_ROOT) not in sys.path:
         sys.path.insert(0, str(PROJECT_ROOT))
 
-    from native_brain.compile_brain import ensure_compiled
-
-    ensure_compiled(force=False)
-
     try:
         from native_brain import train_brain
 
@@ -169,16 +165,9 @@ def _trigger_retrain_and_hot_reload() -> bool:
     try:
         from native_brain import bridge
 
-        if hasattr(bridge, "reload_brain"):
-            return bool(bridge.reload_brain())
-        if hasattr(bridge, "get_brain"):
-            brain = bridge.get_brain()
-            if hasattr(brain, "reload"):
-                return bool(brain.reload())
-    except Exception:
-        pass
-
-    return (BASE_DIR / "brain_model.bin").exists()
+        return bool(bridge.get_brain().reload())
+    except Exception as exc:
+        raise RuntimeError(f"Falha ao recarregar o cérebro nativo: {exc}") from exc
 
 
 def run_self_destructive_training(target_paths: List[str] = None) -> Dict[str, Any]:

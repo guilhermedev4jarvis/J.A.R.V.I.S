@@ -422,10 +422,8 @@ def save_plugin_enabled(plugin_name: str, enabled: bool) -> None:
 # user knows to look.
 #
 # The important property is what happens when nobody has configured anything.
-# `get_provider_mode()` returns "gemini" on a config that has never heard of
-# providers, and every caller checks that BEFORE importing the providers
-# package — so an ordinary install never executes a line of it. This is the
-# whole basis of the claim that the folder costs nothing when unused.
+# A fresh installation uses the local native pipeline. Hosted providers remain
+# explicit opt-ins saved by the settings panel.
 PROVIDER_MODE_GEMINI = "gemini"      # the conversation runs on the Live API
 PROVIDER_MODE_PIPELINE = "pipeline"  # STT -> LLM -> TTS, assembled from providers
 
@@ -437,10 +435,10 @@ def get_providers() -> dict:
 
 
 def get_provider_mode() -> str:
-    """Which engine holds the conversation. Defaults to Gemini Live."""
+    """Which engine holds the conversation. Defaults to the local pipeline."""
     mode = str(get_providers().get("mode", "") or "").strip().lower()
     return mode if mode in (PROVIDER_MODE_GEMINI, PROVIDER_MODE_PIPELINE) \
-        else PROVIDER_MODE_GEMINI
+        else PROVIDER_MODE_PIPELINE
 
 
 def get_provider_config(provider_id: str) -> dict:
@@ -451,9 +449,12 @@ def get_provider_config(provider_id: str) -> dict:
 
 
 def get_pipeline() -> dict:
-    """Which provider fills each slot of the pipeline engine."""
+    """Which providers fill the pipeline; local components are the defaults."""
     val = get_providers().get("pipeline")
-    return dict(val) if isinstance(val, dict) else {}
+    defaults = {"llm": "native", "stt": "whisper", "tts": "system_tts"}
+    if isinstance(val, dict):
+        defaults.update({key: value for key, value in val.items() if value})
+    return defaults
 
 
 def get_sidecar_provider() -> str:
@@ -481,7 +482,7 @@ def save_provider_mode(mode: str) -> None:
     mode = (mode or "").strip().lower()
     _patch_providers(mode=mode if mode in (PROVIDER_MODE_GEMINI,
                                            PROVIDER_MODE_PIPELINE)
-                     else PROVIDER_MODE_GEMINI)
+                     else PROVIDER_MODE_PIPELINE)
 
 
 def save_provider_config(provider_id: str, values: dict) -> None:

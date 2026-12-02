@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import platform
+import csv
+import shutil
 import subprocess
 import sys
 import threading
@@ -49,6 +52,19 @@ def _publish(event: str, **payload) -> None:
         pass
 
 
+def _script_command(script) -> list[str]:
+    if isinstance(script, list):
+        if not script or not all(isinstance(part, str) for part in script):
+            raise ValueError("script como lista deve conter argumentos string")
+        return script
+    if platform.system() == "Windows":
+        shell = shutil.which("pwsh") or shutil.which("powershell")
+        if not shell:
+            raise RuntimeError("PowerShell não está disponível para executar este job.")
+        return [shell, "-NoProfile", "-NonInteractive", "-Command", str(script)]
+    return ["bash", "-lc", str(script)]
+
+
 def train_list_jobs(_args: dict) -> dict:
     with _LOCK:
         return {"jobs": list(_JOBS.values())}
@@ -73,12 +89,13 @@ def train_start_job(args: dict) -> dict:
         return job
     log_path = _models_dir() / f"{name}.log"
     try:
-        proc = subprocess.Popen(
-            script if isinstance(script, list) else ["bash", "-lc", str(script)],
-            cwd=str(_BASE),
-            stdout=open(log_path, "w", encoding="utf-8"),
-            stderr=subprocess.STDOUT,
-        )
+        with open(log_path, "w", encoding="utf-8") as log_file:
+            proc = subprocess.Popen(
+                _script_command(script),
+                cwd=str(_BASE),
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+            )
     except Exception as e:
         return {"ok": False, "error": str(e)[:200]}
     job = {
@@ -150,12 +167,24 @@ def train_gpu_metrics(_args: dict) -> dict:
     except Exception as e:
         out["nvidia_smi_error"] = str(e)[:120]
     try:
-        r = subprocess.run(["ps", "-eo", "pid,comm,rss"], capture_output=True, text=True, timeout=5)
-        for line in (r.stdout or "").splitlines():
-            if "python" in line.lower() or "ollama" in line.lower():
-                out["python_cuda_procs"].append(line.strip())
-    except Exception:
-        pass
+        if platform.system() == "Windows":
+            r = subprocess.run(
+                ["tasklist", "/FO", "CSV", "/NH"],
+                capture_output=True, text=True, timeout=5, check=False,
+            )
+            for row in csv.reader((r.stdout or "").splitlines()):
+                if row and ("python" in row[0].lower() or "ollama" in row[0].lower()):
+                    out["python_cuda_procs"].append(", ".join(row))
+        else:
+            r = subprocess.run(
+                ["ps", "-eo", "pid,comm,rss"],
+                capture_output=True, text=True, timeout=5, check=False,
+            )
+            for line in (r.stdout or "").splitlines():
+                if "python" in line.lower() or "ollama" in line.lower():
+                    out["python_cuda_procs"].append(line.strip())
+    except Exception as e:
+        out["process_list_error"] = str(e)[:120]
     return out
 
 

@@ -144,70 +144,31 @@ def ollama_warmup_loop(
     overall_timeout: float = OLLAMA_TIMEOUT_SEC,
     stop_event: threading.Event | None = None,
 ) -> dict[str, Any]:
-    """Poll tags + generate. Calls on_status(percent, text) from worker thread."""
+    """Load the native model and knowledge base on the worker thread."""
     t0 = time.time()
     stop_event = stop_event or threading.Event()
-    model = os.getenv("LLM_MODEL") or "jarvis-os-coder"
-    result: dict[str, Any] = {"ok": False, "fallback_cloud": False, "model": model}
-
-    def timed_out() -> bool:
-        return (time.time() - t0) >= overall_timeout or stop_event.is_set()
-
+    result: dict[str, Any] = {
+        "ok": False,
+        "fallback_cloud": False,
+        "model": "J.A.R.V.I.S. C++",
+    }
     on_status(5, "INICIALIZANDO SUBSISTEMAS J.A.R.V.I.S...")
-    ensure_ollama_serve()
-    on_status(12, "VERIFICANDO DAEMON OLLAMA...")
-
-    tags_ok = False
-    while not timed_out():
-        code, _ = _http_json(f"{OLLAMA_HOST}/api/tags", timeout=2.0)
-        if code == 200:
-            tags_ok = True
-            break
-        on_status(18, "AGUARDANDO OLLAMA SERVE...")
-        time.sleep(0.5)
-
-    if not tags_ok:
-        on_status(35, "NÚCLEO LOCAL INDISPONÍVEL - ATIVANDO FALLBACK EM NUVEM")
-        result["fallback_cloud"] = True
-        _set_cloud_fallback(True)
-        on_status(100, "FALLBACK EM NUVEM PRONTO")
+    if stop_event.is_set():
+        result["error"] = "Preboot cancelado."
         return result
 
-    on_status(40, "DAEMON ONLINE — ALOCANDO VRAM RTX...")
-    # light generate to pin model with keep_alive -1
-    payload = {
-        "model": model,
-        "prompt": "ok",
-        "stream": False,
-        "keep_alive": -1,
-    }
-    on_status(55, f"CARREGANDO MODELO {model}...")
-    code, body = _http_json(f"{OLLAMA_HOST}/api/generate", data=payload, timeout=min(30.0, overall_timeout))
-    if code != 200:
-        # try base qwen name
-        payload["model"] = "qwen2.5-coder:7b"
-        on_status(60, "TENTANDO qwen2.5-coder:7b...")
-        code, body = _http_json(f"{OLLAMA_HOST}/api/generate", data=payload, timeout=min(30.0, max(5.0, overall_timeout - (time.time() - t0))))
-
-    if code == 200:
-        on_status(85, "MODELO RESIDENTE NA VRAM (keep_alive=-1)")
-        result["ok"] = True
-    else:
-        on_status(85, "NÚCLEO LOCAL INDISPONÍVEL - ATIVANDO FALLBACK EM NUVEM")
-        result["fallback_cloud"] = True
-        _set_cloud_fallback(True)
-
-    # TTS provider probe (non-fatal)
-    on_status(92, "VALIDANDO SÍNTESE DE VOZ...")
+    on_status(35, "CARREGANDO MODELO E BASE DE CONHECIMENTO NATIVOS...")
     try:
-        import importlib.util
-        has_piper = importlib.util.find_spec("providers.tts_piper") is not None
-        has_sys = importlib.util.find_spec("providers.tts_system") is not None
-        result["tts"] = {"piper": has_piper, "system": has_sys}
-    except Exception:
-        result["tts"] = {}
-
-    on_status(100, "NÚCLEO NEURAL PRONTO" if result["ok"] else "BOOT COM FALLBACK")
+        from native_brain.bridge import get_brain
+        brain = get_brain()
+        result["ok"] = brain.ready
+        if not brain.ready:
+            result["error"] = "O núcleo C++ não carregou o modelo nativo."
+        else:
+            _set_cloud_fallback(False)
+    except Exception as exc:
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    on_status(100, "NÚCLEO C++ PRONTO" if result["ok"] else "NÚCLEO C++ INDISPONÍVEL")
     result["elapsed"] = round(time.time() - t0, 2)
     return result
 

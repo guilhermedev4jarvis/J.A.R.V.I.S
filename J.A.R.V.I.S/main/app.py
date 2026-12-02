@@ -177,11 +177,19 @@ import traceback
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import sounddevice as sd
 import numpy as np
-from google import genai
-from google.genai import types
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None
+    types = SimpleNamespace(
+        Blob=lambda **kwargs: SimpleNamespace(**kwargs),
+        FunctionResponse=lambda **kwargs: SimpleNamespace(**kwargs),
+    )
 from ui import JarvisUI
 from memory.memory_manager import (
     load_memory, update_memory, format_memory_for_prompt,
@@ -1461,6 +1469,12 @@ class JarvisLive:
         if mem_str:
             parts.append(mem_str)
         parts.append(sys_prompt)
+
+        if self._engine_mode() != "gemini":
+            return SimpleNamespace(
+                system_instruction="\n".join(parts),
+                tools=[{"function_declarations": strip_meta(_all_decls)}],
+            )
 
         cfg = dict(
             response_modalities=["AUDIO"],
@@ -2806,7 +2820,7 @@ class JarvisLive:
             from memory.config_manager import get_provider_mode
             return get_provider_mode()
         except Exception:
-            return "gemini"
+            return "pipeline"
 
     def _resolve_engine_caps(self):
         """What the chosen engine can do — or None for Gemini Live.
@@ -2858,10 +2872,19 @@ class JarvisLive:
             # A local engine that will not start must never mean no assistant.
             # Falling back to Live is the whole reason the ladder exists, and
             # the reason is said out loud rather than left in a console.
-            self.ui.write_log(f"SYS: local engine unavailable ({e}) — "
-                              f"using Gemini Live.")
+            self.ui.write_log(f"SYS: local engine unavailable ({e}).")
             print(f"[JARVIS] Pipeline engine unavailable: {e}")
-            return None
+            return {
+                "tools": False,
+                "tool_format": None,
+                "max_tools": 0,
+                "max_tool_chars": 0,
+                "vision": False,
+                "audio_out": False,
+                "barge_in": True,
+                "non_blocking": False,
+                "resumption": False,
+            }
 
     @asynccontextmanager
     async def _open_session(self, live_model: str, config):
@@ -2873,6 +2896,10 @@ class JarvisLive:
         client being rebuilt on every reconnect.
         """
         if self._engine_caps is None:
+            if genai is None:
+                raise RuntimeError(
+                    "Gemini Live was selected, but google-genai is not installed."
+                )
             client = genai.Client(
                 api_key=_get_api_key(),
                 http_options={"api_version":
@@ -2898,7 +2925,16 @@ class JarvisLive:
             # console the user may not be watching.
             cfg = dict(get_provider_config(pid))
             cfg["log"] = self.ui.write_log
-            return registry.build(pid, cfg)
+            try:
+                return registry.build(pid, cfg)
+            except (LookupError, RuntimeError) as exc:
+                if slot == "llm":
+                    raise
+                self.ui.write_log(
+                    f"SYS: {slot.upper()} disabled; local pipeline continues "
+                    f"without it ({exc})."
+                )
+                return None
 
         engine = PipelineEngine(part("llm"), part("stt"), part("tts"),
                                 config=config, log=self.ui.write_log)
@@ -2971,7 +3007,11 @@ class JarvisLive:
                 # off a quota limit is skipped; the name is published back to
                 # LIVE_MODEL so plugins follow whatever is actually in use.
                 global LIVE_MODEL
-                LIVE_MODEL = _gemini.live_model()
+                LIVE_MODEL = (
+                    _gemini.live_model()
+                    if self._engine_mode() == "gemini"
+                    else "native-local"
+                )
                 live_model = LIVE_MODEL
                 print(f"[JARVIS] Live model: {live_model}")
 
@@ -3139,7 +3179,8 @@ class JarvisLive:
                 # difference between "JARVIS is quieter today" and "JARVIS does
                 # not start today": one model means one daily limit, and the
                 # limit always arrives mid-conversation.
-                if _gemini.note_live_failure(live_model, err_str):
+                if (self._engine_mode() == "gemini"
+                        and _gemini.note_live_failure(live_model, err_str)):
                     nxt = _gemini.live_model()
                     self.ui.write_log(
                         f"SYS: Switching to {nxt.split('/')[-1]} — the previous "
@@ -3254,7 +3295,9 @@ def main():
         except Exception as _ar_err:
             print(f"[JARVIS] AudioRelay: skip ({_ar_err})")
 
-        ui.wait_for_api_key()
+        from memory.config_manager import get_provider_mode
+        if get_provider_mode() == "gemini":
+            ui.wait_for_api_key()
         jarvis = JarvisLive(ui)
         # 24/7 background workers (all daemon, non-fatal)
         def _boot_bg(label, fn):

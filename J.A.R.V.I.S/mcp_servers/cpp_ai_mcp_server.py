@@ -1,7 +1,6 @@
 """MCP server: native C++ brain management for Jarvis."""
 from __future__ import annotations
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -63,11 +62,15 @@ def train_native_brain(_args: dict) -> dict:
         "stdout_tail": (r.stdout or "")[-600:],
         "stderr_tail": (r.stderr or "")[-400:],
     }
+    if r.returncode != 0:
+        return out
     try:
         from native_brain.bridge import get_brain
         out["reload"] = get_brain().reload()
+        out["ok"] = bool(out["reload"])
     except Exception as e:
-        out["reload_error"] = type(e).__name__
+        out["ok"] = False
+        out["reload_error"] = f"{type(e).__name__}: {e}"
     return out
 
 
@@ -119,24 +122,8 @@ HANDLERS = {
 
 
 def main() -> None:
-    try:
-        from mcp_servers._mcp_stdio import serve
-        serve(TOOLS, HANDLERS)
-    except Exception:
-        # minimal stdio loop
-        for line in sys.stdin:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                req = json.loads(line)
-            except Exception:
-                continue
-            method = req.get("method") or req.get("name")
-            params = req.get("params") or req.get("arguments") or {}
-            if method in HANDLERS:
-                result = HANDLERS[method](params if isinstance(params, dict) else {})
-                print(json.dumps({"result": result}, ensure_ascii=False), flush=True)
+    from mcp_servers._mcp_stdio import serve
+    serve(TOOLS, HANDLERS)
 
 
 if __name__ == "__main__":

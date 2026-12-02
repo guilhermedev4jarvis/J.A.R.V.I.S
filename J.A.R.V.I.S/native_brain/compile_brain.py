@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -19,12 +20,20 @@ def get_library_path() -> Path:
     return BASE_DIR / "jarvis_brain.so"
 
 
+def lib_path() -> Path:
+    return get_library_path()
+
+
 def needs_compilation(lib_path: Path) -> bool:
     if not lib_path.exists():
         return True
     if not CPP_FILE.exists():
         return False
     return CPP_FILE.stat().st_mtime > lib_path.stat().st_mtime
+
+
+def needs_rebuild() -> bool:
+    return needs_compilation(get_library_path())
 
 
 def _find_compiler():
@@ -55,6 +64,7 @@ def ensure_compiled(force: bool = False) -> dict:
     if not CPP_FILE.exists():
         raise FileNotFoundError(f"Código fonte C++ não encontrado: {CPP_FILE}")
 
+    temp_path = lib_path.with_name(f"{lib_path.stem}.{uuid.uuid4().hex}.tmp{lib_path.suffix}")
     compiler_name, compiler_path = _find_compiler()
     if not compiler_path:
         raise RuntimeError(
@@ -69,8 +79,9 @@ def ensure_compiled(force: bool = False) -> dict:
             "/std:c++17",
             "/EHsc",
             "/LD",
+            f"/Fo:{temp_path.with_suffix('.obj')}",
             str(CPP_FILE),
-            f"/Fe:{lib_path}",
+            f"/Fe:{temp_path}",
         ]
     else:
         cmd = [
@@ -80,25 +91,39 @@ def ensure_compiled(force: bool = False) -> dict:
             "-shared",
         ]
         if platform.system().lower() == "windows":
-            cmd.extend(["-static-libgcc", "-static-libstdc++"])
+            cmd.extend(["-static", "-static-libgcc", "-static-libstdc++"])
         else:
             cmd.append("-fPIC")
-        cmd.extend([str(CPP_FILE), "-o", str(lib_path)])
+        cmd.extend([str(CPP_FILE), "-o", str(temp_path)])
 
-    proc = subprocess.run(
-        cmd,
-        cwd=str(BASE_DIR),
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    elapsed_ms = (time.perf_counter() - start) * 1000.0
-
-    if proc.returncode != 0 or not lib_path.exists():
-        raise RuntimeError(
-            f"Falha ao compilar {CPP_FILE.name} com {compiler_name}:\n"
-            f"STDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(BASE_DIR),
+            capture_output=True,
+            text=True,
+            check=False,
         )
+        elapsed_ms = (time.perf_counter() - start) * 1000.0
+
+        if proc.returncode != 0 or not temp_path.exists():
+            raise RuntimeError(
+                f"Falha ao compilar {CPP_FILE.name} com {compiler_name}:\n"
+                f"STDOUT: {proc.stdout}\nSTDERR: {proc.stderr}"
+            )
+        try:
+            temp_path.replace(lib_path)
+        except PermissionError as exc:
+            message = f"Não foi possível substituir o binário nativo {lib_path}."
+            if platform.system().lower() == "windows":
+                message += " Descarregue a DLL antes do build."
+            raise PermissionError(message) from exc
+    finally:
+        temp_path.unlink(missing_ok=True)
+        if compiler_name == "cl":
+            temp_path.with_suffix(".obj").unlink(missing_ok=True)
+            temp_path.with_suffix(".lib").unlink(missing_ok=True)
+            temp_path.with_suffix(".exp").unlink(missing_ok=True)
 
     return {
         "compiled": True,

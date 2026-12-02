@@ -65,9 +65,11 @@ def _hardware() -> dict[str, Any]:
         from native_brain.compile_brain import lib_path
         out["native_brain_dll"] = lib_path().is_file()
     except Exception:
-        out["native_brain_dll"] = (ROOT / "native_brain" / "jarvis_brain.so").is_file() or (
-            ROOT / "native_brain" / "jarvis_brain.dll"
-        ).is_file()
+        import platform
+        suffix = ".dll" if platform.system() == "Windows" else (
+            ".dylib" if platform.system() == "Darwin" else ".so"
+        )
+        out["native_brain_dll"] = (ROOT / "native_brain" / f"jarvis_brain{suffix}").is_file()
     try:
         import cv2  # type: ignore
         cam = cv2.VideoCapture(0)

@@ -2,9 +2,10 @@ import os
 """
 Local LLM client for MARK XL.
 
-Supports two backends — selected via  "llm_provider"  in config/api_keys.json:
+Uses the native J.A.R.V.I.S. brain by default. Optional server backends are
+selected explicitly via "llm_provider" in config/api_keys.json:
 
-  "llm_provider": "ollama"   (default)
+  "llm_provider": "ollama"
         Uses Ollama's native /api/chat endpoint.
         Download: https://ollama.com
         Default port: 11434
@@ -55,22 +56,26 @@ CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 _DEFAULTS = {
     "llm_url":      "http://localhost:11434",
     "llm_model":    "jarvis-coder",
-    "llm_provider": "ollama",   # "ollama" | "openai"
+    "llm_provider": "native",   # "native" | "ollama" | "openai"
 }
 
 
 def get_llm_provider() -> str:
-    """Returns 'ollama' or 'openai' (covers LM Studio, LocalAI, Jan, etc.)."""
-    raw = _load_config().get("llm_provider", "ollama").strip().lower()
+    """Return the configured backend; native C++ is the default."""
+    raw = str(_load_config().get("llm_provider", "native") or "native").strip().lower()
     try:
         from actions.ai_core._offline_impl import is_offline
         if is_offline():
-            return "ollama"
+            return "native"
     except Exception:
         pass
     if (__import__("os").getenv("JARVIS_FORCE_LOCAL") or "").strip().lower() in ("1", "true", "yes"):
+        return "native"
+    if raw in ("openai", "lmstudio", "localai", "jan", "llamacpp"):
+        return "openai"
+    if raw == "ollama":
         return "ollama"
-    return "openai" if raw in ("openai", "lmstudio", "localai", "jan", "llamacpp") else "ollama"
+    return "native"
 
 
 def _load_config() -> dict:
@@ -90,9 +95,13 @@ def ensure_ollama_running(timeout: int = 15) -> bool:
     For OpenAI-compatible providers: just ping /v1/models (server must be started manually).
     Returns True if the LLM server is reachable.
     """
-    url, _   = get_llm_settings()
     provider = get_llm_provider()
 
+    if provider == "native":
+        from native_brain.bridge import get_brain
+        return bool(get_brain().ready)
+
+    url, _ = get_llm_settings()
     if provider == "openai":
         # OpenAI-compatible servers (LM Studio, LocalAI, etc.) must be started
         # by the user — we just check if they're reachable.
@@ -162,8 +171,12 @@ def warmup_model(system_prompt: str | None = None) -> bool:
     Pass the *static* part of the system prompt (the JARVIS protocol text, without
     timestamps or per-minute context) so the prefix stays valid across calls.
     """
-    url, model = get_llm_settings()
     provider   = get_llm_provider()
+    if provider == "native":
+        from native_brain.bridge import get_brain
+        return bool(get_brain().ready)
+
+    url, model = get_llm_settings()
     print(f"[LLM] Warming up '{model}' ({provider})…")
 
     messages: list[dict] = []
@@ -254,6 +267,49 @@ def get_llm_settings() -> tuple[str, str]:
     model = os.getenv("LLM_MODEL") or os.getenv("OLLAMA_MODEL") or cfg.get("llm_model", _DEFAULTS["llm_model"])
     return url, model
 
+
+def _call_native(messages: list, tools: list | None = None) -> dict:
+    """Run one local C++ response or map supported intents to declared tools."""
+    from native_brain.bridge import get_brain
+
+    brain = get_brain()
+    if not brain.ready:
+        raise RuntimeError("The native J.A.R.V.I.S. brain is not loaded.")
+    last_user = next(
+        (str(m.get("content") or "") for m in reversed(messages)
+         if m.get("role") == "user"),
+        "",
+    )
+    if tools and last_user:
+        from providers.llm_native import _call_for_intent, _function_specs
+        available = _function_specs(tools)
+        multi = brain.predict_multi_intent(last_user)
+        calls = [
+            call for i, intent in enumerate(multi.get("intents", []))
+            if isinstance(intent, dict)
+            and float(intent.get("confidence") or 0.0) >= 0.50
+            for call in [_call_for_intent(intent, available, i)]
+            if call is not None
+        ]
+        if calls:
+            return {
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": call["id"],
+                        "function": {
+                            "name": call["name"],
+                            "arguments": call["args"],
+                        },
+                    }
+                    for call in calls
+                ],
+            }
+    content = brain.generate_response(last_user)
+    if not content:
+        raise RuntimeError("The native J.A.R.V.I.S. brain returned no response.")
+    return {"content": content, "tool_calls": []}
+
 def call_llm(
     messages: list,
     tools:    list | None = None,
@@ -286,6 +342,8 @@ def call_llm(
     url, model = get_llm_settings()
     provider   = get_llm_provider()
 
+    if provider == "native":
+        return _call_native(messages, tools)
 
     if provider == "openai":
         endpoint = f"{url}/v1/chat/completions"
@@ -391,6 +449,12 @@ def call_llm_text(
             return query_gemini_on_demand(prompt, system_context=system or "")
     except Exception as e:
         print(f"[LLM] Gemini on-demand skip: {e}")
+
+    if get_llm_provider() == "native":
+        return _call_native(
+            ([{"role": "system", "content": system}] if system else [])
+            + [{"role": "user", "content": prompt}]
+        )["content"]
 
     url, default_model = get_llm_settings()
     endpoint = f"{url}/api/chat"
@@ -561,6 +625,17 @@ def call_llm_stream(
     Tool calls always appear in the final "done" event.
     """
     provider = get_llm_provider()
+    if provider == "native":
+        result = _call_native(messages, tools)
+        content = result["content"]
+        if content:
+            yield {"type": "sentence", "text": content}
+        yield {
+            "type": "done",
+            "content": content,
+            "tool_calls": result["tool_calls"],
+        }
+        return
     if provider == "openai":
         yield from _stream_openai(messages, tools, timeout)
         return
