@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Autenticação — J.A.R.V.I.S.</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #070b14;
+    --bg-card: rgba(16, 23, 38, 0.85);
+    --border: rgba(255, 255, 255, 0.08);
+    --gold: #f5b041;
+    --gold-hover: #f8c471;
+    --gold-glow: rgba(245, 176, 65, 0.35);
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg);
+    background-image: 
+      radial-gradient(circle at 50% 25%, rgba(245, 176, 65, 0.08) 0%, transparent 55%),
+      radial-gradient(circle at 20% 85%, rgba(56, 189, 248, 0.04) 0%, transparent 50%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  header {
+    padding: 24px 48px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(7, 11, 20, 0.6);
+    backdrop-filter: blur(12px);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .logo span { color: var(--gold); }
+
+  .back {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: color 0.2s;
+  }
+  .back:hover { color: var(--gold); }
+
+  main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+
+  .auth-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 40px 32px;
+    text-align: center;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  }
+
+  .orb {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffeaa7, #f5b041 55%, #b9770e 100%);
+    box-shadow: 0 0 30px var(--gold-glow);
+    animation: pulseOrb 3s infinite ease-in-out;
+  }
+
+  @keyframes pulseOrb {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 30px var(--gold-glow); }
+    50% { transform: scale(1.06); box-shadow: 0 0 45px rgba(245, 176, 65, 0.5); }
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    letter-spacing: -0.5px;
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .status-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    word-break: break-all;
+  }
+
+  .status-box.ok {
+    border-color: rgba(34, 197, 94, 0.35);
+    color: var(--green);
+    background: rgba(34, 197, 94, 0.08);
+  }
+
+  .status-box.err {
+    border-color: rgba(239, 68, 68, 0.35);
+    color: var(--red);
+    background: rgba(239, 68, 68, 0.08);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #090d16;
+    box-shadow: 0 4px 15px var(--gold-glow);
+  }
+  .btn-gold:hover {
+    background: var(--gold-hover);
+    box-shadow: 0 6px 22px var(--gold-glow);
+  }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    border-top: 1px solid var(--border);
+    color: #64748b;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="logo">JARVIS <span>PROTOCOL</span></a>
+    <a href="index.html" class="back">← Voltar ao Início</a>
+  </header>
+
+  <main>
+    <div class="auth-card">
+      <div class="orb"></div>
+      <h1 id="title">Autorização do Sistema</h1>
+      <p id="desc">A verificar credenciais de acesso e parâmetros de ligação segura...</p>
+      
+      <div class="status-box" id="statusBox">
+        Aguardando resposta de autenticação...
+      </div>
+
+      <a href="index.html" class="btn btn-gold" id="actionBtn">Continuar para o Portal</a>
+    </div>
+  </main>
+
+  <footer>
+    © 2026 GDEV4Jarvis. Todos os direitos reservados.
+  </footer>
+
+<script>
+  // Lê parâmetros de callback (ex: ?code=... ou ?token=... ou ?error=...)
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const token = params.get('token');
+  const error = params.get('error');
+
+  const titleEl = document.getElementById('title');
+  const descEl = document.getElementById('desc');
+  const statusBox = document.getElementById('statusBox');
+
+  if (error) {
+    titleEl.textContent = 'Falha na Autenticação';
+    descEl.textContent = 'Não foi possível concluir a autorização com o serviço externo.';
+    statusBox.className = 'status-box err';
+    statusBox.textContent = 'Erro reportado: ' + (params.get('error_description') || error);
+  } else if (code || token) {
+    titleEl.textContent = 'Autorização Concluída';
+    descEl.textContent = 'O código de acesso foi validado com sucesso. Já podes regressar ao assistente.';
+    statusBox.className = 'status-box ok';
+    statusBox.textContent = 'Sessão autorizada com sucesso.';
+  } else {
+    titleEl.textContent = 'Portal de Autenticação';
+    descEl.textContent = 'Esta página processa os redirecionamentos seguros e permissões do J.A.R.V.I.S.';
+    statusBox.textContent = 'Nenhum código pendente na ligação atual.';
+  }
+</script>
+
+</body>
+</html>

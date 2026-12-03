@@ -1,198 +1,338 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JARVIS — Assistente Inteligente | GDEV4Jarvis</title>
-    <style>
-        :root {
-            --bg-dark: #070b14;
-            --card-bg: rgba(15, 23, 42, 0.75);
-            --accent-orange: #f59e0b;
-            --accent-glow: rgba(245, 158, 11, 0.35);
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --border-glass: rgba(255, 255, 255, 0.08);
-        }
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: radial-gradient(circle at top center, #111827 0%, var(--bg-dark) 100%);
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            line-height: 1.6;
-        }
-        header {
-            padding: 1.5rem 2rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid var(--border-glass);
-            backdrop-filter: blur(12px);
-        }
-        .brand {
-            font-size: 1.25rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            color: var(--text-primary);
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-        }
-        .brand span {
-            color: var(--accent-orange);
-        }
-        .nav-links {
-            display: flex;
-            gap: 1.5rem;
-        }
-        .nav-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            font-size: 0.9rem;
-            transition: color 0.2s;
-        }
-        .nav-links a:hover {
-            color: var(--accent-orange);
-        }
-        main {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 3rem 1.5rem;
-        }
-        .hero-card {
-            max-width: 720px;
-            width: 100%;
-            background: var(--card-bg);
-            border: 1px solid var(--border-glass);
-            border-radius: 20px;
-            padding: 3.5rem 2.5rem;
-            text-align: center;
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(16px);
-        }
-        .core-orb {
-            width: 96px;
-            height: 96px;
-            margin: 0 auto 2rem auto;
-            border-radius: 50%;
-            background: radial-gradient(circle, #fef08a 0%, #f59e0b 45%, #b45309 80%, transparent 100%);
-            box-shadow: 0 0 40px var(--accent-glow), inset 0 0 20px #fffbeb;
-            animation: pulse 3s infinite ease-in-out;
-        }
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); opacity: 0.9; }
-            50% { transform: scale(1.06); opacity: 1; }
-        }
-        h1 {
-            font-size: 2.5rem;
-            font-weight: 800;
-            margin-bottom: 1rem;
-            letter-spacing: -0.02em;
-        }
-        .subtitle {
-            color: var(--text-secondary);
-            font-size: 1.1rem;
-            max-width: 560px;
-            margin: 0 auto 2.5rem auto;
-        }
-        .download-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.75rem;
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            color: #090d16;
-            font-weight: 700;
-            font-size: 1.05rem;
-            padding: 1rem 2.25rem;
-            border-radius: 12px;
-            text-decoration: none;
-            box-shadow: 0 10px 25px -5px var(--accent-glow);
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .download-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 15px 30px -5px rgba(245, 158, 11, 0.5);
-        }
-        .file-meta {
-            margin-top: 1rem;
-            font-size: 0.85rem;
-            color: var(--text-secondary);
-        }
-        footer {
-            padding: 2rem;
-            border-top: 1px solid var(--border-glass);
-            text-align: center;
-            font-size: 0.875rem;
-            color: var(--text-secondary);
-        }
-        .footer-links {
-            display: flex;
-            justify-content: center;
-            gap: 1.5rem;
-            margin-bottom: 0.75rem;
-            flex-wrap: wrap;
-        }
-        .footer-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            transition: color 0.2s;
-        }
-        .footer-links a:hover {
-            color: var(--text-primary);
-            text-decoration: underline;
-        }
-        @media (max-width: 600px) {
-            h1 { font-size: 1.85rem; }
-            .hero-card { padding: 2.5rem 1.5rem; }
-            header { flex-direction: column; gap: 1rem; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JARVIS — Assistente Inteligente</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #070b14;
+      --bg-card: rgba(16, 23, 38, 0.75);
+      --border: rgba(255, 255, 255, 0.08);
+      --gold: #f5b041;
+      --gold-hover: #f8c471;
+      --gold-glow: rgba(245, 176, 65, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(circle at 75% 30%, rgba(245, 176, 65, 0.08) 0%, transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 50%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Barra Superior */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 48px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.6);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .logo span {
+      color: var(--gold);
+    }
+
+    nav {
+      display: flex;
+      gap: 24px;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      transition: color 0.2s;
+    }
+
+    nav a:hover {
+      color: var(--text);
+    }
+
+    /* Conteúdo Principal */
+    main {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 48px 24px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 40px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 32px 20px;
+      }
+      header {
+        padding: 20px;
+      }
+    }
+
+    /* Coluna Esquerda: Central de Downloads */
+    .downloads-section h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .downloads-section > p {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 28px;
+      line-height: 1.5;
+    }
+
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dl-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      backdrop-filter: blur(16px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .dl-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(245, 176, 65, 0.35);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .dl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .dl-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(245, 176, 65, 0.12);
+      color: var(--gold);
+      border: 1px solid rgba(245, 176, 65, 0.25);
+    }
+
+    .dl-card p {
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      width: 100%;
+      border: none;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: #090d16;
+      box-shadow: 0 4px 15px var(--gold-glow);
+    }
+
+    .btn-gold:hover {
+      background: var(--gold-hover);
+      box-shadow: 0 6px 22px var(--gold-glow);
+    }
+
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(245, 176, 65, 0.06);
+    }
+
+    /* Coluna Direita: Cartão Principal (Clean Slate Protocol) */
+    .hero-card {
+      background: linear-gradient(145deg, rgba(20, 29, 48, 0.85), rgba(10, 15, 26, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px 36px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(20px);
+    }
+
+    .orb {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffeaa7, #f5b041 55%, #b9770e 100%);
+      box-shadow: 0 0 35px var(--gold-glow), inset 0 0 15px rgba(255, 255, 255, 0.5);
+      animation: pulseOrb 3.5s infinite ease-in-out;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 35px var(--gold-glow); }
+      50% { transform: scale(1.06); box-shadow: 0 0 55px rgba(245, 176, 65, 0.55); }
+    }
+
+    .hero-card h2 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 14px;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-card p {
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    .hero-card .meta {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    /* Rodapé */
+    footer {
+      text-align: center;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      color: #64748b;
+      font-size: 12.5px;
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+      margin: 0 8px;
+    }
+
+    footer a:hover {
+      color: var(--gold);
+    }
+  </style>
 </head>
 <body>
-    <header>
-        <div class="brand">JARVIS <span>PROTOCOL</span></div>
-        <nav class="nav-links">
-            <a href="privacity_politics.html">Política de Privacidade</a>
-            <a href="terms_and_services.html">Termos de Serviço</a>
-        </nav>
-    </header>
 
-    <main>
-        <div class="hero-card">
-            <div class="core-orb" aria-hidden="true"></div>
-            <h1>JARVIS Clean Slate Protocol</h1>
-            <p class="subtitle">
-                Assistente desktop inteligente com interface HUD futurista, automação de arquivos, controle de voz e integração remota segura.
-            </p>
-            <a href="jarvis.zip" download="jarvis.zip" class="download-btn">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                    <polyline points="7 10 12 15 17 10"></polyline>
-                    <line x1="12" y1="15" x2="12" y2="3"></line>
-                </svg>
-                Baixar jarvis.zip
-            </a>
-            <p class="file-meta">Pacote completo para Windows • Desenvolvido por GDEV4Jarvis</p>
-        </div>
-    </main>
+  <header>
+    <a href="index.html" class="logo">JARVIS <span>PROTOCOL</span></a>
+    <nav>
+      <a href="privacy.html">Política de Privacidade</a>
+      <a href="terms.html">Termos de Serviço</a>
+    </nav>
+  </header>
 
-    <footer>
-        <div class="footer-links">
-            <a href="privacity_politics.html">Política de Privacidade</a>
-            <span>•</span>
-            <a href="terms_and_services.html">Termos de Serviço</a>
+  <main>
+    <!-- Esquerda: Opções de Download -->
+    <section class="downloads-section">
+      <h1>Central de Downloads</h1>
+      <p>Escolha a plataforma para instalar o assistente e sincronizar os seus dispositivos com segurança.</p>
+
+      <div class="cards-stack">
+        <!-- Card Windows .exe -->
+        <div class="dl-card">
+          <div class="dl-header">
+            <div class="dl-title">🖥️ Jarvis Desktop (Windows)</div>
+            <span class="badge">Instalador .exe</span>
+          </div>
+          <p>Executável nativo para Windows com suporte a comandos de voz, automações de sistema e servidor local.</p>
+          <a href="downloads/Jarvis.exe" class="btn btn-gold" download onclick="openSetup(event)">⬇ Baixar para Windows (.exe)</a>
         </div>
-        <p>&copy; 2026 GDEV4Jarvis. Todos os direitos reservados.</p>
-    </footer>
+
+        <!-- Card Mobile PWA -->
+        <div class="dl-card">
+          <div class="dl-header">
+            <div class="dl-title">📱 Jarvis Mobile (PWA)</div>
+            <span class="badge">iOS & Android</span>
+          </div>
+          <p>Aplicativo web progressivo para o telemóvel. Adicione ao ecrã principal para controlar o PC à distância.</p>
+          <a href="/app" class="btn btn-outline">Acessar App / Instalar PWA</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Direita: Pacote Completo -->
+    <section class="hero-card">
+      <div class="orb"></div>
+      <h2>JARVIS Clean Slate Protocol</h2>
+      <p>Assistente desktop inteligente com interface HUD futurista, automação de ficheiros, controlo de voz e integração remota segura.</p>
+      <a href="downloads/jarvis.zip" class="btn btn-gold" download onclick="openSetup(event)">⬇ Baixar jarvis.zip</a>
+      <div class="meta">Pacote completo para Windows • Desenvolvido por GDEV4Jarvis</div>
+    </section>
+  </main>
+
+  <footer>
+    <div style="margin-bottom: 6px;">
+      <a href="privacy.html">Política de Privacidade</a> • 
+      <a href="terms.html">Termos de Serviço</a>
+    </div>
+    <div>© 2026 GDEV4Jarvis. Todos os direitos reservados.</div>
+  </footer>
+
+  <script>
+    function openSetup(event) {
+      // Abre o setup.html numa nova aba de forma limpa
+      window.open('setup.html', '_blank');
+    }
+  </script>
+
 </body>
 </html>
