@@ -6,6 +6,8 @@ import os
 import webbrowser
 import subprocess
 
+from torch import det
+
 # Verifica se o script foi iniciado em segundo plano com a flag de espera
 is_background = "--background" in sys.argv
 wait_trigger = "--wait-trigger" in sys.argv
@@ -92,6 +94,29 @@ from memory.memory_manager import (
     search_memory, set_trim_notifier,
 )
 
+try:
+    from core.clap_verifier import ClapVerifier
+except ModuleNotFoundError as _clap_import_error:
+    if _clap_import_error.name != "core.clap_verifier":
+        raise
+    try:
+        from core.Clap_Verifier import ClapVerifier
+    except ModuleNotFoundError as _legacy_clap_import_error:
+        if _legacy_clap_import_error.name != "core.Clap_Verifier":
+            raise
+
+        class ClapVerifier:
+            """Fallback: mantém o J.A.R.V.I.S. funcional sem detecção por palmas."""
+            def __init__(self, reference_path=None, threshold=0.80, sr=16000):
+                self.reference_path = reference_path
+                self.threshold = threshold
+                self.sr = sr
+                self.ref_audio = None
+
+            def verify(self, indata):
+                return False
+
+        print("[JARVIS] ClapVerifier indisponível; ativação por palmas desabilitada.")
 from core.screen_processor import _capture_camera, _capture_screen
 from core.system_monitor import SystemMonitor, get_system_status
 from core.proactive import ProactiveEngine
@@ -104,6 +129,7 @@ from memory.config_manager     import (
     get_push_to_talk_enabled, get_thinking_enabled, get_turn_tuning, get_voice,
     get_wake_word_enabled, save_wake_word_enabled,    get_input_device, get_output_device,
 )
+
 from core.plugin_loader        import discover_plugins
 from core                      import undo as undo_stack
 from core                      import confirm as confirm_gate
@@ -222,8 +248,7 @@ def _describe_tools(declarations) -> str:
             continue
         desc = " ".join(str(desc).split())
         lines.append(f"- {name}: {desc[:150]}" if desc else f"- {name}")
-    return 
-".join(lines)"
+    return "\n".join(lines)
 
 def _describe_limits(has_vision: bool, has_mic: bool) -> str:
     out = [
@@ -246,8 +271,7 @@ def _describe_limits(has_vision: bool, has_mic: bool) -> str:
         out.append(
             "- You hear nothing while the microphone is muted, and you cannot "
             "unmute it yourself.")
-    return 
-".join(out)"
+    return "\n".join(out)
 
 def _render_prompt(template: str, values: dict) -> str:
     out = template or ""
@@ -499,6 +523,14 @@ def _keep_context_of(exc: BaseException) -> bool:
 
 class JarvisLive:
     def __init__(self, ui: JarvisUI):
+
+        self._clap_verifier = ClapVerifier(
+    reference_path=str(BASE_DIR / "config" / "minha_palma.m4a"),
+    threshold=0.80,
+    sr=SEND_SAMPLE_RATE
+)
+
+        
         self.ui             = ui
         self._asst_name     = "JARVI    S"
         self.session              = None
@@ -581,6 +613,7 @@ class JarvisLive:
         self._ambient_triggers = None
         self._startup_music_started = False
         try:
+            
             from core.ambient_triggers import AmbientTriggers
             from memory.config_manager import load_api_keys
             cfg = load_api_keys()
@@ -1252,998 +1285,984 @@ class JarvisLive:
                     mime_type=msg.get("mime_type", "audio/pcm"),
                 )
             )
-
     async def _listen_audio(self):
-        print("[JARVIS] 🎤 Mic started — alimentando detector de palmas")
-        loop = asyncio.get_event_loop()
+            print("[JARVIS] 🎤 Mic started — alimentando detector de palmas")
+            loop = asyncio.get_event_loop()
 
-        def callback(indata, frames, time_info, status):
-            if self._ambient_triggers is not None:
-                self._ambient_triggers.feed(indata)
-            waiting_for_activation = not self._awake and (
-                self._wake_enabled or self._ambient_triggers is not None
-            )
-            if waiting_for_activation:
-                det = self._wake_detector
-                if self._wake_enabled and det is not None:
-                    det.feed(indata)
-                return
-            with self._speaking_lock:
-                jarvis_speaking = self._is_speaking
-
-            if jarvis_speaking:
-                return
-
-            if self._tail_active():
-                try:
-                    if not self._echo.is_user_speech(
-                            indata, SEND_SAMPLE_RATE, _pcm_level(indata)):
-                        return
-                    self._tail_until = 0.0
-                except Exception:
-                    return
-            elif self._echo._hist:
-                self._echo.reset()
-
-            if self._ptt_enabled and not self._ptt_held:
-                return
-
-            if not self.ui.muted and not self._phone_active:
-                data = indata.tobytes()
-                loop.call_soon_threadsafe(
-                    self.out_queue.put_nowait,
-                    {"data": data, "mime_type": "audio/pcm"}
+            def callback(indata, frames, time_info, status):
+                if self._ambient_triggers is not None:
+                    self._ambient_triggers.feed(indata)
+                
+                waiting_for_activation = not self._awake and (
+                    self._wake_enabled or self._ambient_triggers is not None
                 )
-                try:
-                    self.ui.set_audio_level(_pcm_level(indata))
-                except Exception:
-                    pass
+                if waiting_for_activation:
+                    if self._clap_verifier.verify(indata):
+                        loop.call_soon_threadsafe(self._on_ambient_activation, "palma customizada (.mp3)")
+                        return
 
-        try:
-            def _open_mic(dev):
-                return sd.InputStream(
-                    samplerate=SEND_SAMPLE_RATE,
+                    det = self._wake_detector
+                    if self._wake_enabled and det is not None:
+                        det.feed(indata)
+                    return
+
+                with self._speaking_lock:
+                    jarvis_speaking = self._is_speaking
+
+                if jarvis_speaking:
+                    return
+
+                if self._tail_active():
+                    try:
+                        if not self._echo.is_user_speech(
+                                indata, SEND_SAMPLE_RATE, _pcm_level(indata)):
+                            return
+                        self._tail_until = 0.0
+                    except Exception:
+                        return
+                elif self._echo._hist:
+                    self._echo.reset()
+
+                if self._ptt_enabled and not self._ptt_held:
+                    return
+
+                if not self.ui.muted and not self._phone_active:
+                    data = indata.tobytes()
+                    loop.call_soon_threadsafe(
+                        self.out_queue.put_nowait,
+                        {"data": data, "mime_type": "audio/pcm"}
+                    )
+                    try:
+                        self.ui.set_audio_level(_pcm_level(indata))
+                    except Exception:
+                        pass
+
+            try:
+                def _open_mic(dev):
+                    return sd.InputStream(
+                        samplerate=SEND_SAMPLE_RATE,
+                        channels=CHANNELS,
+                        dtype="int16",
+                        blocksize=CHUNK_SIZE,
+                        device=dev,
+                        callback=callback,
+                    )
+
+                _mic_name = get_input_device()
+                _mic_dev  = audio_devices.resolve(_mic_name, "input")
+                if _mic_dev is not None:
+                    print("[JARVIS] 🎤 Custom input device selected")
+                try:
+                    _mic_stream = _open_mic(_mic_dev)
+                except Exception as _e:
+                    if _mic_dev is None:
+                        raise
+                    print("[JARVIS] ⚠️  Selected mic failed to open — using default")
+                    self.ui.write_log(
+                        "SYS: Selected microphone unavailable — using system default."
+                    )
+                    _mic_stream = _open_mic(None)
+
+                with _mic_stream:
+                    print("[JARVIS] 🎤 Mic stream open — bate 2 palmas ou pressione Ctrl+Shift+J")
+                    while True:
+                        await asyncio.sleep(0.1)  # <-- ESTA LINHA FICA AQUI (fora do callback, dentro do async def)
+            except Exception as e:
+                print(f"[JARVIS] ❌ Mic: {e}")
+                raise
+    def _offline_mode(self):
+            if self._offline is None:
+                from core.offline import OfflineMode
+                self._offline = OfflineMode(
+                    ui=self.ui, run_tool=self._offline_run_tool,
+                    asst_name=lambda: self._asst_name,
+                    need_name=lambda: self._wake_enabled)
+            return self._offline
+    def _offline_run_tool(self, name: str, args: dict, say) -> str:
+            if name == "system_status":
+                return str(get_system_status())
+            if self._action_registry.has(name):
+                ctx = {"player": self.ui, "speak": say, "response": None, "session_memory": None}
+                return self._action_registry.run(name, args, ctx) or "Done."
+            return f"Unknown tool: {name}"
+    async def _ensure_network(self):
+            from core import offline as off
+            if not off.auto_enabled():
+                return
+            loop = asyncio.get_running_loop()
+            forced = self._net_fail >= 3                       
+            ms = None if forced else await loop.run_in_executor(None, off.probe)
+            if off.good(ms):
+                return
+            om = self._offline_mode()
+            om.start()
+            t0 = time.monotonic()
+            ok_in_a_row = 0
+            try:
+                while not self._shutdown_event.is_set():
+                    await asyncio.sleep(6)
+                    if forced and time.monotonic() - t0 < 30:
+                        continue
+                    ms = await loop.run_in_executor(None, off.probe)
+                    ok_in_a_row = ok_in_a_row + 1 if off.good(ms) else 0
+                    if ok_in_a_row >= 2:                       
+                        break
+            finally:
+                om.stop(back_online=not self._shutdown_event.is_set())
+                self._net_fail = 0
+    async def _watch_link(self):
+            from core import offline as off
+            loop = asyncio.get_running_loop()
+            strikes = 0
+            while True:
+                await asyncio.sleep(8)
+                if not off.auto_enabled():
+                    continue
+                ms = await loop.run_in_executor(None, off.probe)
+                strikes = 0 if off.good(ms) else strikes + 1
+                if strikes >= 3:
+                    raise off.LinkDown("link too poor")
+    async def _grab_camera(self, loop) -> tuple[bytes, str]:
+            fresh = not self.ui.camera_is_open()
+            self.ui.start_camera_stream()
+            if fresh:
+                await asyncio.sleep(0.7)                  
+            for _ in range(40):
+                data = await loop.run_in_executor(None, self.ui.grab_camera_jpeg)
+                if data:
+                    return data, "image/jpeg"
+                await asyncio.sleep(0.1)
+            return await loop.run_in_executor(None, _capture_camera)
+    async def _flush_pending_vision(self) -> bool:
+            if not (self._pending_vision and self.session):
+                return False
+
+            import base64 as _b64
+            img_b, mime_t, question, angle = self._pending_vision
+            self._pending_vision = None
+            b64 = _b64.b64encode(img_b).decode("ascii")
+            print(f"[Vision] 📤 {len(img_b):,} bytes (angle={angle}) → main session")
+
+            src = ("[IMAGE SOURCE: WEBCAM]" if angle == "camera"
+                   else "[IMAGE SOURCE: SCREEN CAPTURE]")
+            hint = ""
+            if angle == "camera":
+                hint = ("\n[If the picture shows a board, paper or notebook with a handwritten or printed task "
+                        "(maths, physics, code, a question), read it carefully and, when the user asks, solve it: "
+                        "say the key steps briefly and the final answer, in the user's language. If something is "
+                        "unreadable, say which part and ask to rewrite it larger.]")
+            await self.session.send_client_content(
+                turns={"role": "user", "parts": [
+                    {"inline_data": {"mime_type": mime_t, "data": b64}},
+                    {"text": f"{src}{hint}\n\n{question}"},
+                ]},
+                turn_complete=True,
+            )
+
+            if self._vision_cam_active:
+                self._vision_cam_active    = False
+                self._vision_close_pending = True
+            else:
+                self._vision_busy = False
+            return True
+    async def _receive_audio(self):
+            print("[JARVIS] 👂 Recv started")
+            out_buf, in_buf = [], []
+
+            try:
+                while True:
+                    async for response in self.session.receive():
+
+                        _sru = getattr(response, "session_resumption_update", None)
+                        if _sru is not None:
+                            if getattr(_sru, "resumable", False) and getattr(_sru, "new_handle", None):
+                                if self._resume_handle is None:
+                                    print("[JARVIS] 🔗 Session resumption armed")
+                                self._resume_handle = _sru.new_handle
+
+                        if response.data:
+                            if self._interrupted:
+                                pass
+                            else:
+                                if self._turn_done_event and self._turn_done_event.is_set():
+                                    self._turn_done_event.clear()
+                                _audio_data = response.data
+                                _SLICE = 2400
+                                for _i in range(0, len(_audio_data), _SLICE):
+                                    self.audio_in_queue.put_nowait(_audio_data[_i : _i + _SLICE])
+
+                        if response.server_content:
+                            sc = response.server_content
+
+                            if sc.output_transcription and sc.output_transcription.text:
+                                txt = _clean_transcript(sc.output_transcription.text)
+                                if txt and not _is_repeat_chunk(txt, out_buf):
+                                    out_buf.append(txt)
+                                    self._visemes.feed_text(txt)
+
+                            if sc.input_transcription and sc.input_transcription.text:
+                                txt = _clean_transcript(sc.input_transcription.text)
+                                if txt:
+                                    in_buf.append(txt)
+                                    self._last_user_speech = time.monotonic()
+
+                            if sc.turn_complete:
+                                if self._turn_done_event:
+                                    self._turn_done_event.set()
+
+                                if self._interrupted:
+                                    self._interrupted = False
+                                    in_buf  = []
+                                    out_buf = []
+                                    self._visemes.reset()
+                                    continue
+
+                                full_in = " ".join(in_buf).strip()
+                                if full_in:
+                                    self._last_out_logged = ""
+                                    self.ui.write_log(f"You: {full_in}")
+                                    self._session_log.append(f"User: {full_in}")
+                                    if self._dashboard:
+                                        asyncio.create_task(self._dashboard.broadcast({
+                                            "type": "log", "speaker": "user",
+                                            "text": full_in,
+                                            "ts": datetime.now().isoformat(),
+                                        }))
+                                in_buf = []
+
+                                full_out = " ".join(out_buf).strip()
+                                if full_out and len(full_out) >= _REPEAT_MIN and self._last_out_logged:
+                                    if full_out in self._last_out_logged:
+                                        full_out = ""
+                                if full_out:
+                                    self._last_out_logged = full_out
+                                    self.ui.write_log(f"{self._asst_name}: {full_out}")
+                                    self._session_log.append(f"{self._asst_name}: {full_out}")
+                                    if self._dashboard:
+                                        asyncio.create_task(self._dashboard.broadcast({
+                                            "type": "log", "speaker": "jarvis",
+                                            "text": full_out,
+                                            "ts": datetime.now().isoformat(),
+                                        }))
+                                out_buf = []
+
+                                if self._vision_close_pending:
+                                    self._vision_close_pending = False   
+                                    self._vision_busy = False            
+
+                        if response.tool_call:
+                            fn_responses = []
+                            for fc in response.tool_call.function_calls:
+                                print(f"[JARVIS] 📞 {fc.name}")
+                                fr = await self._execute_tool(fc)
+                                fn_responses.append(fr)
+                            await self.session.send_tool_response(
+                                function_responses=fn_responses
+                            )
+                            await self._flush_pending_vision()
+            except Exception as e:
+                from core import offline as _off
+                if not _off.is_network_error(e):               
+                    print(f"[JARVIS] ❌ Recv: {e}")
+                    traceback.print_exc()
+                raise
+    async def _play_audio(self):
+            print("[JARVIS] 🔊 Play started")
+
+            _spk_name = get_output_device()
+            _spk_dev  = audio_devices.resolve(_spk_name, "output")
+            if _spk_dev is not None:
+                print("[JARVIS] 🔊 Custom output device selected")
+
+            def _open_spk(dev):
+                st = sd.RawOutputStream(
+                    samplerate=RECEIVE_SAMPLE_RATE,
                     channels=CHANNELS,
                     dtype="int16",
                     blocksize=CHUNK_SIZE,
                     device=dev,
-                    callback=callback,
                 )
+                st.start()
+                return st
 
-            _mic_name = get_input_device()
-            _mic_dev  = audio_devices.resolve(_mic_name, "input")
-            if _mic_dev is not None:
-                print("[JARVIS] 🎤 Custom input device selected")
             try:
-                _mic_stream = _open_mic(_mic_dev)
+                stream = _open_spk(_spk_dev)
             except Exception as _e:
-                if _mic_dev is None:
+                if _spk_dev is None:
                     raise
-                print("[JARVIS] ⚠️  Selected mic failed to open — using default")
-                self.ui.write_log(
-                    "SYS: Selected microphone unavailable — using system default."
-                )
-                _mic_stream = _open_mic(None)
+                print("[JARVIS] ⚠️  Selected output device failed to open — using default")
+                self.ui.write_log("SYS: Selected speaker unavailable — using system default.")
+                stream = _open_spk(None)
 
-            with _mic_stream:
-                print("[JARVIS] 🎤 Mic stream open — bate 2 palmas ou pressione Ctrl+Shift+J")
-                while True:
-                    await asyncio.sleep(0.1)
-        except Exception as e:
-            print(f"[JARVIS] ❌ Mic: {e}")
-            raise
-
-    def _offline_mode(self):
-        if self._offline is None:
-            from core.offline import OfflineMode
-            self._offline = OfflineMode(
-                ui=self.ui, run_tool=self._offline_run_tool,
-                asst_name=lambda: self._asst_name,
-                need_name=lambda: self._wake_enabled)
-        return self._offline
-
-    def _offline_run_tool(self, name: str, args: dict, say) -> str:
-        if name == "system_status":
-            return str(get_system_status())
-        if self._action_registry.has(name):
-            ctx = {"player": self.ui, "speak": say, "response": None, "session_memory": None}
-            return self._action_registry.run(name, args, ctx) or "Done."
-        return f"Unknown tool: {name}"
-
-    async def _ensure_network(self):
-        from core import offline as off
-        if not off.auto_enabled():
-            return
-        loop = asyncio.get_running_loop()
-        forced = self._net_fail >= 3                       
-        ms = None if forced else await loop.run_in_executor(None, off.probe)
-        if off.good(ms):
-            return
-        om = self._offline_mode()
-        om.start()
-        t0 = time.monotonic()
-        ok_in_a_row = 0
-        try:
-            while not self._shutdown_event.is_set():
-                await asyncio.sleep(6)
-                if forced and time.monotonic() - t0 < 30:
-                    continue
-                ms = await loop.run_in_executor(None, off.probe)
-                ok_in_a_row = ok_in_a_row + 1 if off.good(ms) else 0
-                if ok_in_a_row >= 2:                       
-                    break
-        finally:
-            om.stop(back_online=not self._shutdown_event.is_set())
-            self._net_fail = 0
-
-    async def _watch_link(self):
-        from core import offline as off
-        loop = asyncio.get_running_loop()
-        strikes = 0
-        while True:
-            await asyncio.sleep(8)
-            if not off.auto_enabled():
-                continue
-            ms = await loop.run_in_executor(None, off.probe)
-            strikes = 0 if off.good(ms) else strikes + 1
-            if strikes >= 3:
-                raise off.LinkDown("link too poor")
-
-    async def _grab_camera(self, loop) -> tuple[bytes, str]:
-        fresh = not self.ui.camera_is_open()
-        self.ui.start_camera_stream()
-        if fresh:
-            await asyncio.sleep(0.7)                  
-        for _ in range(40):
-            data = await loop.run_in_executor(None, self.ui.grab_camera_jpeg)
-            if data:
-                return data, "image/jpeg"
-            await asyncio.sleep(0.1)
-        return await loop.run_in_executor(None, _capture_camera)
-
-    async def _flush_pending_vision(self) -> bool:
-        if not (self._pending_vision and self.session):
-            return False
-
-        import base64 as _b64
-        img_b, mime_t, question, angle = self._pending_vision
-        self._pending_vision = None
-        b64 = _b64.b64encode(img_b).decode("ascii")
-        print(f"[Vision] 📤 {len(img_b):,} bytes (angle={angle}) → main session")
-
-        src = ("[IMAGE SOURCE: WEBCAM]" if angle == "camera"
-               else "[IMAGE SOURCE: SCREEN CAPTURE]")
-        hint = ""
-        if angle == "camera":
-            hint = ("\n[If the picture shows a board, paper or notebook with a handwritten or printed task "
-                    "(maths, physics, code, a question), read it carefully and, when the user asks, solve it: "
-                    "say the key steps briefly and the final answer, in the user's language. If something is "
-                    "unreadable, say which part and ask to rewrite it larger.]")
-        await self.session.send_client_content(
-            turns={"role": "user", "parts": [
-                {"inline_data": {"mime_type": mime_t, "data": b64}},
-                {"text": f"{src}{hint}\n\n{question}"},
-            ]},
-            turn_complete=True,
-        )
-
-        if self._vision_cam_active:
-            self._vision_cam_active    = False
-            self._vision_close_pending = True
-        else:
-            self._vision_busy = False
-        return True
-
-    async def _receive_audio(self):
-        print("[JARVIS] 👂 Recv started")
-        out_buf, in_buf = [], []
-
-        try:
-            while True:
-                async for response in self.session.receive():
-
-                    _sru = getattr(response, "session_resumption_update", None)
-                    if _sru is not None:
-                        if getattr(_sru, "resumable", False) and getattr(_sru, "new_handle", None):
-                            if self._resume_handle is None:
-                                print("[JARVIS] 🔗 Session resumption armed")
-                            self._resume_handle = _sru.new_handle
-
-                    if response.data:
-                        if self._interrupted:
-                            pass
-                        else:
-                            if self._turn_done_event and self._turn_done_event.is_set():
-                                self._turn_done_event.clear()
-                            _audio_data = response.data
-                            _SLICE = 2400
-                            for _i in range(0, len(_audio_data), _SLICE):
-                                self.audio_in_queue.put_nowait(_audio_data[_i : _i + _SLICE])
-
-                    if response.server_content:
-                        sc = response.server_content
-
-                        if sc.output_transcription and sc.output_transcription.text:
-                            txt = _clean_transcript(sc.output_transcription.text)
-                            if txt and not _is_repeat_chunk(txt, out_buf):
-                                out_buf.append(txt)
-                                self._visemes.feed_text(txt)
-
-                        if sc.input_transcription and sc.input_transcription.text:
-                            txt = _clean_transcript(sc.input_transcription.text)
-                            if txt:
-                                in_buf.append(txt)
-                                self._last_user_speech = time.monotonic()
-
-                        if sc.turn_complete:
-                            if self._turn_done_event:
-                                self._turn_done_event.set()
-
-                            if self._interrupted:
-                                self._interrupted = False
-                                in_buf  = []
-                                out_buf = []
-                                self._visemes.reset()
-                                continue
-
-                            full_in = " ".join(in_buf).strip()
-                            if full_in:
-                                self._last_out_logged = ""
-                                self.ui.write_log(f"You: {full_in}")
-                                self._session_log.append(f"User: {full_in}")
-                                if self._dashboard:
-                                    asyncio.create_task(self._dashboard.broadcast({
-                                        "type": "log", "speaker": "user",
-                                        "text": full_in,
-                                        "ts": datetime.now().isoformat(),
-                                    }))
-                            in_buf = []
-
-                            full_out = " ".join(out_buf).strip()
-                            if full_out and len(full_out) >= _REPEAT_MIN and self._last_out_logged:
-                                if full_out in self._last_out_logged:
-                                    full_out = ""
-                            if full_out:
-                                self._last_out_logged = full_out
-                                self.ui.write_log(f"{self._asst_name}: {full_out}")
-                                self._session_log.append(f"{self._asst_name}: {full_out}")
-                                if self._dashboard:
-                                    asyncio.create_task(self._dashboard.broadcast({
-                                        "type": "log", "speaker": "jarvis",
-                                        "text": full_out,
-                                        "ts": datetime.now().isoformat(),
-                                    }))
-                            out_buf = []
-
-                            if self._vision_close_pending:
-                                self._vision_close_pending = False   
-                                self._vision_busy = False            
-
-                    if response.tool_call:
-                        fn_responses = []
-                        for fc in response.tool_call.function_calls:
-                            print(f"[JARVIS] 📞 {fc.name}")
-                            fr = await self._execute_tool(fc)
-                            fn_responses.append(fr)
-                        await self.session.send_tool_response(
-                            function_responses=fn_responses
-                        )
-                        await self._flush_pending_vision()
-        except Exception as e:
-            from core import offline as _off
-            if not _off.is_network_error(e):               
-                print(f"[JARVIS] ❌ Recv: {e}")
-                traceback.print_exc()
-            raise
-
-    async def _play_audio(self):
-        print("[JARVIS] 🔊 Play started")
-
-        _spk_name = get_output_device()
-        _spk_dev  = audio_devices.resolve(_spk_name, "output")
-        if _spk_dev is not None:
-            print("[JARVIS] 🔊 Custom output device selected")
-
-        def _open_spk(dev):
-            st = sd.RawOutputStream(
-                samplerate=RECEIVE_SAMPLE_RATE,
-                channels=CHANNELS,
-                dtype="int16",
-                blocksize=CHUNK_SIZE,
-                device=dev,
-            )
-            st.start()
-            return st
-
-        try:
-            stream = _open_spk(_spk_dev)
-        except Exception as _e:
-            if _spk_dev is None:
-                raise
-            print("[JARVIS] ⚠️  Selected output device failed to open — using default")
-            self.ui.write_log("SYS: Selected speaker unavailable — using system default.")
-            stream = _open_spk(None)
-
-        try:
-            lat = float(getattr(stream, "latency", 0.0) or 0.0)
-            if 0.0 < lat < 1.0:
-                self._out_latency = lat
-            print(f"[JARVIS] 🔊 Output latency {self._out_latency*1000:.0f} ms "
-                  f"→ echo tail {(self._out_latency + _TAIL_MARGIN)*1000:.0f} ms")
-        except Exception:
-            pass
-
-        try:
-            while True:
-                try:
-                    chunk = await asyncio.wait_for(
-                        self.audio_in_queue.get(),
-                        timeout=0.1
-                    )
-                except asyncio.TimeoutError:
-                    if (
-                        self._turn_done_event
-                        and self._turn_done_event.is_set()
-                        and self.audio_in_queue.empty()
-                    ):
-                        self.set_speaking(False)
-                        self._turn_done_event.clear()
-                    continue
-
-                self.set_speaking(True)
-
-                batch = bytearray(chunk)
-                while len(batch) < 9600:
-                    try:
-                        batch.extend(self.audio_in_queue.get_nowait())
-                    except asyncio.QueueEmpty:
-                        break
-
-                try:
-                    pcm = np.frombuffer(bytes(batch), dtype=np.int16)
-                    hop = _VIS_HOP / RECEIVE_SAMPLE_RATE
-                    frames = _pcm_visemes(pcm, sr=RECEIVE_SAMPLE_RATE)
-                    now = time.time()
-                    horizon = self._out_latency + _CURSOR_SLACK
-                    if not (now <= self._play_cursor <= now + horizon):
-                        self._play_cursor = now + _FIRST_SOUND
-                    at = self._play_cursor
-                    self._play_cursor += pcm.size / RECEIVE_SAMPLE_RATE
-                    if frames:
-                        frames = self._visemes.frames(frames, hop)
-                        self.ui.push_visemes(frames, hop, at)
-                        self._out_level = max(f[0] for f in frames)
-                        self._echo.note_output(pcm, RECEIVE_SAMPLE_RATE,
-                                               self._out_level)
-                    else:
-                        lvl = _pcm_level(pcm)
-                        self.ui.set_audio_level(lvl)
-                        self._out_level = lvl
-                        self._echo.note_output(pcm, RECEIVE_SAMPLE_RATE, lvl)
-                except Exception:
-                    pass
-
-                try:
-                    await asyncio.to_thread(stream.write, bytes(batch))
-                except (RuntimeError, asyncio.CancelledError):
-                    break
-        except Exception as e:
-            print(f"[JARVIS] ❌ Play: {e}")
-            raise
-        finally:
-            self.set_speaking(False)
-            stream.stop()
-            stream.close()
-
-    async def _send_startup_briefing(self) -> None:
-        memory   = load_memory()
-        identity = memory.get("identity", {})
-
-        def _val(k: str) -> str:
-            e = identity.get(k, {})
-            return (e.get("value", "") if isinstance(e, dict) else str(e)).strip()
-
-        lang = _val("language")
-        name = _val("name")
-        time_str = datetime.now().strftime("%H:%M")
-
-        loop = asyncio.get_event_loop()
-        news_future = loop.run_in_executor(None, _fetch_news_sync, "top world news today")
-
-        await asyncio.sleep(0.3)
-        if not self.session:
-            return
-
-        lang_clause = (f" Speak this greeting in {lang}, then follow the "
-                       f"user's own language from their first reply onward."
-                       if lang else "")
-        name_clause = f" Address the user as {name}." if name else ""
-
-        last = await asyncio.to_thread(pop_last_session)
-        session_clause = ""
-        if last:
             try:
-                _delta = (datetime.now() - datetime.strptime(last["date"], "%Y-%m-%d")).days
-                _when  = "earlier today" if _delta == 0 else ("yesterday" if _delta == 1 else f"{_delta} days ago")
+                lat = float(getattr(stream, "latency", 0.0) or 0.0)
+                if 0.0 < lat < 1.0:
+                    self._out_latency = lat
+                print(f"[JARVIS] 🔊 Output latency {self._out_latency*1000:.0f} ms "
+                      f"→ echo tail {(self._out_latency + _TAIL_MARGIN)*1000:.0f} ms")
             except Exception:
-                _when = "last time"
-            session_clause = (
-                f" Also briefly and naturally mention that {_when}: {last['summary']}"
-            )
+                pass
 
-        p1 = (
-            f"Greet the user warmly, mention it is {time_str}, and say you are fetching today's news now.{session_clause} "
-            f"Keep it to 2 short sentences max. Do not call any tools.{lang_clause}{name_clause}"
-        )
-
-        if self._turn_done_event:
-            self._turn_done_event.clear()
-
-        await self.session.send_client_content(
-            turns={"role": "user", "parts": [{"text": p1}]},
-            turn_complete=True,
-        )
-        print("[JARVIS] Briefing phase 1 (greeting) sent.")
-
-        async def _deliver_news():
             try:
-                lang_str = (f" Speak in {lang} unless the user has since "
-                            f"spoken another language, in which case use theirs."
-                            if lang else "")
-
-                news_done   = asyncio.wrap_future(news_future)
-                turn_waited = False
-                if self._turn_done_event:
+                while True:
                     try:
-                        await asyncio.wait_for(self._turn_done_event.wait(), timeout=6.0)
-                        turn_waited = True
+                        chunk = await asyncio.wait_for(
+                            self.audio_in_queue.get(),
+                            timeout=0.1
+                        )
                     except asyncio.TimeoutError:
-                        pass
+                        if (
+                            self._turn_done_event
+                            and self._turn_done_event.is_set()
+                            and self.audio_in_queue.empty()
+                        ):
+                            self.set_speaking(False)
+                            self._turn_done_event.clear()
+                        continue
 
-                if turn_waited:
-                    await asyncio.sleep(0.8)
-                else:
-                    await asyncio.sleep(1.0)
+                    self.set_speaking(True)
 
-                try:
-                    news_text = await asyncio.wait_for(news_done, timeout=8.0)
-                except Exception as e:
-                    self.ui.write_log(f"SYS: News fetch timed out/failed: {e!r}")
-                    news_text = ""
+                    batch = bytearray(chunk)
+                    while len(batch) < 9600:
+                        try:
+                            batch.extend(self.audio_in_queue.get_nowait())
+                        except asyncio.QueueEmpty:
+                            break
 
-                if not self.session:
-                    return
-
-                failed = (not news_text) or news_text.startswith(
-                    ("No news found", "Search failed", "Please provide")
-                )
-                if not failed:
-                    self.ui.show_content("NEWS — top world news today", news_text)
-
-                    p2 = (
-                        f"[BRIEFING] Here are today's top news headlines:\n{news_text}\n\n"
-                        "Pick ONE headline, summarise it in one sentence, then say the full list "
-                        f"is displayed on screen. Do not call any tools.{lang_str}"
-                    )
-                else:
-                    self.ui.write_log(
-                        f"SYS: News unavailable — backend returned: {news_text[:120]!r}"
-                    )
-                    p2 = (
-                        "News headlines could not be fetched right now. "
-                        f"Let the user know briefly.{lang_str}"
-                    )
-
-                await self.session.send_client_content(
-                    turns={"role": "user", "parts": [{"text": p2}]},
-                    turn_complete=True,
-                )
-                print("[JARVIS] Briefing phase 2 (news) sent.")
-            except Exception as e:
-                print(f"[Briefing] Phase 2 error: {e}")
-                print(f"[JARVIS] Briefing phase 2 failed: {e}")
-                self.ui.write_log("SYS: Could not fetch the news for the briefing.")
-
-        asyncio.create_task(_deliver_news())
-
-    async def _save_session_summary(self) -> None:
-        log = self._session_log
-        if len(log) < 3:
-            return
-        self._session_log = []
-
-        memory = load_memory()
-        lang_entry = memory.get("identity", {}).get("language", {})
-        lang = (lang_entry.get("value", "") if isinstance(lang_entry, dict) else str(lang_entry)).strip()
-        lang = lang or "English"
-
-        convo = "\n".join(log[-40:])
-        prompt = (
-            f"Summarize this conversation in 1-2 sentences in {lang}. "
-            "Focus on what the user accomplished or discussed. "
-            "Output ONLY the summary text, nothing else:\n\n" + convo
-        )
-        try:
-            from core import gemini
-            summary = await asyncio.to_thread(
-                gemini.text, prompt, gemini.SMART, None, 30_000,
-            )
-            if summary:
-                save_session_summary(summary, lang)
-        except Exception as e:
-            print(f"[Memory] ⚠️ Session summary failed: {e}")
-
-    async def _run_system_monitor(self) -> None:
-        while True:
-            await asyncio.sleep(10)
-            alert = await asyncio.to_thread(self._sys_monitor.check)
-            if not alert or not self.session or not self._awake:
-                continue
-            with self._speaking_lock:
-                speaking = self._is_speaking
-            if speaking or (time.monotonic() - self._last_user_speech) < 10:
-                continue
-            try:
-                await self.session.send_client_content(
-                    turns={"role": "user", "parts": [{"text": alert}]},
-                    turn_complete=True,
-                )
-            except Exception as e:
-                print(f"[Monitor] ⚠️ Could not send alert: {e}")
-
-    async def _run_background_monitor(self) -> None:
-        await asyncio.sleep(300)
-        while True:
-            if self.session and self._awake:
-                with self._speaking_lock:
-                    speaking = self._is_speaking
-                recent_speech = (time.monotonic() - self._last_user_speech) < 30
-                if not speaking and not recent_speech:
                     try:
-                        alerts = await asyncio.to_thread(monitor_check_all)
-                        memory = load_memory()
-                        lang_e = memory.get("identity", {}).get("language", {})
-                        lang   = (lang_e.get("value", "") if isinstance(lang_e, dict) else str(lang_e)).strip() or "English"
-                        for alert in alerts:
-                            msg = (
-                                f"{alert}\n\n"
-                                f"Inform the user about this development naturally in {lang}. "
-                                "One brief sentence only."
-                            )
-                            await self.session.send_client_content(
-                                turns={"role": "user", "parts": [{"text": msg}]},
-                                turn_complete=True,
-                            )
-                            print("[JARVIS] Monitor alert sent.")
-                            await asyncio.sleep(6)
-                    except Exception as e:
-                        print(f"[Monitor] ⚠️ Background check error: {e}")
-            await asyncio.sleep(1800)
-
-    async def _run_proactive_mode(self) -> None:
-        while True:
-            await asyncio.sleep(60)
-
-            if not self.session or not self._awake:
-                continue
-
-            with self._speaking_lock:
-                speaking = self._is_speaking
-            if speaking:
-                continue
-
-            if not self._proactive.should_trigger(self._last_user_speech):
-                continue
-
-            self._proactive.mark_triggered()
-
-            try:
-                memory       = await asyncio.to_thread(load_memory)
-                monitors     = await asyncio.to_thread(list_monitors)
-                recent_turns = self._session_log[-8:] if self._session_log else []
-                prompt = self._proactive.build_prompt(
-                    memory       = memory,
-                    monitors     = monitors or None,
-                    recent_turns = recent_turns or None,
-                )
-                await self.session.send_client_content(
-                    turns={"role": "user", "parts": [{"text": prompt}]},
-                    turn_complete=True,
-                )
-                print("[JARVIS] Proactive check-in.")
-            except Exception as e:
-                print(f"[Proactive] ⚠️ {e}")
-
-    async def _relay_phone_audio(self) -> None:
-        q = self._dashboard._phone_audio_queue
-        while True:
-            try:
-                chunk = await asyncio.wait_for(q.get(), timeout=1.0)
-            except asyncio.TimeoutError:
-                self._phone_active = False
-                continue
-            self._phone_active = True
-            with self._speaking_lock:
-                speaking = self._is_speaking
-            if not speaking and not self.ui.muted:
-                try:
-                    self.out_queue.put_nowait(chunk)
-                except asyncio.QueueFull:
-                    pass
-
-    def _on_phone_connected(self, client_ip: str | None = None) -> None:
-        self.ui.write_log("SYS: Phone connected via Remote Dashboard.")
-        try:
-            self.ui.notify_phone_connected()
-        except Exception:
-            pass
-
-
-    def _on_phone_ui_command(self, action: str, value: str) -> None:
-        def work():
-            try:
-                if action == "disconnect_all":
-                    if not self._dashboard:
-                        self.ui.write_log("[Telefone] O painel remoto não está ativo.")
-                        return
-                    count = self._dashboard.disconnect_devices_sync()
-                    self.ui.write_log(
-                        f"[Telefone] Pareamentos revogados; {count} conexão(ões) encerrada(s)."
-                    )
-                    return
-                from actions.phone_control import run
-                self.ui.write_log(f"[Telefone] {run(action, value)}")
-            except Exception as e:
-                self.ui.write_log(f"[Phone] {action} failed: {e}")
-        threading.Thread(target=work, daemon=True).start()
-
-    async def _process_dashboard_commands(self) -> None:
-        while True:
-            try:
-                text = await asyncio.wait_for(
-                    self._dashboard._command_queue.get(), timeout=0.5
-                )
-                if not text:
-                    continue
-                if isinstance(text, str) and text.startswith("[phone_result]"):
-                    result = text[len("[phone_result]"):].strip()
-                    self.ui.write_log(f"[Telefone] {result}")
-                    if self._dashboard:
-                        await self._dashboard.broadcast({"type": "phone_action_result", "text": result})
-                    continue
-                if getattr(self.ui, "locked", False):
-                    self.ui.write_log("SYS: Remote command ignored — Jarvis is locked.")
-                    await self._dashboard.broadcast({
-                        "type": "reply", "text": "O Jarvis está bloqueado. Desbloqueie-o no PC para continuar."
-                    })
-                    continue
-                if isinstance(text, str) and text.strip().casefold() == "tocar minha música favorita":
-                    try:
-                        result = await asyncio.get_running_loop().run_in_executor(None, self._play_favorite_music)
-                        await self._dashboard.broadcast({"type": "reply", "text": result})
-                    except Exception as exc:
-                        await self._dashboard.broadcast({"type": "reply", "text": f"Falha ao tocar a música: {exc}"})
-                    continue
-                if isinstance(text, str) and text.strip().upper().startswith("[PC_CONTROL]"):
-                    cmd = text.split("]", 1)[-1].strip()
-                    from core import pc_remote
-                    result = await asyncio.get_running_loop().run_in_executor(None, pc_remote.run, cmd)
-                    self.ui.write_log(f"[Phone] {result}")
-                    try:
-                        await self._dashboard.broadcast({"type": "sys", "text": result})
+                        pcm = np.frombuffer(bytes(batch), dtype=np.int16)
+                        hop = _VIS_HOP / RECEIVE_SAMPLE_RATE
+                        frames = _pcm_visemes(pcm, sr=RECEIVE_SAMPLE_RATE)
+                        now = time.time()
+                        horizon = self._out_latency + _CURSOR_SLACK
+                        if not (now <= self._play_cursor <= now + horizon):
+                            self._play_cursor = now + _FIRST_SOUND
+                        at = self._play_cursor
+                        self._play_cursor += pcm.size / RECEIVE_SAMPLE_RATE
+                        if frames:
+                            frames = self._visemes.frames(frames, hop)
+                            self.ui.push_visemes(frames, hop, at)
+                            self._out_level = max(f[0] for f in frames)
+                            self._echo.note_output(pcm, RECEIVE_SAMPLE_RATE,
+                                                   self._out_level)
+                        else:
+                            lvl = _pcm_level(pcm)
+                            self.ui.set_audio_level(lvl)
+                            self._out_level = lvl
+                            self._echo.note_output(pcm, RECEIVE_SAMPLE_RATE, lvl)
                     except Exception:
                         pass
-                    continue
-                for _ in range(80):
-                    if self.session:
+
+                    try:
+                        await asyncio.to_thread(stream.write, bytes(batch))
+                    except (RuntimeError, asyncio.CancelledError):
                         break
-                    await asyncio.sleep(0.1)
-                if self.session:
-                    if (self._wake_enabled or self._ambient_triggers is not None) and not self._awake:
-                        self.wake(reason="comando remoto")
-                    await self.session.send_client_content(
-                        turns={"role": "user", "parts": [{"text": text}]},
-                        turn_complete=True,
-                    )
-                    self.ui.write_log(f"[Web]: {text}")
-                else:
-                    await self._dashboard.broadcast({
-                        "type": "reply",
-                        "text": "O Jarvis ainda está conectando ao serviço de IA. Tente novamente em instantes."
-                    })
-            except asyncio.TimeoutError:
-                pass
             except Exception as e:
-                print(f"[Dashboard] Command error: {e}")
-                await asyncio.sleep(0.5)
+                print(f"[JARVIS] ❌ Play: {e}")
+                raise
+            finally:
+                self.set_speaking(False)
+                stream.stop()
+                stream.close()
+    async def _send_startup_briefing(self) -> None:
+            memory   = load_memory()
+            identity = memory.get("identity", {})
 
-    def stop(self):
-        if self._ambient_triggers is not None:
-            self._ambient_triggers.stop()
-        self._shutdown_event.set()
-        if self._pc_audio_capture is not None:
-            try:
-                self._pc_audio_capture.stop()
-                self._pc_audio_capture.close()
-            except Exception:
-                pass
-            self._pc_audio_capture = None
-        loop=self._loop; task=self._run_task
-        if loop is not None and task is not None and not task.done() and not loop.is_closed():
-            try: loop.call_soon_threadsafe(task.cancel)
-            except RuntimeError: pass
+            def _val(k: str) -> str:
+                e = identity.get(k, {})
+                return (e.get("value", "") if isinstance(e, dict) else str(e)).strip()
 
-    async def run(self):
-        self._loop = asyncio.get_running_loop()
-        self._run_task = asyncio.current_task()
-        self._reconnect_event = asyncio.Event()
-        
-        # Música favorita NÃO inicia automaticamente (só sob comando explícito).
+            lang = _val("language")
+            name = _val("name")
+            time_str = datetime.now().strftime("%H:%M")
 
-        from core import offline as _off
-        _off.quiet_network_logs()
-        _default_exc_handler = self._loop.get_exception_handler()
+            loop = asyncio.get_event_loop()
+            news_future = loop.run_in_executor(None, _fetch_news_sync, "top world news today")
 
-        def _quiet_loop_errors(lp, ctx):                    
-            exc = ctx.get("exception")
-            if exc is not None and _off.is_network_error(exc):
+            await asyncio.sleep(0.3)
+            if not self.session:
                 return
-            if _default_exc_handler:
-                _default_exc_handler(lp, ctx)
-            else:
-                lp.default_exception_handler(ctx)
-        self._loop.set_exception_handler(_quiet_loop_errors)
 
-        confirm_gate.bind(
-            show = self.ui.show_confirm,
-            hide = self.ui.hide_confirm,
-            log  = self.ui.write_log,
-        )
-        set_trim_notifier(self.ui.write_log)
+            lang_clause = (f" Speak this greeting in {lang}, then follow the "
+                           f"user's own language from their first reply onward."
+                           if lang else "")
+            name_clause = f" Address the user as {name}." if name else ""
 
-        try:                                                 
-            from core import nudges as _nudges
-            from memory.config_manager import load_api_keys as _load_keys
-            _nudges.ENGINE = _nudges.Nudges(
-                notify=self.ui.notify,
-                speak=self.speak,
-                busy=lambda: bool(self._is_speaking),
-                cfg_fn=lambda: (_load_keys() or {}).get("nudges"),
-                state_path=BASE_DIR / "memory" / "nudges_state.json")
-            _nudges.ENGINE.start()
-        except Exception as _e:                              
-            print(f"[JARVIS] nudges: {_e}")
-
-        audio_devices.configure(SEND_SAMPLE_RATE, RECEIVE_SAMPLE_RATE)
-
-        audio_devices.prefetch()
-
-        try:
-            from dashboard.server import DashboardServer, get_active_dashboard
-            import dashboard.server as _dash_mod
-            self._dashboard = DashboardServer()
-            self._dashboard.set_connect_callback(self._on_phone_connected)
-            self._dashboard.set_control_callback(self.ui.request_remote_control)
-            self._dashboard.set_theme_callback(self.ui._win.request_pwa_theme)
-            self.ui.on_remote_state_update = self._dashboard.update_ui_state
-            self._dashboard.set_phone_event_callback(self.ui.phone_event)
-            self.ui.on_phone_command = self._on_phone_ui_command
-            self.ui.set_phone_link_provider(lambda: (self._dashboard.get_url(), self._dashboard.fingerprint()))
-            def _on_frame(b64):
+            last = await asyncio.to_thread(pop_last_session)
+            session_clause = ""
+            if last:
                 try:
-                    from PyQt6.QtCore import QMetaObject, Qt, Q_ARG
-                    self.ui.show_phone_screen_frame(b64)
+                    _delta = (datetime.now() - datetime.strptime(last["date"], "%Y-%m-%d")).days
+                    _when  = "earlier today" if _delta == 0 else ("yesterday" if _delta == 1 else f"{_delta} days ago")
                 except Exception:
-                    pass
-            self._dashboard.set_screen_frame_callback(_on_frame)
-            try:
-                self._dashboard._loop = asyncio.get_running_loop()
-            except Exception:
-                pass
-            try:
-                from core.audio_stream_server import open_loopback
-                self._pc_audio_capture = open_loopback(
-                    Path(__file__).resolve().parent,
-                    self._dashboard.send_pc_audio,
-                    logger=lambda msg: self.ui.write_log("SYS: " + msg))
-                self._dashboard._pc_audio_available = self._pc_audio_capture is not None
-                if self._pc_audio_capture is not None:
-                    self._dashboard._pc_audio_channels = int(self._pc_audio_capture.channels)
-            except Exception as exc:
-                print(f"[Dashboard] Áudio de saída indisponível: {exc}")
-            _dash_mod._ACTIVE_DASHBOARD = self._dashboard
-            asyncio.create_task(self._dashboard.serve())
-            asyncio.create_task(self._process_dashboard_commands())
-        except Exception as e:
-            print(f"[Dashboard] Disabled: {e}")
-            self._dashboard = None
-
-        while not self._shutdown_event.is_set():
-            try:
-                await self._ensure_network()                
-                print("[JARVIS] Connecting...")
-                self.ui.set_state("THINKING")
-                _resumed_with = self._resume_handle is not None
-                config = self._build_config()
-
-                client = genai.Client(
-                    api_key=_get_api_key(),
-                    http_options={"api_version": "v1alpha" if self._enhanced_live else "v1beta"}
+                    _when = "last time"
+                session_clause = (
+                    f" Also briefly and naturally mention that {_when}: {last['summary']}"
                 )
 
-                async with (
-                    client.aio.live.connect(model=LIVE_MODEL, config=config) as session,
-                    asyncio.TaskGroup() as tg,
-                ):
-                    self.session          = session
-                    self.audio_in_queue   = asyncio.Queue()
-                    self.out_queue        = asyncio.Queue(maxsize=200)
-                    self._turn_done_event = asyncio.Event()
+            p1 = (
+                f"Greet the user warmly, mention it is {time_str}, and say you are fetching today's news now.{session_clause} "
+                f"Keep it to 2 short sentences max. Do not call any tools.{lang_clause}{name_clause}"
+            )
 
-                    self._pending_vision       = None
-                    self._vision_cam_active    = False
-                    self._vision_close_pending = False
-                    self._vision_busy          = False
-                    self._vision_last_time     = 0.0
-                    self._interrupted          = False
+            if self._turn_done_event:
+                self._turn_done_event.clear()
 
-                    print("[JARVIS] Connected.")
-                    self._net_fail = 0
-                    self._offline_mode().prepare_async()    
-                    if _resumed_with:
-                        self.ui.write_log("SYS: Reconnected — conversation restored.")
+            await self.session.send_client_content(
+                turns={"role": "user", "parts": [{"text": p1}]},
+                turn_complete=True,
+            )
+            print("[JARVIS] Briefing phase 1 (greeting) sent.")
 
-                    if self.is_background or self._wake_enabled or self._ambient_triggers is not None:
-                        if self._wake_enabled:
-                            self._ensure_wake_detector()
-                        self._awake = False
-                        self.ui.set_state("SLEEPING")
-                        if self.is_background:
-                            msg = "SYS: JARVIS em segundo plano (standby). Aguardando 2 palmas ou “Vamos Acordar” / “Acorda Jarvis”..."
-                            print("[JARVIS] " + msg)
-                            self.ui.write_log(msg)
-                            # hide() DEVE rodar na thread da UI — chamar daqui derruba o Qt
-                            try:
-                                from PyQt6.QtCore import QTimer, QMetaObject, Qt
-                                win = self.ui._win
-                                try:
-                                    QMetaObject.invokeMethod(win, "hide", Qt.ConnectionType.QueuedConnection)
-                                except Exception:
-                                    QTimer.singleShot(0, win.hide)
-                            except Exception as hide_exc:
-                                print(f"[JARVIS] Não foi possível ocultar a janela: {hide_exc}")
-                        else:
-                            msg = "SYS: JARVIS online — diga “Vamos Acordar” / “Olá Jarvis” ou bata 2 palmas para ativar."
-                            print("[JARVIS] " + msg)
-                            self.ui.write_log(msg)
+            async def _deliver_news():
+                try:
+                    lang_str = (f" Speak in {lang} unless the user has since "
+                                f"spoken another language, in which case use theirs."
+                                if lang else "")
+
+                    news_done   = asyncio.wrap_future(news_future)
+                    turn_waited = False
+                    if self._turn_done_event:
+                        try:
+                            await asyncio.wait_for(self._turn_done_event.wait(), timeout=6.0)
+                            turn_waited = True
+                        except asyncio.TimeoutError:
+                            pass
+
+                    if turn_waited:
+                        await asyncio.sleep(0.8)
                     else:
-                        self._awake = True
-                        self.ui.set_state("LISTENING")
-                        self.ui.write_log("SYS: JARVIS online.")
+                        await asyncio.sleep(1.0)
 
-                    if self._dashboard:
-                        await self._dashboard.broadcast({"type": "status", "state": "active"})
+                    try:
+                        news_text = await asyncio.wait_for(news_done, timeout=8.0)
+                    except Exception as e:
+                        self.ui.write_log(f"SYS: News fetch timed out/failed: {e!r}")
+                        news_text = ""
 
-                    self._reconnect_event.clear()
-                    tg.create_task(self._watch_reconnect())
-                    tg.create_task(self._watch_link())
-                    tg.create_task(self._send_realtime())
-                    tg.create_task(self._listen_audio())
-                    tg.create_task(self._receive_audio())
-                    tg.create_task(self._play_audio())
-                    tg.create_task(self._run_system_monitor())
-                    tg.create_task(self._run_background_monitor())
-                    tg.create_task(self._run_proactive_mode())
-                    tg.create_task(self._run_sleep_watch())
-                    print("[JARVIS] Sessão ao vivo ativa — mic e gatilhos em execução (não feche esta janela do terminal).")
-                    if self._dashboard:
-                        tg.create_task(self._relay_phone_audio())
+                    if not self.session:
+                        return
 
-                    if not self._briefing_sent and get_brief_enabled() and self._awake:
-                        self._briefing_sent = True
-                        tg.create_task(self._send_startup_briefing())
-
-            except asyncio.CancelledError:
-                if self._shutdown_event.is_set():
-                    self.ui.write_log("SYS: Shutdown requested; live session tasks are stopping.")
-                    break
-                raise
-            except KeyboardInterrupt:
-                raise
-            except SystemExit:
-                raise
-            except BaseException as e:
-                if _is_reconnect_signal(e):
-                    print("[JARVIS] Voluntary reconnect requested.")
-                    if not _keep_context_of(e):
-                        self._resume_handle = None
-                    self._conn_backoff = 0
-                    continue
-
-                if _off.is_network_error(e):
-                    self._net_fail += 1
-                    self._conn_backoff = 2
-                    self.set_speaking(False)
-                    await asyncio.sleep(1)
-                    continue
-
-                if _resumed_with and (
-                    "resum" in str(e).lower()
-                    or "handle" in str(e).lower()
-                    or "INVALID_ARGUMENT" in str(e)
-                    or "NOT_FOUND" in str(e)
-                ):
-                    print("[JARVIS] 🔗 Resumption handle rejected — starting a fresh session")
-                    self.ui.write_log("SYS: Could not restore the conversation — starting fresh.")
-                    self._resume_handle = None
-                    self._conn_backoff = 0
-                    continue
-
-                err_str = str(e)
-                print(f"[JARVIS] Error ({type(e).__name__}): {e}")
-                traceback.print_exc()
-
-                if self._tuned_live and (
-                    "INVALID_ARGUMENT" in err_str
-                    or "Unknown name" in err_str
-                    or "unexpected keyword" in err_str
-                    or "realtime_input" in err_str.lower()
-                    or "media_resolution" in err_str.lower()
-                    or "thinking" in err_str.lower()
-                ):
-                    self._tuned_live = False
-                    print("[JARVIS] Live tuning rejected — reconnecting without it.")
-                    continue
-
-                if self._enhanced_live and (
-                    "INVALID_ARGUMENT" in err_str
-                    or "proactiv" in err_str.lower()
-                    or "Unknown name" in err_str
-                    or "unexpected keyword" in err_str
-                ):
-                    self._enhanced_live = False
-                    self.ui.write_log(
-                        "SYS: Proactive audio unavailable — reconnecting without it."
+                    failed = (not news_text) or news_text.startswith(
+                        ("No news found", "Search failed", "Please provide")
                     )
-                    continue
+                    if not failed:
+                        self.ui.show_content("NEWS — top world news today", news_text)
 
-                if "API key not valid" in err_str or "1007" in err_str:
-                    self.ui.write_log("ERR: API key invalid — please re-enter your key.")
-                    self.ui.set_state("SLEEPING")
-                    self.ui.prompt_reconfig()
-                    while not self.ui._win._ready:
-                        await asyncio.sleep(1)
-                    print("[JARVIS] New API key saved — reconnecting...")
-                    _conn_backoff = 3
-                    continue
+                        p2 = (
+                            f"[BRIEFING] Here are today's top news headlines:\n{news_text}\n\n"
+                            "Pick ONE headline, summarise it in one sentence, then say the full list "
+                            f"is displayed on screen. Do not call any tools.{lang_str}"
+                        )
+                    else:
+                        self.ui.write_log(
+                            f"SYS: News unavailable — backend returned: {news_text[:120]!r}"
+                        )
+                        p2 = (
+                            "News headlines could not be fetched right now. "
+                            f"Let the user know briefly.{lang_str}"
+                        )
 
-                is_net_err = any(k in err_str for k in (
-                    "TimeoutError", "timed out", "getaddrinfo", "CancelledError",
-                    "ConnectionRefusedError", "OSError", "Cannot connect",
-                ))
-                if is_net_err:
-                    _conn_backoff = min(getattr(self, "_conn_backoff", 3) * 2, 60)
-                    self._conn_backoff = _conn_backoff
-                    self.ui.write_log(
-                        f"NET: Connection failed — retrying in {_conn_backoff}s. "
-                        "(a VPN may be required)"
+                    await self.session.send_client_content(
+                        turns={"role": "user", "parts": [{"text": p2}]},
+                        turn_complete=True,
                     )
+                    print("[JARVIS] Briefing phase 2 (news) sent.")
+                except Exception as e:
+                    print(f"[Briefing] Phase 2 error: {e}")
+                    print(f"[JARVIS] Briefing phase 2 failed: {e}")
+                    self.ui.write_log("SYS: Could not fetch the news for the briefing.")
+
+            asyncio.create_task(_deliver_news())
+    async def _save_session_summary(self) -> None:
+            log = self._session_log
+            if len(log) < 3:
+                return
+            self._session_log = []
+
+            memory = load_memory()
+            lang_entry = memory.get("identity", {}).get("language", {})
+            lang = (lang_entry.get("value", "") if isinstance(lang_entry, dict) else str(lang_entry)).strip()
+            lang = lang or "English"
+
+            convo = "\n".join(log[-40:])
+            prompt = (
+                f"Summarize this conversation in 1-2 sentences in {lang}. "
+                "Focus on what the user accomplished or discussed. "
+                "Output ONLY the summary text, nothing else:\n\n" + convo
+            )
+            try:
+                from core import gemini
+                summary = await asyncio.to_thread(
+                    gemini.text, prompt, gemini.SMART, None, 30_000,
+                )
+                if summary:
+                    save_session_summary(summary, lang)
+            except Exception as e:
+                print(f"[Memory] ⚠️ Session summary failed: {e}")
+    async def _run_system_monitor(self) -> None:
+            while True:
+                await asyncio.sleep(10)
+                alert = await asyncio.to_thread(self._sys_monitor.check)
+                if not alert or not self.session or not self._awake:
+                    continue
+                with self._speaking_lock:
+                    speaking = self._is_speaking
+                if speaking or (time.monotonic() - self._last_user_speech) < 10:
+                    continue
+                try:
+                    await self.session.send_client_content(
+                        turns={"role": "user", "parts": [{"text": alert}]},
+                        turn_complete=True,
+                    )
+                except Exception as e:
+                    print(f"[Monitor] ⚠️ Could not send alert: {e}")
+    async def _run_background_monitor(self) -> None:
+            await asyncio.sleep(300)
+            while True:
+                if self.session and self._awake:
+                    with self._speaking_lock:
+                        speaking = self._is_speaking
+                    recent_speech = (time.monotonic() - self._last_user_speech) < 30
+                    if not speaking and not recent_speech:
+                        try:
+                            alerts = await asyncio.to_thread(monitor_check_all)
+                            memory = load_memory()
+                            lang_e = memory.get("identity", {}).get("language", {})
+                            lang   = (lang_e.get("value", "") if isinstance(lang_e, dict) else str(lang_e)).strip() or "English"
+                            for alert in alerts:
+                                msg = (
+                                    f"{alert}\n\n"
+                                    f"Inform the user about this development naturally in {lang}. "
+                                    "One brief sentence only."
+                                )
+                                await self.session.send_client_content(
+                                    turns={"role": "user", "parts": [{"text": msg}]},
+                                    turn_complete=True,
+                                )
+                                print("[JARVIS] Monitor alert sent.")
+                                await asyncio.sleep(6)
+                        except Exception as e:
+                            print(f"[Monitor] ⚠️ Background check error: {e}")
+                await asyncio.sleep(1800)
+    async def _run_proactive_mode(self) -> None:
+            while True:
+                await asyncio.sleep(60)
+
+                if not self.session or not self._awake:
+                    continue
+
+                with self._speaking_lock:
+                    speaking = self._is_speaking
+                if speaking:
+                    continue
+
+                if not self._proactive.should_trigger(self._last_user_speech):
+                    continue
+
+                self._proactive.mark_triggered()
+
+                try:
+                    memory       = await asyncio.to_thread(load_memory)
+                    monitors     = await asyncio.to_thread(list_monitors)
+                    recent_turns = self._session_log[-8:] if self._session_log else []
+                    prompt = self._proactive.build_prompt(
+                        memory       = memory,
+                        monitors     = monitors or None,
+                        recent_turns = recent_turns or None,
+                    )
+                    await self.session.send_client_content(
+                        turns={"role": "user", "parts": [{"text": prompt}]},
+                        turn_complete=True,
+                    )
+                    print("[JARVIS] Proactive check-in.")
+                except Exception as e:
+                    print(f"[Proactive] ⚠️ {e}")
+    async def _relay_phone_audio(self) -> None:
+            q = self._dashboard._phone_audio_queue
+            while True:
+                try:
+                    chunk = await asyncio.wait_for(q.get(), timeout=1.0)
+                except asyncio.TimeoutError:
+                    self._phone_active = False
+                    continue
+                self._phone_active = True
+                with self._speaking_lock:
+                    speaking = self._is_speaking
+                if not speaking and not self.ui.muted:
+                    try:
+                        self.out_queue.put_nowait(chunk)
+                    except asyncio.QueueFull:
+                        pass
+    def _on_phone_connected(self, client_ip: str | None = None) -> None:
+            self.ui.write_log("SYS: Phone connected via Remote Dashboard.")
+            try:
+                self.ui.notify_phone_connected()
+            except Exception:
+                pass
+
+    def _on_phone_ui_command(self, action: str, value: str) -> None:
+            def work():
+                try:
+                    if action == "disconnect_all":
+                        if not self._dashboard:
+                            self.ui.write_log("[Telefone] O painel remoto não está ativo.")
+                            return
+                        count = self._dashboard.disconnect_devices_sync()
+                        self.ui.write_log(
+                            f"[Telefone] Pareamentos revogados; {count} conexão(ões) encerrada(s)."
+                        )
+                        return
+                    from actions.phone_control import run
+                    self.ui.write_log(f"[Telefone] {run(action, value)}")
+                except Exception as e:
+                    self.ui.write_log(f"[Phone] {action} failed: {e}")
+            threading.Thread(target=work, daemon=True).start()
+    async def _process_dashboard_commands(self) -> None:
+            while True:
+                try:
+                    text = await asyncio.wait_for(
+                        self._dashboard._command_queue.get(), timeout=0.5
+                    )
+                    if not text:
+                        continue
+                    if isinstance(text, str) and text.startswith("[phone_result]"):
+                        result = text[len("[phone_result]"):].strip()
+                        self.ui.write_log(f"[Telefone] {result}")
+                        if self._dashboard:
+                            await self._dashboard.broadcast({"type": "phone_action_result", "text": result})
+                        continue
+                    if getattr(self.ui, "locked", False):
+                        self.ui.write_log("SYS: Remote command ignored — Jarvis is locked.")
+                        await self._dashboard.broadcast({
+                            "type": "reply", "text": "O Jarvis está bloqueado. Desbloqueie-o no PC para continuar."
+                        })
+                        continue
+                    if isinstance(text, str) and text.strip().casefold() == "tocar minha música favorita":
+                        try:
+                            result = await asyncio.get_running_loop().run_in_executor(None, self._play_favorite_music)
+                            await self._dashboard.broadcast({"type": "reply", "text": result})
+                        except Exception as exc:
+                            await self._dashboard.broadcast({"type": "reply", "text": f"Falha ao tocar a música: {exc}"})
+                        continue
+                    if isinstance(text, str) and text.strip().upper().startswith("[PC_CONTROL]"):
+                        cmd = text.split("]", 1)[-1].strip()
+                        from core import pc_remote
+                        result = await asyncio.get_running_loop().run_in_executor(None, pc_remote.run, cmd)
+                        self.ui.write_log(f"[Phone] {result}")
+                        try:
+                            await self._dashboard.broadcast({"type": "sys", "text": result})
+                        except Exception:
+                            pass
+                        continue
+                    for _ in range(80):
+                        if self.session:
+                            break
+                        await asyncio.sleep(0.1)
+                    if self.session:
+                        if (self._wake_enabled or self._ambient_triggers is not None) and not self._awake:
+                            self.wake(reason="comando remoto")
+                        await self.session.send_client_content(
+                            turns={"role": "user", "parts": [{"text": text}]},
+                            turn_complete=True,
+                        )
+                        self.ui.write_log(f"[Web]: {text}")
+                    else:
+                        await self._dashboard.broadcast({
+                            "type": "reply",
+                            "text": "O Jarvis ainda está conectando ao serviço de IA. Tente novamente em instantes."
+                        })
+                except asyncio.TimeoutError:
+                    pass
+                except Exception as e:
+                    print(f"[Dashboard] Command error: {e}")
+                    await asyncio.sleep(0.5)
+    def stop(self):
+            if self._ambient_triggers is not None:
+                self._ambient_triggers.stop()
+            self._shutdown_event.set()
+            if self._pc_audio_capture is not None:
+                try:
+                    self._pc_audio_capture.stop()
+                    self._pc_audio_capture.close()
+                except Exception:
+                    pass
+                self._pc_audio_capture = None
+            loop=self._loop; task=self._run_task
+            if loop is not None and task is not None and not task.done() and not loop.is_closed():
+                try: loop.call_soon_threadsafe(task.cancel)
+                except RuntimeError: pass
+    async def run(self):
+            self._loop = asyncio.get_running_loop()
+            self._run_task = asyncio.current_task()
+            self._reconnect_event = asyncio.Event()
+        
+            # Música favorita NÃO inicia automaticamente (só sob comando explícito).
+
+            from core import offline as _off
+            _off.quiet_network_logs()
+            _default_exc_handler = self._loop.get_exception_handler()
+
+            def _quiet_loop_errors(lp, ctx):                    
+                exc = ctx.get("exception")
+                if exc is not None and _off.is_network_error(exc):
+                    return
+                if _default_exc_handler:
+                    _default_exc_handler(lp, ctx)
                 else:
-                    self._conn_backoff = 3
-            finally:
-                self.session = None
-                if len(self._session_log) >= 3:
-                    asyncio.create_task(self._save_session_summary())
+                    lp.default_exception_handler(ctx)
+            self._loop.set_exception_handler(_quiet_loop_errors)
 
-            self.set_speaking(False)
-            self.ui.set_state("SLEEPING")
+            confirm_gate.bind(
+                show = self.ui.show_confirm,
+                hide = self.ui.hide_confirm,
+                log  = self.ui.write_log,
+            )
+            set_trim_notifier(self.ui.write_log)
 
-            if self._dashboard:
-                await self._dashboard.broadcast({"type": "status", "state": "sleeping"})
+            try:                                                 
+                from core import nudges as _nudges
+                from memory.config_manager import load_api_keys as _load_keys
+                _nudges.ENGINE = _nudges.Nudges(
+                    notify=self.ui.notify,
+                    speak=self.speak,
+                    busy=lambda: bool(self._is_speaking),
+                    cfg_fn=lambda: (_load_keys() or {}).get("nudges"),
+                    state_path=BASE_DIR / "memory" / "nudges_state.json")
+                _nudges.ENGINE.start()
+            except Exception as _e:                              
+                print(f"[JARVIS] nudges: {_e}")
 
-            delay = getattr(self, "_conn_backoff", 3)
-            print(f"[JARVIS] Reconnecting in {delay}s...")
-            await asyncio.sleep(delay)
+            audio_devices.configure(SEND_SAMPLE_RATE, RECEIVE_SAMPLE_RATE)
+
+            audio_devices.prefetch()
+
+            try:
+                from dashboard.server import DashboardServer, get_active_dashboard
+                import dashboard.server as _dash_mod
+                self._dashboard = DashboardServer()
+                self._dashboard.set_connect_callback(self._on_phone_connected)
+                self._dashboard.set_control_callback(self.ui.request_remote_control)
+                self._dashboard.set_theme_callback(self.ui._win.request_pwa_theme)
+                self.ui.on_remote_state_update = self._dashboard.update_ui_state
+                self._dashboard.set_phone_event_callback(self.ui.phone_event)
+                self.ui.on_phone_command = self._on_phone_ui_command
+                self.ui.set_phone_link_provider(lambda: (self._dashboard.get_url(), self._dashboard.fingerprint()))
+                def _on_frame(b64):
+                    try:
+                        from PyQt6.QtCore import QMetaObject, Qt, Q_ARG
+                        self.ui.show_phone_screen_frame(b64)
+                    except Exception:
+                        pass
+                self._dashboard.set_screen_frame_callback(_on_frame)
+                try:
+                    self._dashboard._loop = asyncio.get_running_loop()
+                except Exception:
+                    pass
+                try:
+                    from core.audio_stream_server import open_loopback
+                    self._pc_audio_capture = open_loopback(
+                        Path(__file__).resolve().parent,
+                        self._dashboard.send_pc_audio,
+                        logger=lambda msg: self.ui.write_log("SYS: " + msg))
+                    self._dashboard._pc_audio_available = self._pc_audio_capture is not None
+                    if self._pc_audio_capture is not None:
+                        self._dashboard._pc_audio_channels = int(self._pc_audio_capture.channels)
+                except Exception as exc:
+                    print(f"[Dashboard] Áudio de saída indisponível: {exc}")
+                _dash_mod._ACTIVE_DASHBOARD = self._dashboard
+                asyncio.create_task(self._dashboard.serve())
+                asyncio.create_task(self._process_dashboard_commands())
+            except Exception as e:
+                print(f"[Dashboard] Disabled: {e}")
+                self._dashboard = None
+
+            while not self._shutdown_event.is_set():
+                try:
+                    await self._ensure_network()                
+                    print("[JARVIS] Connecting...")
+                    self.ui.set_state("THINKING")
+                    _resumed_with = self._resume_handle is not None
+                    config = self._build_config()
+
+                    client = genai.Client(
+                        api_key=_get_api_key(),
+                        http_options={"api_version": "v1alpha" if self._enhanced_live else "v1beta"}
+                    )
+
+                    async with (
+                        client.aio.live.connect(model=LIVE_MODEL, config=config) as session,
+                        asyncio.TaskGroup() as tg,
+                    ):
+                        self.session          = session
+                        self.audio_in_queue   = asyncio.Queue()
+                        self.out_queue        = asyncio.Queue(maxsize=200)
+                        self._turn_done_event = asyncio.Event()
+
+                        self._pending_vision       = None
+                        self._vision_cam_active    = False
+                        self._vision_close_pending = False
+                        self._vision_busy          = False
+                        self._vision_last_time     = 0.0
+                        self._interrupted          = False
+
+                        print("[JARVIS] Connected.")
+                        self._net_fail = 0
+                        self._offline_mode().prepare_async()    
+                        if _resumed_with:
+                            self.ui.write_log("SYS: Reconnected — conversation restored.")
+
+                        if self.is_background or self._wake_enabled or self._ambient_triggers is not None:
+                            if self._wake_enabled:
+                                self._ensure_wake_detector()
+                            self._awake = False
+                            self.ui.set_state("SLEEPING")
+                            if self.is_background:
+                                msg = "SYS: JARVIS em segundo plano (standby). Aguardando 2 palmas ou “Vamos Acordar” / “Acorda Jarvis”..."
+                                print("[JARVIS] " + msg)
+                                self.ui.write_log(msg)
+                                # hide() DEVE rodar na thread da UI — chamar daqui derruba o Qt
+                                try:
+                                    from PyQt6.QtCore import QTimer, QMetaObject, Qt
+                                    win = self.ui._win
+                                    try:
+                                        QMetaObject.invokeMethod(win, "hide", Qt.ConnectionType.QueuedConnection)
+                                    except Exception:
+                                        QTimer.singleShot(0, win.hide)
+                                except Exception as hide_exc:
+                                    print(f"[JARVIS] Não foi possível ocultar a janela: {hide_exc}")
+                            else:
+                                msg = "SYS: JARVIS online — diga “Vamos Acordar” / “Olá Jarvis” ou bata 2 palmas para ativar."
+                                print("[JARVIS] " + msg)
+                                self.ui.write_log(msg)
+                        else:
+                            self._awake = True
+                            self.ui.set_state("LISTENING")
+                            self.ui.write_log("SYS: JARVIS online.")
+
+                        if self._dashboard:
+                            await self._dashboard.broadcast({"type": "status", "state": "active"})
+
+                        self._reconnect_event.clear()
+                        tg.create_task(self._watch_reconnect())
+                        tg.create_task(self._watch_link())
+                        tg.create_task(self._send_realtime())
+                        tg.create_task(self._listen_audio())
+                        tg.create_task(self._receive_audio())
+                        tg.create_task(self._play_audio())
+                        tg.create_task(self._run_system_monitor())
+                        tg.create_task(self._run_background_monitor())
+                        tg.create_task(self._run_proactive_mode())
+                        tg.create_task(self._run_sleep_watch())
+                        print("[JARVIS] Sessão ao vivo ativa — mic e gatilhos em execução (não feche esta janela do terminal).")
+                        if self._dashboard:
+                            tg.create_task(self._relay_phone_audio())
+
+                        if not self._briefing_sent and get_brief_enabled() and self._awake:
+                            self._briefing_sent = True
+                            tg.create_task(self._send_startup_briefing())
+
+                except asyncio.CancelledError:
+                    if self._shutdown_event.is_set():
+                        self.ui.write_log("SYS: Shutdown requested; live session tasks are stopping.")
+                        break
+                    raise
+                except KeyboardInterrupt:
+                    raise
+                except SystemExit:
+                    raise
+                except BaseException as e:
+                    if _is_reconnect_signal(e):
+                        print("[JARVIS] Voluntary reconnect requested.")
+                        if not _keep_context_of(e):
+                            self._resume_handle = None
+                        self._conn_backoff = 0
+                        continue
+
+                    if _off.is_network_error(e):
+                        self._net_fail += 1
+                        self._conn_backoff = 2
+                        self.set_speaking(False)
+                        await asyncio.sleep(1)
+                        continue
+
+                    if _resumed_with and (
+                        "resum" in str(e).lower()
+                        or "handle" in str(e).lower()
+                        or "INVALID_ARGUMENT" in str(e)
+                        or "NOT_FOUND" in str(e)
+                    ):
+                        print("[JARVIS] 🔗 Resumption handle rejected — starting a fresh session")
+                        self.ui.write_log("SYS: Could not restore the conversation — starting fresh.")
+                        self._resume_handle = None
+                        self._conn_backoff = 0
+                        continue
+
+                    err_str = str(e)
+                    print(f"[JARVIS] Error ({type(e).__name__}): {e}")
+                    traceback.print_exc()
+
+                    if self._tuned_live and (
+                        "INVALID_ARGUMENT" in err_str
+                        or "Unknown name" in err_str
+                        or "unexpected keyword" in err_str
+                        or "realtime_input" in err_str.lower()
+                        or "media_resolution" in err_str.lower()
+                        or "thinking" in err_str.lower()
+                    ):
+                        self._tuned_live = False
+                        print("[JARVIS] Live tuning rejected — reconnecting without it.")
+                        continue
+
+                    if self._enhanced_live and (
+                        "INVALID_ARGUMENT" in err_str
+                        or "proactiv" in err_str.lower()
+                        or "Unknown name" in err_str
+                        or "unexpected keyword" in err_str
+                    ):
+                        self._enhanced_live = False
+                        self.ui.write_log(
+                            "SYS: Proactive audio unavailable — reconnecting without it."
+                        )
+                        continue
+
+                    if "API key not valid" in err_str or "1007" in err_str:
+                        self.ui.write_log("ERR: API key invalid — please re-enter your key.")
+                        self.ui.set_state("SLEEPING")
+                        self.ui.prompt_reconfig()
+                        while not self.ui._win._ready:
+                            await asyncio.sleep(1)
+                        print("[JARVIS] New API key saved — reconnecting...")
+                        _conn_backoff = 3
+                        continue
+
+                    is_net_err = any(k in err_str for k in (
+                        "TimeoutError", "timed out", "getaddrinfo", "CancelledError",
+                        "ConnectionRefusedError", "OSError", "Cannot connect",
+                    ))
+                    if is_net_err:
+                        _conn_backoff = min(getattr(self, "_conn_backoff", 3) * 2, 60)
+                        self._conn_backoff = _conn_backoff
+                        self.ui.write_log(
+                            f"NET: Connection failed — retrying in {_conn_backoff}s. "
+                            "(a VPN may be required)"
+                        )
+                    else:
+                        self._conn_backoff = 3
+                finally:
+                    self.session = None
+                    if len(self._session_log) >= 3:
+                        asyncio.create_task(self._save_session_summary())
+
+                self.set_speaking(False)
+                self.ui.set_state("SLEEPING")
+
+                if self._dashboard:
+                    await self._dashboard.broadcast({"type": "status", "state": "sleeping"})
+
+                delay = getattr(self, "_conn_backoff", 3)
+                print(f"[JARVIS] Reconnecting in {delay}s...")
+                await asyncio.sleep(delay)
 
 def _install_memory_tuning(app):
     def _settle():
