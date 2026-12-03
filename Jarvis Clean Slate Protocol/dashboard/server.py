@@ -665,6 +665,7 @@ class DashboardServer:
     def __init__(self):
         self._tailscale_ip, self._tailscale_dns = _tailscale_info()
         self._ip                          = self._tailscale_ip or _local_ip()
+        self._pwa_master_password = os.environ.get("JARVIS_APP_PASSWORD", "123gui834").strip()
         self._tokens: set[str]            = set()
         self._token_keys: dict[str, str]  = {}
         self._aes_cache:  dict[str, bytes]= {}
@@ -681,8 +682,14 @@ class DashboardServer:
         self._tls_magicdns                = False
         self._pending_keys: dict[str, float] = {}
         self._device_sessions: dict[str, dict] = {}
+        self._device_sessions_path = BASE_DIR / "config" / "paired_devices.json"
+        self._device_session_hashes = self._load_device_session_hashes()
         self._last_screen_frame = None
         self._phone_audio_queue: asyncio.Queue    = asyncio.Queue(maxsize=200)
+        self._pc_audio_clients: set[WebSocket] = set()
+        self._pc_audio_channels = 2
+        self._pc_audio_available = False
+        self._theme_callback = None
         self._shared_files: dict[str, tuple[Path, str, float]] = {}   # token -> (path, name, expiry)
         self.last_call: dict               = {}
         self._uploads_dir                 = UPLOADS_DIR
@@ -697,6 +704,40 @@ class DashboardServer:
         key = ''.join(secrets.choice(_KEY_CHARS) for _ in range(6))
         self._pending_keys[key] = now + expiry_secs
         return key
+
+    @staticmethod
+    def _device_digest(device_token: str) -> str:
+        return hashlib.sha256(device_token.encode("utf-8")).hexdigest()
+
+    def _load_device_session_hashes(self) -> set[str]:
+        try:
+            data = json.loads(self._device_sessions_path.read_text(encoding="utf-8"))
+            values = data.get("tokens", []) if isinstance(data, dict) else []
+            return {v for v in values if isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)}
+        except (OSError, ValueError, TypeError):
+            return set()
+
+    def _save_device_session_hashes(self) -> None:
+        try:
+            path = self._device_sessions_path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temp = path.with_suffix(".json.tmp")
+            temp.write_text(json.dumps({"version": 1, "tokens": sorted(self._device_session_hashes)}, indent=2), encoding="utf-8")
+            os.replace(temp, path)
+            try: os.chmod(path, 0o600)
+            except OSError: pass
+        except OSError as exc:
+            print(f"[Dashboard] Não foi possível salvar os pareamentos: {exc}")
+
+    def _remember_device_token(self, device_token: str, session_key: str) -> None:
+        self._device_sessions[device_token] = {"session_key": session_key}
+        self._device_session_hashes.add(self._device_digest(device_token))
+        self._save_device_session_hashes()
+
+    def _forget_device_token(self, device_token: str) -> None:
+        self._device_sessions.pop(device_token, None)
+        self._device_session_hashes.discard(self._device_digest(device_token))
+        self._save_device_session_hashes()
 
     @staticmethod
     def _ssl_enabled() -> bool:
@@ -730,6 +771,24 @@ class DashboardServer:
 
     def set_control_callback(self, callback) -> None:
         self._control_callback = callback
+
+    def set_theme_callback(self, callback) -> None:
+        self._theme_callback = callback
+
+    def send_pc_audio(self, pcm: bytes) -> None:
+        loop = getattr(self, "_loop", None)
+        if loop is None or not loop.is_running() or not self._pc_audio_clients:
+            return
+        loop.call_soon_threadsafe(lambda: asyncio.create_task(self._broadcast_pc_audio(pcm)))
+
+    async def _broadcast_pc_audio(self, pcm: bytes) -> None:
+        stale = set()
+        for client in tuple(self._pc_audio_clients):
+            try:
+                await client.send_bytes(pcm)
+            except Exception:
+                stale.add(client)
+        self._pc_audio_clients.difference_update(stale)
 
     def update_ui_state(self, state: str, label: str, audio_level: float = 0.0) -> None:
         try:
@@ -880,6 +939,38 @@ class DashboardServer:
             print(f"[Dashboard] send_to_phones_sync failed: {e}")
             return 0
 
+    async def disconnect_devices(self) -> int:
+        """Revoga pareamentos persistentes e encerra todas as conexões móveis."""
+        clients = set(self._clients) | set(self._pc_audio_clients)
+        notice = {"type": "disconnect", "text": "Conexão encerrada pelo Jarvis no computador."}
+        for ws in tuple(clients):
+            try: await ws.send_json(notice)
+            except Exception: pass
+        self._tokens.clear()
+        self._token_keys.clear()
+        self._aes_cache.clear()
+        self._device_sessions.clear()
+        self._device_session_hashes.clear()
+        self._save_device_session_hashes()
+        self._shared_files.clear()
+        if clients:
+            await asyncio.gather(
+                *(ws.close(code=4003, reason="Desconectado pelo Jarvis") for ws in clients),
+                return_exceptions=True,
+            )
+        self._clients.clear()
+        self._pc_audio_clients.clear()
+        self._phone_devices.clear()
+        self._emit_phone_devices()
+        return len(clients)
+
+    def disconnect_devices_sync(self, timeout: float = 8.0) -> int:
+        """Versão thread-safe para o botão da interface PyQt."""
+        loop = getattr(self, "_loop", None)
+        if loop is None or not loop.is_running(): return 0
+        future = asyncio.run_coroutine_threadsafe(self.disconnect_devices(), loop)
+        return int(future.result(timeout=timeout) or 0)
+
     def _build_app(self) -> "FastAPI":
         app = FastAPI(docs_url=None, redoc_url=None)
 
@@ -913,37 +1004,56 @@ class DashboardServer:
 
         @app.get("/login", response_class=HTMLResponse)
         async def login_page():
-            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>")
+            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>",
+                                headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
         @app.get("/jarvis-app", response_class=HTMLResponse)
         @app.get("/app", response_class=HTMLResponse)
         async def jarvis_mobile_app():
             """Phone companion — authenticated WebSocket link to the desktop."""
-            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>")
+            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>",
+                                headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
         @app.get("/", response_class=HTMLResponse)
         async def index():
-            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>")
+            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>",
+                                headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
         @app.post("/login")
         async def login(req: Request):
-            body    = await req.json()
-            entered = str(body.get("pin") or body.get("key") or "").strip().upper()
-            now     = time.time()
-            if entered in self._pending_keys and self._pending_keys[entered] > now:
-                del self._pending_keys[entered]
+            body = await req.json()
+            credential = str(
+                body.get("password") or body.get("pin") or body.get("key") or ""
+            ).strip()
+            entered_pin = credential.upper()
+            now = time.time()
+            valid_pin = (
+                entered_pin in self._pending_keys
+                and self._pending_keys[entered_pin] > now
+            )
+            valid_password = bool(self._pwa_master_password) and secrets.compare_digest(
+                credential.casefold(), self._pwa_master_password.casefold()
+            )
+            if valid_pin or valid_password:
+                if valid_pin:
+                    del self._pending_keys[entered_pin]
+                session_key = entered_pin if valid_pin else self._pwa_master_password
                 tok = secrets.token_urlsafe(32)
                 self._tokens.add(tok)
-                self._token_keys[tok] = entered
-                self._aes_key(entered)
+                self._token_keys[tok] = session_key
+                device_token = secrets.token_urlsafe(32)
+                self._remember_device_token(device_token, session_key)
+                self._aes_key(session_key)
                 if self._connect_callback:
                     self._connect_callback()
                 asyncio.create_task(self.broadcast(
                     {"type": "sys", "text": "Conexão remota estabelecida."}
                 ))
-                return JSONResponse({"ok": True, "token": tok})
-            return JSONResponse({"ok": False, "error": "Invalid or expired key"},
-                                status_code=401)
+                return JSONResponse({"ok": True, "token": tok, "device_token": device_token})
+            return JSONResponse(
+                {"ok": False, "error": "PIN inválido/expirado ou senha incorreta."},
+                status_code=401,
+            )
 
         @app.get("/auto-login")
         async def auto_login(key: str = ""):
@@ -968,7 +1078,7 @@ class DashboardServer:
             self._tokens.add(tok)
             self._token_keys[tok] = key
             self._aes_key(key)
-            self._device_sessions[dev_tok] = {"session_key": key}
+            self._remember_device_token(dev_tok, key)
 
             if self._connect_callback:
                 self._connect_callback()
@@ -1002,9 +1112,14 @@ class DashboardServer:
             except Exception:
                 return JSONResponse({"ok": False}, status_code=400)
             dev_tok = (body.get("device_token") or "").strip()
-            if not dev_tok or dev_tok not in self._device_sessions:
+            if not dev_tok: return JSONResponse({"ok": False}, status_code=401)
+            session = self._device_sessions.get(dev_tok)
+            if session is not None:
+                session_key = session["session_key"]
+            elif self._device_digest(dev_tok) in self._device_session_hashes:
+                session_key = self._pwa_master_password
+            else:
                 return JSONResponse({"ok": False}, status_code=401)
-            session_key = self._device_sessions[dev_tok]["session_key"]
             tok = secrets.token_urlsafe(32)
             self._tokens.add(tok)
             self._token_keys[tok] = session_key
@@ -1016,14 +1131,23 @@ class DashboardServer:
             ))
             return JSONResponse({"ok": True, "token": tok, "key": session_key})
 
+        @app.post("/api/device-logout")
+        async def device_logout(req: Request):
+            if not _auth(req): return JSONResponse({"error": "Não autorizado"}, status_code=401)
+            try: body = await req.json()
+            except Exception: body = {}
+            dev_tok = str(body.get("device_token") or "").strip()
+            if dev_tok: self._forget_device_token(dev_tok)
+            tok = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
+            self._tokens.discard(tok)
+            self._token_keys.pop(tok, None)
+            return JSONResponse({"ok": True})
+
         @app.post("/api/revoke-devices")
         async def revoke_devices(req: Request):
-            """Invalidate all persistent device tokens (admin action)."""
-            if not _auth(req):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
-            count = len(self._device_sessions)
-            self._device_sessions.clear()
-            return JSONResponse({"ok": True, "revoked": count})
+            if not _auth(req): return JSONResponse({"error": "Não autorizado"}, status_code=401)
+            count = await self.disconnect_devices()
+            return JSONResponse({"ok": True, "revoked_connections": count})
 
         @app.post("/api/command")
         async def command(req: Request):
@@ -1056,6 +1180,14 @@ class DashboardServer:
             except Exception:
                 payload["cpu"] = None
                 payload["memory"] = None
+            try:
+                import pynvml
+                pynvml.nvmlInit()
+                gpu = pynvml.nvmlDeviceGetUtilizationRates(pynvml.nvmlDeviceGetHandleByIndex(0))
+                payload["gpu"] = float(gpu.gpu)
+                pynvml.nvmlShutdown()
+            except Exception:
+                payload["gpu"] = None
             payload["connected_devices"] = len(self._clients)
             return JSONResponse(payload, headers={"Cache-Control": "no-store"})
 
@@ -1068,7 +1200,7 @@ class DashboardServer:
             except Exception:
                 return JSONResponse({"error": "Solicitação inválida"}, status_code=400)
             action = str(body.get("action") or "").strip().lower()
-            if action not in {"mute", "compact", "clear", "restart_audio"}:
+            if action not in {"mute", "compact", "clear", "restart_audio", "fullscreen", "screenshot", "settings", "wake"}:
                 return JSONResponse({"error": "Controle não permitido"}, status_code=400)
             if self._control_callback is None:
                 return JSONResponse({"error": "Controle indisponível"}, status_code=503)
@@ -1085,6 +1217,151 @@ class DashboardServer:
             if self._wake_callback:
                 self._wake_callback()
             return JSONResponse({"ok": True})
+
+        @app.get("/api/pwa-themes")
+        async def pwa_themes(req: Request):
+            if not _auth(req):
+                return JSONResponse({"error": "Não autorizado"}, status_code=401)
+            import colorsys
+            from ui.theme import THEMES, THEME_ORDER
+            from memory.config_manager import load_api_keys
+            cfg = load_api_keys()
+            base = {"TEXT":"#eef2ff","GREEN":"#5cffb0","AMBER":"#ffc857","RED":"#ff5c7a"}
+            palettes = {}
+            for key in THEME_ORDER:
+                item = THEMES[key]
+                color = item["accent"].lstrip("#")
+                h, sat, val = colorsys.rgb_to_hsv(*(int(color[i:i+2],16)/255 for i in (0,2,4)))
+                val = max(val, .75)
+                sat = max(sat, .28) if sat > .08 else sat
+                rgb = lambda hh, ss, vv: "#{:02x}{:02x}{:02x}".format(
+                    *(int(c*255+.5) for c in colorsys.hsv_to_rgb(hh % 1, max(0,min(1,ss)), max(0,min(1,vv)))))
+                neutral = 0.0 if sat < .08 else 1.0
+                pal = {
+                    "PRI":rgb(h,sat,val),"BG":rgb(h,.35*neutral,.06),"BG2":rgb(h,.38*neutral,.10),
+                    "PANEL":rgb(h,.40*neutral,.17),"PANEL2":rgb(h,.40*neutral,.23),
+                    "BORDER":rgb(h,.38*neutral,.32),"BORDER_B":rgb(h,.38*neutral,.48),
+                    "TEXT_MED":rgb(h,.14*neutral,.86),"TEXT_DIM":rgb(h,.24*neutral,.62),
+                    **base,
+                }
+                pal.update(item["over"])
+                palettes[key] = {
+                    "bg":pal["BG"],"bg2":pal["BG2"],"panel":pal["PANEL"],"panel2":pal["PANEL2"],
+                    "border":pal["BORDER"],"borderBright":pal["BORDER_B"],"accent":pal["PRI"],
+                    "accentSoft":pal.get("PRI_GHO",pal["PRI"]),"text":pal.get("TEXT","#eef2ff"),
+                    "muted":pal.get("TEXT_DIM","#6b74a6"),"green":pal["GREEN"],"red":pal["RED"],
+                }
+            custom = str(cfg.get("ui_color", "#3d9bff")).lower()
+            if not re.fullmatch(r"#[0-9a-f]{6}", custom): custom = "#3d9bff"
+            color = custom.lstrip("#")
+            h, sat, val = colorsys.rgb_to_hsv(*(int(color[i:i+2],16)/255 for i in (0,2,4)))
+            val = max(val, .75)
+            sat = max(sat, .28) if sat > .08 else sat
+            rgb = lambda hh, ss, vv: "#{:02x}{:02x}{:02x}".format(
+                *(int(c*255+.5) for c in colorsys.hsv_to_rgb(hh % 1, max(0,min(1,ss)), max(0,min(1,vv)))))
+            neutral = 0.0 if sat < .08 else 1.0
+            palettes["custom"] = {"bg":rgb(h,.35*neutral,.06),"bg2":rgb(h,.38*neutral,.10),
+                "panel":rgb(h,.40*neutral,.17),"panel2":rgb(h,.40*neutral,.23),
+                "border":rgb(h,.38*neutral,.32),"borderBright":rgb(h,.38*neutral,.48),
+                "accent":rgb(h,sat,val),"accentSoft":rgb(h,.7,.22),
+                "text":"#eef2ff","muted":rgb(h,.24*neutral,.62),"green":"#5cffb0","red":"#ff5c7a"}
+            catalog = [{"key": key, "label": THEMES[key]["label"], "accent": THEMES[key]["accent"]}
+                       for key in THEME_ORDER]
+            catalog.append({"key":"custom","label":"Personalizado","accent":custom})
+            return JSONResponse({"themes": catalog, "palettes": palettes,
+                                 "theme": cfg.get("ui_theme", "jarvis"),
+                                 "accent": cfg.get("ui_color", "#3d9bff")})
+
+        @app.put("/api/pwa-theme")
+        async def pwa_theme_put(req: Request):
+            if not _auth(req):
+                return JSONResponse({"error": "Não autorizado"}, status_code=401)
+            try:
+                body = await req.json()
+                theme = str(body.get("theme", "")).strip().lower()
+                accent = str(body.get("accent", "")).strip().lower()
+                from ui.theme import THEMES
+                if theme and theme not in THEMES and theme != "custom":
+                    return JSONResponse({"error": "Tema inválido"}, status_code=400)
+                if theme == "custom" and not accent:
+                    return JSONResponse({"error": "Informe uma cor personalizada"}, status_code=400)
+                if accent and not re.fullmatch(r"#[0-9a-f]{6}", accent):
+                    return JSONResponse({"error": "Cor inválida"}, status_code=400)
+                from memory.config_manager import CONFIG_FILE, _secure_write, load_api_keys
+                current = load_api_keys()
+                current["ui_theme"] = "" if theme == "custom" else theme
+                current["ui_color"] = accent or THEMES[theme]["accent"]
+                _secure_write(CONFIG_FILE, json.dumps(current, ensure_ascii=False, indent=2))
+                if self._theme_callback:
+                    self._theme_callback(theme, accent)
+                return JSONResponse({"ok": True, "theme": theme, "accent": current["ui_color"]})
+            except Exception as exc:
+                return JSONResponse({"error": f"Não foi possível aplicar o tema: {exc}"}, status_code=500)
+
+        @app.get("/api/pwa-settings")
+        async def pwa_settings_get(req: Request):
+            if not _auth(req):
+                return JSONResponse({"error": "Não autorizado"}, status_code=401)
+            from core.common_utils import project_root
+            path = project_root() / "config" / "config.json"
+            try:
+                data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+            except (OSError, ValueError):
+                data = {}
+            value = data.get("pwa_customizations", {})
+            return JSONResponse(value if isinstance(value, dict) else {})
+
+        @app.put("/api/pwa-settings")
+        async def pwa_settings_put(req: Request):
+            if not _auth(req):
+                return JSONResponse({"error": "Não autorizado"}, status_code=401)
+            body = await req.json()
+            commands = body.get("quick_commands", [])
+            if not isinstance(commands, list) or len(commands) > 20:
+                return JSONResponse({"error": "Limite de comandos inválido"}, status_code=400)
+            clean = []
+            for item in commands:
+                if not isinstance(item, dict):
+                    continue
+                label = str(item.get("label", "")).strip()[:40]
+                command = str(item.get("command", "")).strip()[:300]
+                if label and command:
+                    clean.append({"label": label, "command": command})
+            prefs = {
+                "accent": str(body.get("accent", "#3d9bff"))[:16],
+                "theme": str(body.get("theme", "jarvis"))[:24],
+                "quick_commands": clean,
+                "scripts": str(body.get("scripts", ""))[:12000],
+            }
+            from core.common_utils import project_root
+            path = project_root() / "config" / "config.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+                if not isinstance(data, dict): data = {}
+            except (OSError, ValueError):
+                data = {}
+            data["pwa_customizations"] = prefs
+            temp = path.with_suffix(".json.tmp")
+            temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+            temp.replace(path)
+            return JSONResponse({"ok": True, "settings": prefs})
+
+        @app.websocket("/ws/pc-audio")
+        async def pc_audio_ws(websocket: WebSocket, token: str = ""):
+            if not token or token not in self._tokens:
+                await websocket.close(code=4001)
+                return
+            await websocket.accept()
+            self._pc_audio_clients.add(websocket)
+            try:
+                await websocket.send_json({"type": "audio_format", "rate": 48000, "channels": self._pc_audio_channels, "encoding": "s16le", "available": self._pc_audio_available})
+                while True:
+                    await websocket.receive_text()
+            except (WebSocketDisconnect, RuntimeError):
+                pass
+            finally:
+                self._pc_audio_clients.discard(websocket)
 
         @app.websocket("/ws/phone-audio")
         async def phone_audio_ws(websocket: WebSocket, token: str = ""):
@@ -1279,6 +1556,7 @@ class DashboardServer:
             try:
                 while True:
                     data = await websocket.receive_json()
+                    if tok not in self._tokens: break
                     if data.get("type") == "command":
                         enc = data.get("enc", "")
                         t   = self._decrypt(tok, enc) if enc else (data.get("text") or "").strip()

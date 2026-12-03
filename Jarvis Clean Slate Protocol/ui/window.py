@@ -1,3 +1,4 @@
+# Auditoria: GDEV4Jarvis
 from __future__ import annotations
 
 import base64
@@ -1300,6 +1301,8 @@ class MainWindow(QMainWindow):
     _state_sig = pyqtSignal(str)
     _content_sig = pyqtSignal(str, str)
     _reconfig_sig = pyqtSignal()
+    _settings_ready_sig = pyqtSignal(int, object)
+    _pwa_theme_sig = pyqtSignal(str, str)
     _cam_stream_sig = pyqtSignal(bool)
     _cam_frame_sig = pyqtSignal(bytes)
     _cam_img_sig = pyqtSignal(object)
@@ -1404,6 +1407,8 @@ class MainWindow(QMainWindow):
         self._t0 = time.time()
         self._confirm_panel = None
         self._settings_open = False
+        self._settings_loading = False
+        self._settings_request_id = 0
         self._page = "home"
         self._settings_page = "general"
         self._last_clip = ""
@@ -1465,6 +1470,8 @@ class MainWindow(QMainWindow):
         self._wake_dl_sig.connect(self._on_wake_dl)
         self._update_sig.connect(self._on_update)
         self._toast_sig.connect(self._toast)
+        self._settings_ready_sig.connect(self._finish_settings_load)
+        self._pwa_theme_sig.connect(self._apply_pwa_theme)
         self._phone_event_sig.connect(self._on_phone_event)
         self._profile_sig.connect(self.apply_profile)
         self._tasks_sig.connect(lambda: self.dash.tasks.reload())
@@ -1630,6 +1637,14 @@ class MainWindow(QMainWindow):
         elif action == "restart_audio":
             if callable(self.on_audio_device_change):
                 self.on_audio_device_change()
+        elif action == "fullscreen":
+            self.toggle_fullscreen()
+        elif action == "screenshot":
+            self.take_screenshot()
+        elif action == "settings":
+            self.open_settings("general")
+        elif action == "wake" and callable(self.on_wake_manual):
+            self.on_wake_manual()
 
     def _remote_state(self, state: str, label: str):
         callback = self.on_remote_state_update
@@ -1749,7 +1764,7 @@ class MainWindow(QMainWindow):
         sl.addSpacing(4)
         self.ver_lbl = QLabel(f"v{APP_VERSION}")
         self.ver_lbl.setStyleSheet(f"color: {C.TEXT_MED}; font-size: 10px;")
-        self.by_lbl = QLabel("by ASDcuber521")
+        self.by_lbl = QLabel("by GDEV4Jarvis")
         self.by_lbl.setStyleSheet(f"color: {C.TEXT_DIM}; font-size: 10px; letter-spacing: 1px;")
         sl.addWidget(self.ver_lbl)
         sl.addWidget(self.by_lbl)
@@ -2212,14 +2227,58 @@ class MainWindow(QMainWindow):
     def open_settings(self, page: str = "general"):
         if self.modal.is_open():
             return
-        self._settings_open = True
         self._settings_page = page
-        panel = SettingsPanel(self)
-        panel.show_page(page)
-        self.modal.present(panel, 900, 620)
-        self._sync_nav()
+        if self._settings_loading:
+            return
+
+        self._settings_open = True
+        self._settings_loading = True
+        self._settings_request_id += 1
+        request_id = self._settings_request_id
+        self._toast("Carregando configurações…")
+
+        def preload():
+            try:
+                ui_theme.preload_settings_config()
+                error = None
+            except Exception as exc:
+                error = str(exc)
+            try:
+                self._settings_ready_sig.emit(request_id, error)
+            except RuntimeError:
+                # A janela pode ter sido fechada antes do fim da leitura.
+                pass
+
+        threading.Thread(
+            target=preload,
+            name="jarvis-settings-loader",
+            daemon=True,
+        ).start()
+
+    def _finish_settings_load(self, request_id: int, error) -> None:
+        if request_id != self._settings_request_id:
+            return
+        self._settings_loading = False
+        if not self._settings_open:
+            return
+        if error is not None:
+            self._settings_open = False
+            self._toast(f"Não foi possível carregar as configurações: {error}")
+            return
+        try:
+            panel = SettingsPanel(self, initial_page=self._settings_page)
+            self.modal.present(panel, 900, 620)
+            self._sync_nav()
+        except Exception as exc:
+            self._settings_open = False
+            self._toast(f"Erro ao abrir configurações: {exc}")
 
     def close_modal(self):
+        if self._settings_loading and not self.modal.is_open():
+            self._settings_request_id += 1
+            self._settings_loading = False
+            self._settings_open = False
+            return
         self.modal.dismiss()
 
     def _pause_scene(self, on: bool):
@@ -2234,6 +2293,8 @@ class MainWindow(QMainWindow):
     def _on_modal_closed(self):
         self._pause_scene(False)
         self._settings_open = False
+        self._settings_loading = False
+        self._settings_request_id += 1
         self._sync_nav()
 
     def set_accent(self, hx: str, save: bool = True):
@@ -2283,6 +2344,16 @@ class MainWindow(QMainWindow):
             if col and col.lower() != DEFAULT_ACCENT:
                 apply_accent(col)
         self._repaint_theme()
+
+    def request_pwa_theme(self, theme: str, accent: str = ""):
+        """Solicitação remota de tema; a alteração real ocorre na thread da UI."""
+        self._pwa_theme_sig.emit(str(theme or ""), str(accent or ""))
+
+    def _apply_pwa_theme(self, theme: str, accent: str):
+        if theme == "custom":
+            self.set_accent(accent, save=True)
+        elif theme in THEMES:
+            self.set_theme(theme)
 
     def _auto_theme_tick(self):
         """Once a minute: switch only when day turns into night or back, so a theme picked by hand is not overridden at once."""
@@ -4081,7 +4152,9 @@ class _Root:
         self._app = app
 
     def mainloop(self):
-        sys.exit(self._app.exec())
+        # Não forçar sys.exit aqui: o main.py encerra o runner no finally.
+        code = self._app.exec()
+        return code
 
 
 class JarvisUI:
@@ -4102,6 +4175,10 @@ class JarvisUI:
         object.__setattr__(self, "_app", QApplication.instance() or QApplication(sys.argv))
         self._app.setApplicationName("Jarvis")
         self._app.setFont(font(10))
+        try:
+            self._app.setQuitOnLastWindowClosed(False)
+        except Exception:
+            pass
         object.__setattr__(self, "_win", MainWindow())
         object.__setattr__(self, "root", _Root(self._app))
         self._extra: dict = {}
@@ -4257,4 +4334,4 @@ class JarvisUI:
     def quit_app(self):
         self._win._quit_sig.emit()
 
-#by ASDcuber
+#by GDEV4Jarvis

@@ -959,4 +959,4 @@ class SpacePage(QWidget):
         self._reload()
 
 
-#by ASDcuber
+#by GDEV4Jarvis

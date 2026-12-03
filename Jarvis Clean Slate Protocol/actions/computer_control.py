@@ -146,10 +146,49 @@ def _user_profile() -> dict:
     return {}
 
 def _type(text: str, interval: float = 0.03) -> str:
+    """Digita no teclado. Usa clipboard para acentos/Unicode (pt-BR)."""
     _require_pyautogui()
-    time.sleep(0.3)
-    pyautogui.typewrite(text, interval=interval)
-    return f"Typed: {text[:60]}{'…' if len(text) > 60 else ''}"
+    text = str(text or "")
+    if not text:
+        return "Nada para digitar."
+    time.sleep(0.25)
+    # ASCII puro → typewrite; resto → colar (suporta ç ã é etc.)
+    try:
+        text.encode("ascii")
+        pure_ascii = True
+    except UnicodeEncodeError:
+        pure_ascii = False
+    if pure_ascii and len(text) <= 80:
+        pyautogui.typewrite(text, interval=max(0.01, float(interval)))
+        return f"Digitado: {text[:60]}{'…' if len(text) > 60 else ''}"
+    # Clipboard + Ctrl+V (funciona com qualquer caractere)
+    if _PYPERCLIP:
+        try:
+            old = None
+            try:
+                old = pyperclip.paste()
+            except Exception:
+                pass
+            pyperclip.copy(text)
+            time.sleep(0.08)
+            paste_key = "command" if _get_os() == "mac" else "ctrl"
+            pyautogui.hotkey(paste_key, "v")
+            time.sleep(0.08)
+            if old is not None:
+                try:
+                    pyperclip.copy(old)
+                except Exception:
+                    pass
+            return f"Digitado (teclado/clipboard): {text[:60]}{'…' if len(text) > 60 else ''}"
+        except Exception as e:
+            return f"Falha ao digitar: {e}"
+    # fallback lento caractere a caractere via press se possível
+    for ch in text:
+        try:
+            pyautogui.write(ch, interval=interval)
+        except Exception:
+            pass
+    return f"Digitado (fallback): {text[:60]}{'…' if len(text) > 60 else ''}"
 
 def _smart_type(text: str, clear_first: bool = True) -> str:
     _require_pyautogui()
@@ -494,7 +533,7 @@ def computer_control(
 
 TOOL = {
     "name": "computer_control",
-    "description": "Direct computer control: type, click, hotkeys, scroll, move mouse, screenshots, find elements on screen.",
+    "description": "Direct computer control: type/smart_type (keyboard, supports Portuguese accents via paste), click, hotkeys, scroll, move mouse, screenshots, find elements on screen. Use smart_type or type when the user asks to write/type text.",
     "parameters": {
         "type": "OBJECT",
         "properties": {

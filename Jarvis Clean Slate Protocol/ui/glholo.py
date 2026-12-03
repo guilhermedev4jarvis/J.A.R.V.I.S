@@ -248,4 +248,4 @@ class GlHolo:
         finally:
             p.endNativePainting()
 
-# by ASDcuber521
+# by GDEV4Jarvis

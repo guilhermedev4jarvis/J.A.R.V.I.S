@@ -7,4 +7,4 @@ def __getattr__(name):
         return getattr(window, name)
     raise AttributeError(name)
 
-# by ASDcuber521
+# by GDEV4Jarvis

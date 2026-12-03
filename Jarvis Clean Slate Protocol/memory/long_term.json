@@ -13,6 +13,18 @@
     "workout_preference": {
       "value": "Does not want workout nudges",
       "updated": "2026-12-02"
+    },
+    "favorite_music": {
+      "value": "Back in Black by AC/DC",
+      "updated": "2026-12-02"
+    },
+    "play_favorite_method": {
+      "value": "try local favorite_music.mp3 in root, if fails use Win+R and type youtube url",
+      "updated": "2026-12-02"
+    },
+    "favorite_youtube_url": {
+      "value": "https://youtu.be/pAgnJDJN4VA?si=YR0AoT9YgOMeAbUL",
+      "updated": "2026-12-02"
     }
   },
   "projects": {},
@@ -26,7 +38,22 @@
     "workout_schedule": {
       "value": "Thursday: legs. Friday: arms and upper body.",
       "updated": "2026-12-02"
+    },
+    "futebol_schedule": {
+      "value": "Every Tuesday and Thursday at 3:10 PM",
+      "updated": "2026-12-03"
     }
   },
-  "sessions": []
+  "sessions": [
+    {
+      "date": "2026-12-03",
+      "summary": "O usuário tentou iniciar uma chamada telefônica através do JARVIS, mas foi informado de que o aplicativo não estava conectado. O assistente também mencionou informações sobre notícias atuais e um script de controle por gestos em desenvolvimento pelo usuário.",
+      "language": "Portuguese"
+    },
+    {
+      "date": "2026-12-03",
+      "summary": "O usuário buscou novas ideias para aprimorar o assistente e adicionou uma tarefa para corrigir o sistema de áudio de um PWA. Ele também questionou a capacidade do assistente de digitar e monitorar sua tela, recebendo esclarecimentos sobre as limitações e alternativas de ajuda.",
+      "language": "Portuguese"
+    }
+  ]
 }

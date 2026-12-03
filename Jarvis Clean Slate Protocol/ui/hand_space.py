@@ -2220,4 +2220,4 @@ class HandSpaceOverlay(QWidget):
         p.drawText(QRectF(r.left() + 40, r.top(), r.width() - 54, r.height()), _AL.AlignLeft | _AL.AlignVCenter, text)
 
 
-#by ASDcuber
+#by GDEV4Jarvis

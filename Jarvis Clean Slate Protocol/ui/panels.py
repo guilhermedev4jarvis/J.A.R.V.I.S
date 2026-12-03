@@ -1,3 +1,4 @@
+# Auditoria: GDEV4Jarvis
 from __future__ import annotations
 
 import threading
@@ -208,7 +209,7 @@ class SettingsPanel(GlassCard):
              ("voice", "Voice & AI", "mic"), ("gestures", "Gestures", "cube"), ("modules", "Modules", "stats"), ("face", "Face ID", "cube"), ("plugins", "Plugins", "stats"),
              ("nudges", "Nudges", "stats"), ("memory", "Memory", "chat"), ("about", "About", "home"))
 
-    def __init__(self, win, parent=None):
+    def __init__(self, win, parent=None, initial_page="general"):
         super().__init__(parent, radius=26, tint=190)
         self.win = win
         root = QHBoxLayout(self)
@@ -253,7 +254,7 @@ class SettingsPanel(GlassCard):
         self._stack = QStackedWidget()
         root.addWidget(self._stack, 1)
         self._pages: dict[str, QWidget] = {}
-        self.show_page("general")
+        self.show_page(initial_page)
 
     def _style_nav(self, cur: str):
         for k, b in self._nav.items():
@@ -992,7 +993,7 @@ class SettingsPanel(GlassCard):
 
     def _page_about(self, lay):
         w = self.win
-        lay.addWidget(_hdr(f"{w.assistant_name}", f"{APP_VERSION}  ·  by ASDcuber521"))
+        lay.addWidget(_hdr(f"{w.assistant_name}", f"{APP_VERSION}  ·  by GDEV4Jarvis"))
         try:
             from core.updater import get_local_version
             ver = get_local_version()
@@ -1085,7 +1086,7 @@ class SetupPanel(GlassCard):
         self.key.returnPressed.connect(self._go)
         lay.addWidget(go)
         lay.addStretch()
-        by = QLabel("by ASDcuber521")
+        by = QLabel("by GDEV4Jarvis")
         by.setAlignment(Qt.AlignmentFlag.AlignCenter)
         by.setStyleSheet(f"color: {C.TEXT_DIM};")
         lay.addWidget(by)
@@ -1339,4 +1340,4 @@ class RemotePanel(GlassCard):
         left = max(0, int(self._expiry - time.time()))
         self.timer.setText(f"A chave expira em {left // 60}:{left % 60:02d}")
 
-# by ASDcuber521
+# by GDEV4Jarvis

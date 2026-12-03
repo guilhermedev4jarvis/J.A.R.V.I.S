@@ -1,6 +1,16 @@
 from __future__ import annotations
 
 import os as _os
+import sys
+import os
+import webbrowser
+import subprocess
+
+# Verifica se o script foi iniciado em segundo plano com a flag de espera
+is_background = "--background" in sys.argv
+wait_trigger = "--wait-trigger" in sys.argv
+
+print(f"Modo segundo plano: {is_background}, Aguardar gatilho: {wait_trigger}")
 
 # MediaPipe / TFLite print C++ warnings ("W0000 … inference_feedback_manager.cc …") straight to stderr — keep the console clean.
 _os.environ.setdefault("GLOG_minloglevel", "3")
@@ -138,8 +148,7 @@ _LEVEL_FLOOR = 60.0
 _LEVEL_FULL  = 2600.0
 
 def _pcm_level(samples) -> float:
-    """Map a block of int16 PCM samples to a 0.0–1.0 loudness level for the HUD
-    waveform. Returns 0.0 on empty/invalid input so it can never raise."""
+    """Map a block of int16 PCM samples to a 0.0–1.0 loudness level for the HUD\n    waveform. Returns 0.0 on empty/invalid input so it can never raise."""
     try:
         x = np.asarray(samples, dtype=np.float32)
         if x.size == 0:
@@ -160,11 +169,7 @@ _FIRST_SOUND = CHUNK_SIZE / RECEIVE_SAMPLE_RATE
 _CURSOR_SLACK = 0.15
 
 def _pcm_visemes(samples, sr: int = 24000):
-    """Slice a PCM block into (level, openness, width) frames, one per 20 ms.
-
-    Returns [] on anything unexpected — the mouth falls back to loudness-only
-    articulation rather than the caller having to handle an error.
-    """
+    """Slice a PCM block into (level, openness, width) frames, one per 20 ms.\n\n    Returns [] on anything unexpected — the mouth falls back to loudness-only\n    articulation rather than the caller having to handle an error.\n    """
     try:
         x = np.asarray(samples, dtype=np.float32)
         if x.size < _VIS_WIN:
@@ -205,13 +210,6 @@ def _pcm_visemes(samples, sr: int = 24000):
         return []
 
 def _describe_tools(declarations) -> str:
-    """One line per capability, straight from the live tool declarations.
-
-    Derived rather than written down: the action and plugin registries are
-    discovered at startup, so whatever the user has installed is what the model
-    is told it can do. Adding a plugin extends this by itself, and removing one
-    stops the model from claiming an ability it no longer has.
-    """
     lines = []
     for d in declarations or ():
         try:
@@ -224,16 +222,10 @@ def _describe_tools(declarations) -> str:
             continue
         desc = " ".join(str(desc).split())
         lines.append(f"- {name}: {desc[:150]}" if desc else f"- {name}")
-    return "\n".join(lines)
+    return 
+".join(lines)"
 
 def _describe_limits(has_vision: bool, has_mic: bool) -> str:
-    """The other half of self-knowledge: what is out of reach, and why.
-
-    Derived from how the program is actually built, not from a list of refusals.
-    A model that knows its boundaries stops improvising around them, and stating
-    them as architecture rather than as rules keeps the answer honest in any
-    language.
-    """
     out = [
         "- Anything not listed above is outside your reach. Say so in one clause "
         "and offer the nearest thing you can actually do — never mime an action "
@@ -254,15 +246,10 @@ def _describe_limits(has_vision: bool, has_mic: bool) -> str:
         out.append(
             "- You hear nothing while the microphone is muted, and you cannot "
             "unmute it yourself.")
-    return "\n".join(out)
+    return 
+".join(out)"
 
 def _render_prompt(template: str, values: dict) -> str:
-    """Fill {tokens} in the prompt template.
-
-    A plain replace rather than str.format: the file is meant to be edited by
-    hand, and a stray brace in someone's own wording must never take the app
-    down at startup.
-    """
     out = template or ""
     for key, val in values.items():
         out = out.replace("{" + key + "}", str(val))
@@ -288,11 +275,6 @@ _CTRL_RE = re.compile(r"<ctrl\d+>", re.IGNORECASE)
 _REPEAT_MIN = 12
 
 def _is_repeat_chunk(txt: str, buf: list) -> bool:
-    """True if this transcript chunk has already been seen this turn.
-
-    Guards against the API re-sending the tail of a response across the several
-    turn_completes a tool-using turn produces.
-    """
     if len(txt) < _REPEAT_MIN:
         return bool(buf) and txt == buf[-1]
     joined = " ".join(buf)
@@ -495,22 +477,11 @@ TOOL_DECLARATIONS = [
 ]
 
 class _ReconnectSignal(Exception):
-    """Raised inside the session TaskGroup to force a clean, voluntary reconnect
-    (e.g. the user picked a new voice — the voice is fixed at connect time, so
-    the session must be rebuilt).
-
-    Carries `keep_context`: True for an ordinary rebuild, where the stored
-    resumption handle is replayed and the conversation continues; False when the
-    new session must genuinely start clean (see the voice-change note in
-    _on_voice_change)."""
-
     def __init__(self, keep_context: bool = True):
         super().__init__()
         self.keep_context = keep_context
 
 def _is_reconnect_signal(exc: BaseException) -> bool:
-    """True if `exc` is a _ReconnectSignal, or a(n) (Base)ExceptionGroup that
-    wraps one — TaskGroup bundles child exceptions into a group."""
     if isinstance(exc, _ReconnectSignal):
         return True
     if isinstance(exc, BaseExceptionGroup):
@@ -518,9 +489,6 @@ def _is_reconnect_signal(exc: BaseException) -> bool:
     return False
 
 def _keep_context_of(exc: BaseException) -> bool:
-    """Read `keep_context` off a reconnect signal, unwrapping the group the
-    TaskGroup put it in. Defaults to True: an unexpected shape must not silently
-    wipe the conversation."""
     if isinstance(exc, _ReconnectSignal):
         return getattr(exc, "keep_context", True)
     if isinstance(exc, BaseExceptionGroup):
@@ -568,9 +536,13 @@ class JarvisLive:
         self._reconnect_event: asyncio.Event | None = None
         self._reconnect_keep = True
 
+        self.is_background = "--background" in sys.argv
+        self.wait_trigger = "--wait-trigger" in sys.argv
+
         self._resume_handle: str | None = None
         self._turn_done_event: asyncio.Event | None = None
         self._dashboard     = None
+        self._pc_audio_capture = None
         self._briefing_sent    = False
         self._sys_monitor      = SystemMonitor()
         self._proactive        = ProactiveEngine()
@@ -600,12 +572,53 @@ class JarvisLive:
         self.ui.get_plugin_settings = self._plugin_registry.settings_schemas
         self.ui.request_say = self.plugin_say
 
-        self._net_fail         = 0            # consecutive failed Live connections (offline mode kicks in at 3)
-        self._offline          = None         # core.offline.OfflineMode, created on first use
+        self._net_fail         = 0            
+        self._offline          = None         
         self._wake_enabled     = get_wake_word_enabled()
         self._awake            = not self._wake_enabled
         self._wake_detector: WakeWordDetector | None = None
         self._wake_sleep_timeout = WAKE_SLEEP_TIMEOUT
+        self._ambient_triggers = None
+        self._startup_music_started = False
+        try:
+            from core.ambient_triggers import AmbientTriggers
+            from memory.config_manager import load_api_keys
+            cfg = load_api_keys()
+            model = cfg.get("wake_vosk_model", "")
+            model = (Path(__file__).resolve().parent / model).resolve() if model else ""
+            if model and not Path(model).is_dir():
+                print(f"[JARVIS] Modelo Vosk não encontrado em: {model}")
+                model = ""
+            self._ambient_triggers = AmbientTriggers(
+                self._on_ambient_activation, str(model) if model else "",
+                logger=lambda msg: (print(msg), self.ui.write_log("SYS: " + msg)),
+                armed=lambda: not self._awake)
+            self._ambient_triggers.start()
+            print("[JARVIS] Gatilhos de ativação (palmas / voz) ativos.")
+            try:
+                from core.screen_watch import ScreenWatch
+                self._screen_watch = ScreenWatch(logger=lambda m: print(m))
+                self._screen_watch.start()
+                print("[JARVIS] ScreenWatch ativo (intervalo em config: screen_watch_interval_sec; 0=off).")
+            except Exception as _sw:
+                print(f"[JARVIS] ScreenWatch indisponivel: {_sw}")
+
+        except Exception as exp:
+            print(f"[JARVIS] Ativação adicional indisponível: {exp}")
+
+        # Ctrl+Shift+J acorda no 2º plano (sem depender de palmas/mic)
+        try:
+            from core.global_hotkey import GlobalHotkey
+            self._bg_wake_hotkey = GlobalHotkey(
+                "ctrl+shift+j",
+                lambda: self._on_ambient_activation("hotkey Ctrl+Shift+J"),
+            )
+            if self._bg_wake_hotkey.start():
+                print("[JARVIS] Atalho global Ctrl+Shift+J ativo para acordar.")
+            else:
+                print(f"[JARVIS] Hotkey: {getattr(self._bg_wake_hotkey, 'error', 'falhou')}")
+        except Exception as _hk:
+            print(f"[JARVIS] Hotkey indisponivel: {_hk}")
 
         if get_push_to_talk_enabled():
             try:
@@ -618,12 +631,72 @@ class JarvisLive:
         self.ui.on_wake_manual   = self._ui_wake_manual
         self.ui.on_wake_install  = self._ui_wake_install
 
+    def _on_ambient_activation(self, reason: str) -> None:
+        print(f"[JARVIS] Gatilho detectado: {reason}")
+        if not self._awake:
+            self.wake(reason=reason)
+        else:
+            print("[JARVIS] Já estava acordado; gatilho ignorado.")
+
+    def _start_startup_music(self) -> None:
+        try:
+            result = self._play_favorite_music()
+            self.ui.write_log("SYS: " + result)
+        except Exception as exc:
+            self.ui.write_log(f"SYS: Não foi possível iniciar a música: {exc}")
+
+    def _play_favorite_music(self) -> str:
+        import json
+        import os
+        import webbrowser
+        from core.common_utils import project_root
+
+        root = project_root()
+        config_path = root / "config" / "api_keys.json"
+        try:
+            config = json.loads(config_path.read_text(encoding="utf-8"))
+            if not isinstance(config, dict):
+                config = {}
+        except (OSError, ValueError):
+            config = {}
+
+        music = Path(str(config.get("favorite_music") or "favorite_music.mp3")).expanduser()
+        if not music.is_absolute():
+            music = root / music
+        try:
+            if not music.is_file():
+                raise FileNotFoundError(music)
+            if hasattr(os, "startfile"):
+                os.startfile(str(music))
+            else:
+                webbrowser.open(music.resolve().as_uri(), new=2)
+            return f"Música local iniciada: {music.name}."
+        except Exception as exc:
+            try:
+                self.ui.write_log(f"SYS: Arquivo local indisponível; abrindo música online: {exc}")
+            except Exception:
+                pass
+
+        url = str(config.get("favorite_music_url") or "https://youtu.be/pAgnJDJN4VAsi=YR0AoT9YgOMeAbUL").strip()
+        if not url.startswith(("https://", "http://")):
+            url = "https://youtu.be/pAgnJDJN4VAsi=YR0AoT9YgOMeAbUL"
+        try:
+            if webbrowser.open(url, new=2):
+                return "Abri o YouTube Music / Música favorita. Selecione uma faixa para começar a tocar."
+            return "Não consegui abrir o player de música neste computador."
+        except Exception as exc:
+            message = f"Falha ao abrir o player de música: {exc}"
+            try:
+                self.ui.write_log("SYS: " + message)
+            except Exception:
+                pass
+            return message
+
     def _wake_state(self) -> dict:
         ready = bool(self._wake_detector and self._wake_detector.ready) or wake_is_ready()
         return {"enabled": self._wake_enabled, "awake": self._awake, "ready": ready}
 
     def _ensure_wake_detector(self) -> bool:
-        """Load the detector once (model loads on first start). Idempotent."""
         if self._wake_detector is None:
             self._wake_detector = WakeWordDetector(
                 on_detect=self._on_wake_detected,
@@ -635,17 +708,39 @@ class JarvisLive:
         return True
 
     def _on_wake_detected(self) -> None:
-        """Called from the detector thread when 'Hey Jarvis' is heard."""
         self.wake(reason="wake word")
 
     def wake(self, reason: str = "wake word") -> None:
+        was_background = self.is_background
+        self.is_background = False
+
         if self._awake:
             return
         self._awake = True
         self._last_user_speech = time.monotonic()
         if not self.ui.muted:
             self.ui.set_state("LISTENING")
-        self.ui.write_log(f"SYS: Awake — {reason}.")
+        print(f"[JARVIS] ACORDADO — {reason}")
+        self.ui.write_log(f"SYS: Acordado — {reason}.")
+
+        if was_background:
+            def _show_ui():
+                try:
+                    self.ui._win.show()
+                    self.ui._win.raise_()
+                    self.ui._win.activateWindow()
+                except Exception as e:
+                    print(f"[JARVIS] Falha ao exibir janela: {e}")
+            try:
+                from PyQt6.QtCore import QTimer, QMetaObject, Qt
+                try:
+                    QMetaObject.invokeMethod(self.ui._win, "show", Qt.ConnectionType.QueuedConnection)
+                    QTimer.singleShot(50, _show_ui)
+                except Exception:
+                    QTimer.singleShot(0, _show_ui)
+            except Exception as e:
+                print(f"[JARVIS] UI show agendado falhou: {e}")
+
 
     def sleep(self, reason: str = "timeout") -> None:
         if not self._awake:
@@ -653,13 +748,12 @@ class JarvisLive:
         self._awake = False
         self.set_speaking(False)
         self.ui.set_state("SLEEPING")
-        self.ui.write_log(f"SYS: Sleeping — {reason}. Say 'Hey Jarvis' to wake me.")
+        self.ui.write_log(f"SYS: Em espera — {reason}. Diga ‘Vamos Acordar’ ou bata 2 palmas.")
 
     async def _run_sleep_watch(self) -> None:
-        """Auto-sleep after the configured silence window (wake-word mode only)."""
         while True:
             await asyncio.sleep(5)
-            if not self._wake_enabled or not self._awake:
+            if not (self._wake_enabled or self._ambient_triggers is not None) or not self._awake:
                 continue
             with self._speaking_lock:
                 speaking = self._is_speaking
@@ -669,8 +763,6 @@ class JarvisLive:
                 self.sleep(reason="no speech for 2 minutes")
 
     def _ui_wake_toggle(self, enable: bool) -> str:
-        """Enable/disable wake word from the settings UI. Returns a status token:
-        'enabled' | 'disabled' | 'need_download'."""
         if enable:
             if not wake_is_ready():
                 return "need_download"
@@ -686,8 +778,7 @@ class JarvisLive:
             return "disabled"
 
     def _ui_wake_manual(self) -> None:
-        """Manual sleep/wake button in the UI."""
-        if not self._wake_enabled:
+        if not (self._wake_enabled or self._ambient_triggers is not None):
             return
         if self._awake:
             self.sleep(reason="you tapped sleep")
@@ -695,19 +786,10 @@ class JarvisLive:
             self.wake(reason="you tapped wake")
 
     def _ui_wake_install(self) -> tuple[bool, str]:
-        """Download openwakeword + the model (runs in a UI worker thread)."""
         return wake_install(logger=lambda m: print(f"[Wake] {m}"),
                             notify=lambda m: self.ui.write_log(f"SYS: {m}"))
 
     def plugin_say(self, instruction: str) -> None:
-        """
-        Thread-safe speech channel for plugins: lets a plugin ask JARVIS to
-        say something short WHILE its run() is still executing (plugins block
-        their executor thread, so they can't speak through the tool response
-        until they finish). The instruction is injected into the Live session
-        exactly like a proactive check-in; Gemini phrases it naturally in the
-        user's language. Silently a no-op when no session is connected.
-        """
         loop = getattr(self, "_loop", None)
         if not loop or not self.session:
             return
@@ -727,13 +809,6 @@ class JarvisLive:
             print(f"[PluginSay] {e}")
 
     def request_reconnect(self, keep_context: bool = True, reason: str = ""):
-        """Thread-safe: ask the run loop to tear down and rebuild the Live
-        session. Called from the Qt thread. No-op until the async loop and
-        reconnect event exist.
-
-        `keep_context=False` drops the resumption handle so the new session
-        starts empty — only for changes the server cannot apply to a resumed
-        session."""
         loop = getattr(self, "_loop", None)
         ev   = self._reconnect_event
         self._reconnect_keep   = keep_context
@@ -741,27 +816,7 @@ class JarvisLive:
         if loop and ev is not None:
             loop.call_soon_threadsafe(ev.set)
 
-    def _on_voice_change(self):
-        """Voice picker applied.
-
-        The voice is baked into the session at connect time, so a rebuild is
-        required. It is rebuilt WITHOUT the resumption handle on purpose:
-        resuming restores the server's own session state, and the safe reading
-        is that it restores the voice with it — which would make the picker
-        appear to do nothing. Losing context here is acceptable because changing
-        voice is a deliberate, rare act; losing it on a dropped packet was not."""
-        self.request_reconnect(keep_context=False, reason="new voice")
-
-    def _on_audio_device_change(self):
-        """Microphone or speaker changed. Both streams are opened inside the
-        session TaskGroup, so they can only be re-opened by rebuilding it —
-        but the conversation is kept, which is the whole reason resumption
-        landed before this feature did."""
-        self.request_reconnect(keep_context=True, reason="audio device")
-
     async def _watch_reconnect(self):
-        """Session-scoped task: when a voluntary reconnect is requested, raise a
-        signal that unwinds the TaskGroup so the run loop rebuilds the session."""
         assert self._reconnect_event is not None
         await self._reconnect_event.wait()
         self._reconnect_event.clear()
@@ -773,8 +828,14 @@ class JarvisLive:
         )
         raise _ReconnectSignal(keep_context=keep)
 
+    def _on_voice_change(self):
+        
+        self.request_reconnect(keep_context=False, reason="new voice")
+
+    def _on_audio_device_change(self):
+        self.request_reconnect(keep_context=True, reason="audio device")
+
     def _make_remote_key(self):
-        """Called from Qt main thread when user presses Remote Control."""
         if self._dashboard is None:
             self.ui.write_log(
                 "SYS: Dashboard unavailable. "
@@ -793,12 +854,12 @@ class JarvisLive:
             self.ui.write_log("SYS: Jarvis is locked — show your face or enter the PIN.")
             return
         if self._offline is not None and self._offline.active:
-            self._offline.handle_text(text)               # no internet: the local command mode answers
+            self._offline.handle_text(text)
             return
         if not self._loop or not self.session:
             return
-        if self._wake_enabled and not self._awake:
-            self.ui.write_log("SYS: I'm asleep — say 'Hey Jarvis' or tap WAKE NOW first.")
+        if (self._wake_enabled or self._ambient_triggers is not None) and not self._awake:
+            self.ui.write_log("SYS: Estou em espera. Diga “Olá Jarvis”, bata palmas duas vezes ou use o botão de ativação.")
             return
         asyncio.run_coroutine_threadsafe(
             self.session.send_client_content(
@@ -809,7 +870,6 @@ class JarvisLive:
         )
 
     def _tail_active(self) -> bool:
-        """True while the speakers may still be finishing our last sentence."""
         return time.monotonic() < self._tail_until
 
     def set_speaking(self, value: bool):
@@ -827,7 +887,6 @@ class JarvisLive:
             self.ui.set_state("LISTENING")
 
     def set_push_to_talk(self, enabled: bool) -> str:
-        """Turn hold-to-talk on or off. Returns the scope actually achieved."""
         from core.hotkey import PushToTalk
 
         self._ptt_enabled = bool(enabled)
@@ -851,10 +910,9 @@ class JarvisLive:
         return scope
 
     def _on_ptt(self, held: bool) -> None:
-        """Chord pressed or released — may arrive on the hotkey thread."""
         self._ptt_held = held
         if held:
-            if self._wake_enabled and not self._awake:
+            if (self._wake_enabled or self._ambient_triggers is not None) and not self._awake:
                 self._awake = True
                 self._last_user_speech = time.monotonic()
         try:
@@ -863,7 +921,6 @@ class JarvisLive:
             pass
 
     def interrupt(self) -> None:
-        """Stop JARVIS mid-speech: drain queued audio and open mic immediately."""
         self._interrupted = True
         q = self.audio_in_queue
         if q:
@@ -987,13 +1044,6 @@ class JarvisLive:
         return types.LiveConnectConfig(**cfg)
 
     def _tuning_config(self) -> dict:
-        """The optional knobs, kept apart so one bad field can be dropped wholesale.
-
-        Every one of these is a preview-API field. If a future model release
-        stops accepting any of them the connection fails at setup, so the run
-        loop turns `_tuned_live` off and reconnects on the plain config rather
-        than leaving the user with an assistant that will not start.
-        """
         out: dict = {}
 
         turn = get_turn_tuning()
@@ -1204,13 +1254,18 @@ class JarvisLive:
             )
 
     async def _listen_audio(self):
-        print("[JARVIS] 🎤 Mic started")
+        print("[JARVIS] 🎤 Mic started — alimentando detector de palmas")
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
-            if self._wake_enabled and not self._awake:
+            if self._ambient_triggers is not None:
+                self._ambient_triggers.feed(indata)
+            waiting_for_activation = not self._awake and (
+                self._wake_enabled or self._ambient_triggers is not None
+            )
+            if waiting_for_activation:
                 det = self._wake_detector
-                if det is not None:
+                if self._wake_enabled and det is not None:
                     det.feed(indata)
                 return
             with self._speaking_lock:
@@ -1271,14 +1326,13 @@ class JarvisLive:
                 _mic_stream = _open_mic(None)
 
             with _mic_stream:
-                print("[JARVIS] 🎤 Mic stream open")
+                print("[JARVIS] 🎤 Mic stream open — bate 2 palmas ou pressione Ctrl+Shift+J")
                 while True:
                     await asyncio.sleep(0.1)
         except Exception as e:
             print(f"[JARVIS] ❌ Mic: {e}")
             raise
 
-    # ── offline mode (no / too poor internet) ────────────────────────────────────────────────────────────────────────
     def _offline_mode(self):
         if self._offline is None:
             from core.offline import OfflineMode
@@ -1289,7 +1343,6 @@ class JarvisLive:
         return self._offline
 
     def _offline_run_tool(self, name: str, args: dict, say) -> str:
-        """Blocking: the same local tools Gemini would call, run without a session."""
         if name == "system_status":
             return str(get_system_status())
         if self._action_registry.has(name):
@@ -1298,12 +1351,11 @@ class JarvisLive:
         return f"Unknown tool: {name}"
 
     async def _ensure_network(self):
-        """Return once the line is good enough for Gemini Live. While it is not, run the offline mode (local commands)."""
         from core import offline as off
         if not off.auto_enabled():
             return
         loop = asyncio.get_running_loop()
-        forced = self._net_fail >= 3                       # the line looks fine but Live keeps failing (blocked, VPN…)
+        forced = self._net_fail >= 3                       
         ms = None if forced else await loop.run_in_executor(None, off.probe)
         if off.good(ms):
             return
@@ -1318,14 +1370,13 @@ class JarvisLive:
                     continue
                 ms = await loop.run_in_executor(None, off.probe)
                 ok_in_a_row = ok_in_a_row + 1 if off.good(ms) else 0
-                if ok_in_a_row >= 2:                       # two good checks in a row: the line is back
+                if ok_in_a_row >= 2:                       
                     break
         finally:
             om.stop(back_online=not self._shutdown_event.is_set())
             self._net_fail = 0
 
     async def _watch_link(self):
-        """While the live session runs: if the line stays too poor for ~25 s, drop the session quietly (→ offline mode)."""
         from core import offline as off
         loop = asyncio.get_running_loop()
         strikes = 0
@@ -1339,15 +1390,10 @@ class JarvisLive:
                 raise off.LinkDown("link too poor")
 
     async def _grab_camera(self, loop) -> tuple[bytes, str]:
-        """A frame for the model from the SAME capture the on-screen preview uses.
-
-        Opening the webcam a second time (what `_capture_camera` does) fights the live view for the device and
-        costs ~0.5 s of warm-up; the preview already has a fresh frame, so take that one. Falls back to a direct
-        capture only if the live view produces nothing."""
         fresh = not self.ui.camera_is_open()
         self.ui.start_camera_stream()
         if fresh:
-            await asyncio.sleep(0.7)                  # let the exposure settle after a cold start
+            await asyncio.sleep(0.7)                  
         for _ in range(40):
             data = await loop.run_in_executor(None, self.ui.grab_camera_jpeg)
             if data:
@@ -1356,16 +1402,6 @@ class JarvisLive:
         return await loop.run_in_executor(None, _capture_camera)
 
     async def _flush_pending_vision(self) -> bool:
-        """Send a captured frame immediately after its tool response.
-
-        The frame is already in hand by the time `screen_process` returns — the
-        capture happened inside the tool call. The old flow still made the model
-        speak a turn first and only injected the image on that turn's
-        turn_complete, which cost a whole extra round trip AND produced two
-        spoken answers: one improvised without the picture, then the real one.
-        Sending it here means the model has the tool result and the image before
-        it generates anything, so the user gets one answer, sooner.
-        """
         if not (self._pending_vision and self.session):
             return False
 
@@ -1480,8 +1516,8 @@ class JarvisLive:
                             out_buf = []
 
                             if self._vision_close_pending:
-                                self._vision_close_pending = False   # the live camera view is NOT closed here any more:
-                                self._vision_busy = False            # only the user's "close camera" does that
+                                self._vision_close_pending = False   
+                                self._vision_busy = False            
 
                     if response.tool_call:
                         fn_responses = []
@@ -1495,7 +1531,7 @@ class JarvisLive:
                         await self._flush_pending_vision()
         except Exception as e:
             from core import offline as _off
-            if not _off.is_network_error(e):               # a dropped connection is handled quietly by the run loop
+            if not _off.is_network_error(e):               
                 print(f"[JARVIS] ❌ Recv: {e}")
                 traceback.print_exc()
             raise
@@ -1600,14 +1636,6 @@ class JarvisLive:
             stream.close()
 
     async def _send_startup_briefing(self) -> None:
-        """
-        Two-phase briefing optimized for speed:
-          Phase 1 — instant greeting (no tools) → speech starts in <1s
-          Phase 2 — news pre-fetched in a background thread while Phase 1 plays,
-                    delivered as ready text (no Gemini tool-call round-trip) and
-                    shown on the UI content panel. Waits for turn_complete event
-                    instead of a fixed sleep so there is no unnecessary gap.
-        """
         memory   = load_memory()
         identity = memory.get("identity", {})
 
@@ -1719,7 +1747,6 @@ class JarvisLive:
         asyncio.create_task(_deliver_news())
 
     async def _save_session_summary(self) -> None:
-        """Summarise the current session in 1-2 sentences and save to long_term.json."""
         log = self._session_log
         if len(log) < 3:
             return
@@ -1747,7 +1774,6 @@ class JarvisLive:
             print(f"[Memory] ⚠️ Session summary failed: {e}")
 
     async def _run_system_monitor(self) -> None:
-        """Background task: voice alerts when metrics exceed thresholds."""
         while True:
             await asyncio.sleep(10)
             alert = await asyncio.to_thread(self._sys_monitor.check)
@@ -1766,7 +1792,6 @@ class JarvisLive:
                 print(f"[Monitor] ⚠️ Could not send alert: {e}")
 
     async def _run_background_monitor(self) -> None:
-        """Check user-configured topics once per day; speak alerts when new headlines appear."""
         await asyncio.sleep(300)
         while True:
             if self.session and self._awake:
@@ -1796,11 +1821,6 @@ class JarvisLive:
             await asyncio.sleep(1800)
 
     async def _run_proactive_mode(self) -> None:
-        """
-        Background task: periodically checks if the user has been silent long enough,
-        then hands time + memory context to Gemini so it can decide what (if anything)
-        to say proactively. No hardcoded rules — Gemini makes the call.
-        """
         while True:
             await asyncio.sleep(60)
 
@@ -1835,7 +1855,6 @@ class JarvisLive:
                 print(f"[Proactive] ⚠️ {e}")
 
     async def _relay_phone_audio(self) -> None:
-        """Forward phone mic PCM chunks from dashboard queue into the Gemini Live session."""
         q = self._dashboard._phone_audio_queue
         while True:
             try:
@@ -1861,11 +1880,19 @@ class JarvisLive:
 
 
     def _on_phone_ui_command(self, action: str, value: str) -> None:
-        """A button on the Phone page: run it off the UI thread and report the outcome in the log."""
         def work():
             try:
+                if action == "disconnect_all":
+                    if not self._dashboard:
+                        self.ui.write_log("[Telefone] O painel remoto não está ativo.")
+                        return
+                    count = self._dashboard.disconnect_devices_sync()
+                    self.ui.write_log(
+                        f"[Telefone] Pareamentos revogados; {count} conexão(ões) encerrada(s)."
+                    )
+                    return
                 from actions.phone_control import run
-                self.ui.write_log(f"[Phone] {run(action, value)}")
+                self.ui.write_log(f"[Telefone] {run(action, value)}")
             except Exception as e:
                 self.ui.write_log(f"[Phone] {action} failed: {e}")
         threading.Thread(target=work, daemon=True).start()
@@ -1878,8 +1905,24 @@ class JarvisLive:
                 )
                 if not text:
                     continue
+                if isinstance(text, str) and text.startswith("[phone_result]"):
+                    result = text[len("[phone_result]"):].strip()
+                    self.ui.write_log(f"[Telefone] {result}")
+                    if self._dashboard:
+                        await self._dashboard.broadcast({"type": "phone_action_result", "text": result})
+                    continue
                 if getattr(self.ui, "locked", False):
                     self.ui.write_log("SYS: Remote command ignored — Jarvis is locked.")
+                    await self._dashboard.broadcast({
+                        "type": "reply", "text": "O Jarvis está bloqueado. Desbloqueie-o no PC para continuar."
+                    })
+                    continue
+                if isinstance(text, str) and text.strip().casefold() == "tocar minha música favorita":
+                    try:
+                        result = await asyncio.get_running_loop().run_in_executor(None, self._play_favorite_music)
+                        await self._dashboard.broadcast({"type": "reply", "text": result})
+                    except Exception as exc:
+                        await self._dashboard.broadcast({"type": "reply", "text": f"Falha ao tocar a música: {exc}"})
                     continue
                 if isinstance(text, str) and text.strip().upper().startswith("[PC_CONTROL]"):
                     cmd = text.split("]", 1)[-1].strip()
@@ -1896,15 +1939,18 @@ class JarvisLive:
                         break
                     await asyncio.sleep(0.1)
                 if self.session:
-                    if self._wake_enabled and not self._awake:
-                        self.wake(reason="remote command")
+                    if (self._wake_enabled or self._ambient_triggers is not None) and not self._awake:
+                        self.wake(reason="comando remoto")
                     await self.session.send_client_content(
                         turns={"role": "user", "parts": [{"text": text}]},
                         turn_complete=True,
                     )
                     self.ui.write_log(f"[Web]: {text}")
                 else:
-                    print(f"[Dashboard] Dropped command (no session): {text}")
+                    await self._dashboard.broadcast({
+                        "type": "reply",
+                        "text": "O Jarvis ainda está conectando ao serviço de IA. Tente novamente em instantes."
+                    })
             except asyncio.TimeoutError:
                 pass
             except Exception as e:
@@ -1912,8 +1958,16 @@ class JarvisLive:
                 await asyncio.sleep(0.5)
 
     def stop(self):
-        """Request cancellation of the live task and its TaskGroup."""
+        if self._ambient_triggers is not None:
+            self._ambient_triggers.stop()
         self._shutdown_event.set()
+        if self._pc_audio_capture is not None:
+            try:
+                self._pc_audio_capture.stop()
+                self._pc_audio_capture.close()
+            except Exception:
+                pass
+            self._pc_audio_capture = None
         loop=self._loop; task=self._run_task
         if loop is not None and task is not None and not task.done() and not loop.is_closed():
             try: loop.call_soon_threadsafe(task.cancel)
@@ -1923,12 +1977,14 @@ class JarvisLive:
         self._loop = asyncio.get_running_loop()
         self._run_task = asyncio.current_task()
         self._reconnect_event = asyncio.Event()
+        
+        # Música favorita NÃO inicia automaticamente (só sob comando explícito).
 
         from core import offline as _off
         _off.quiet_network_logs()
         _default_exc_handler = self._loop.get_exception_handler()
 
-        def _quiet_loop_errors(lp, ctx):                    # "Task exception was never retrieved" for dropped connections
+        def _quiet_loop_errors(lp, ctx):                    
             exc = ctx.get("exception")
             if exc is not None and _off.is_network_error(exc):
                 return
@@ -1945,7 +2001,7 @@ class JarvisLive:
         )
         set_trim_notifier(self.ui.write_log)
 
-        try:                                                 # proactive reminders (meetings, battery, workouts) — Settings → Nudges
+        try:                                                 
             from core import nudges as _nudges
             from memory.config_manager import load_api_keys as _load_keys
             _nudges.ENGINE = _nudges.Nudges(
@@ -1955,7 +2011,7 @@ class JarvisLive:
                 cfg_fn=lambda: (_load_keys() or {}).get("nudges"),
                 state_path=BASE_DIR / "memory" / "nudges_state.json")
             _nudges.ENGINE.start()
-        except Exception as _e:                              # never let a reminder problem stop Jarvis
+        except Exception as _e:                              
             print(f"[JARVIS] nudges: {_e}")
 
         audio_devices.configure(SEND_SAMPLE_RATE, RECEIVE_SAMPLE_RATE)
@@ -1968,6 +2024,7 @@ class JarvisLive:
             self._dashboard = DashboardServer()
             self._dashboard.set_connect_callback(self._on_phone_connected)
             self._dashboard.set_control_callback(self.ui.request_remote_control)
+            self._dashboard.set_theme_callback(self.ui._win.request_pwa_theme)
             self.ui.on_remote_state_update = self._dashboard.update_ui_state
             self._dashboard.set_phone_event_callback(self.ui.phone_event)
             self.ui.on_phone_command = self._on_phone_ui_command
@@ -1983,6 +2040,17 @@ class JarvisLive:
                 self._dashboard._loop = asyncio.get_running_loop()
             except Exception:
                 pass
+            try:
+                from core.audio_stream_server import open_loopback
+                self._pc_audio_capture = open_loopback(
+                    Path(__file__).resolve().parent,
+                    self._dashboard.send_pc_audio,
+                    logger=lambda msg: self.ui.write_log("SYS: " + msg))
+                self._dashboard._pc_audio_available = self._pc_audio_capture is not None
+                if self._pc_audio_capture is not None:
+                    self._dashboard._pc_audio_channels = int(self._pc_audio_capture.channels)
+            except Exception as exc:
+                print(f"[Dashboard] Áudio de saída indisponível: {exc}")
             _dash_mod._ACTIVE_DASHBOARD = self._dashboard
             asyncio.create_task(self._dashboard.serve())
             asyncio.create_task(self._process_dashboard_commands())
@@ -1992,7 +2060,7 @@ class JarvisLive:
 
         while not self._shutdown_event.is_set():
             try:
-                await self._ensure_network()                # offline mode while the internet is down / too poor
+                await self._ensure_network()                
                 print("[JARVIS] Connecting...")
                 self.ui.set_state("THINKING")
                 _resumed_with = self._resume_handle is not None
@@ -2021,15 +2089,33 @@ class JarvisLive:
 
                     print("[JARVIS] Connected.")
                     self._net_fail = 0
-                    self._offline_mode().prepare_async()    # fetch the offline speech model once, while the line is good
+                    self._offline_mode().prepare_async()    
                     if _resumed_with:
                         self.ui.write_log("SYS: Reconnected — conversation restored.")
 
-                    if self._wake_enabled:
-                        self._ensure_wake_detector()
+                    if self.is_background or self._wake_enabled or self._ambient_triggers is not None:
+                        if self._wake_enabled:
+                            self._ensure_wake_detector()
                         self._awake = False
                         self.ui.set_state("SLEEPING")
-                        self.ui.write_log("SYS: JARVIS online — sleeping. Say 'Hey Jarvis' to wake me.")
+                        if self.is_background:
+                            msg = "SYS: JARVIS em segundo plano (standby). Aguardando 2 palmas ou “Vamos Acordar” / “Acorda Jarvis”..."
+                            print("[JARVIS] " + msg)
+                            self.ui.write_log(msg)
+                            # hide() DEVE rodar na thread da UI — chamar daqui derruba o Qt
+                            try:
+                                from PyQt6.QtCore import QTimer, QMetaObject, Qt
+                                win = self.ui._win
+                                try:
+                                    QMetaObject.invokeMethod(win, "hide", Qt.ConnectionType.QueuedConnection)
+                                except Exception:
+                                    QTimer.singleShot(0, win.hide)
+                            except Exception as hide_exc:
+                                print(f"[JARVIS] Não foi possível ocultar a janela: {hide_exc}")
+                        else:
+                            msg = "SYS: JARVIS online — diga “Vamos Acordar” / “Olá Jarvis” ou bata 2 palmas para ativar."
+                            print("[JARVIS] " + msg)
+                            self.ui.write_log(msg)
                     else:
                         self._awake = True
                         self.ui.set_state("LISTENING")
@@ -2049,6 +2135,7 @@ class JarvisLive:
                     tg.create_task(self._run_background_monitor())
                     tg.create_task(self._run_proactive_mode())
                     tg.create_task(self._run_sleep_watch())
+                    print("[JARVIS] Sessão ao vivo ativa — mic e gatilhos em execução (não feche esta janela do terminal).")
                     if self._dashboard:
                         tg.create_task(self._relay_phone_audio())
 
@@ -2074,8 +2161,6 @@ class JarvisLive:
                     continue
 
                 if _off.is_network_error(e):
-                    # A dropped / poor connection is not an error worth a traceback: count it and let the top of the
-                    # loop decide (online again, or offline mode with local commands).
                     self._net_fail += 1
                     self._conn_backoff = 2
                     self.set_speaking(False)
@@ -2161,12 +2246,11 @@ class JarvisLive:
             await asyncio.sleep(delay)
 
 def _install_memory_tuning(app):
-    """Less garbage-collector work, and (Windows) hand unused memory back to the OS while Jarvis is not in front."""
     def _settle():
         try:
             import gc
             gc.collect()
-            gc.freeze()                                # startup objects never need to be scanned again
+            gc.freeze()                                
             gc.set_threshold(20000, 20, 20)
         except Exception:
             pass
@@ -2187,7 +2271,7 @@ def _install_memory_tuning(app):
                 pass
 
         def trim_if_idle():
-            if app.activeWindow() is None:             # Jarvis is in the background
+            if app.activeWindow() is None:             
                 trim()
         QTimer.singleShot(20000, trim)
         tm = QTimer(app)
@@ -2215,6 +2299,11 @@ def main():
 
     app = getattr(ui.root, "_app", None)
     if app is not None:
+        # Evita o processo morrer ao esconder a janela no modo 2º plano
+        try:
+            app.setQuitOnLastWindowClosed(False)
+        except Exception:
+            pass
         app.aboutToQuit.connect(request_shutdown)
         _install_memory_tuning(app)
 
@@ -2255,4 +2344,5 @@ def main():
 if __name__ == "__main__":
     main()
 
-#by ASDcuber
+#by GDEV4Jarvis
+

@@ -40,7 +40,8 @@ def run(action=None, value="", **kwargs):
         "open_link": "open_url",
         "phone": "call",
         "dial": "call",
-        "ring": "call",
+        # "ring" must NOT alias to call — ring = find-my-phone
+        "print": "screenshot",
         "call_status": "call_state",
         "answer_call": "answer",
         "pick_up": "answer",
@@ -170,7 +171,7 @@ _SIMPLE = {
     "hangup": ("Hang-up requested", "hangup"),
     "call_state": ("Asked the phone for its call state — the reply shows in the log", "call_status"),
     "lock": ("Lock requested", "lock"),
-    "unlock": ("Unlock requested — the phone draws your pattern / types your PIN or password if you set it up in Jarvis App → Unlock setup", "unlock"),
+    "unlock": ("Solicitação enviada. Configure o desbloqueio no Jarvis App do celular para usar o código salvo no próprio aparelho.", "unlock"),
     "home": ("Phone sent to the home screen", "home"),
     "flashlight": ("Flashlight on", "flashlight"),
     "flashlight_off": ("Flashlight off", "flashlight_off"),

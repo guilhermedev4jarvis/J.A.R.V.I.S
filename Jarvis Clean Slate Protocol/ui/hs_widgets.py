@@ -593,4 +593,4 @@ def _disc(p: QPainter, c: QPointF, rad: float, t: float, spin: bool):
     p.restore()
 
 
-#by ASDcuber
+#by GDEV4Jarvis

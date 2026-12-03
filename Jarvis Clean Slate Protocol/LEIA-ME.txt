@@ -1,0 +1,24 @@
+ATUALIZAÇÃO — palmas + hotkey
+=============================
+
+1) Detector de 2 palmas simplificado e mais sensível
+2) A cada 5s mostra peak_max do mic (para ver se o microfone está captando)
+3) Atalho GLOBAL: Ctrl+Shift+J acorda na hora (mesmo sem palmas)
+
+Copie por cima do projeto:
+  main.py
+  core\ambient_triggers.py
+  core\audio_stream_server.py
+  actions\phone_control.py
+  dashboard\static\jarvis_app.html
+  ui\window.py
+
+Teste (deixe a janela do PowerShell aberta):
+  py -m main --background --wait-trigger
+
+Deve aparecer a cada ~5s:
+  [Ativacao] Escutando… blocos=... peak_max=0.xxx (palma precisa ~> 0.12)
+
+Se peak_max fica em 0.000 → microfone errado/mudo no Windows.
+Se peak_max sobe ao bater palma mas não acorda → manda o log.
+Para forçar acordar: Ctrl+Shift+J

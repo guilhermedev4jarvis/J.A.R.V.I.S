@@ -1423,4 +1423,4 @@ class Stage3D(QWidget):
             p.setBrush(br)
             p.drawRoundedRect(QRectF(x0 + i * (bw + gap), by + 20 - h, bw, h), bw / 2, bw / 2)
 
-#by ASDcuber
+#by GDEV4Jarvis

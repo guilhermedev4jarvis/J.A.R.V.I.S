@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import colorsys
+import copy
 import json
+import threading
 from pathlib import Path
 
 from PyQt6.QtGui import QColor
@@ -299,51 +301,132 @@ def patch_cfg(**fields) -> None:
     p.write_text(json.dumps(d, indent=2), encoding="utf-8")
 
 
-def read_runtime_cfg() -> dict:
-    """Carrega as preferências visuais sem misturá-las às chaves de serviço."""
-    defaults = {"ui_scale": 1.0, "glass_opacity": 190, "glass_blur": 6,
-                "dynamic_island_visible": bool(read_cfg().get("dynamic_island", True)),
-                "mini_hud_visible": True, "mini_hud_x": 0.99, "mini_hud_y": 0.98}
+_RUNTIME_CFG_LOCK = threading.RLock()
+_RUNTIME_CFG_DATA: dict | None = None
+_RUNTIME_SAVE_PENDING: dict | None = None
+_RUNTIME_SAVE_RUNNING = False
+
+
+def _runtime_cfg_defaults() -> dict:
+    return {"ui_scale": 1.0, "glass_opacity": 190, "glass_blur": 6,
+            "dynamic_island_visible": bool(read_cfg().get("dynamic_island", True)),
+            "mini_hud_visible": True, "mini_hud_x": 0.99, "mini_hud_y": 0.98}
+
+
+def _normalize_runtime_cfg(values: dict | None) -> dict:
+    data = _runtime_cfg_defaults()
+    if isinstance(values, dict):
+        data.update(values)
     try:
-        p = config_path().with_name("config.json")
-        data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-        if isinstance(data, dict):
-            defaults.update(data)
-    except (OSError, ValueError, TypeError):
-        pass
-    try:
-        defaults["ui_scale"] = max(0.75, min(1.5, float(defaults["ui_scale"])))
-        defaults["glass_opacity"] = max(70, min(245, int(defaults["glass_opacity"])))
-        defaults["glass_blur"] = max(0, min(12, int(defaults["glass_blur"])))
-        defaults["dynamic_island_visible"] = bool(defaults["dynamic_island_visible"])
-        defaults["mini_hud_visible"] = bool(defaults["mini_hud_visible"])
-        defaults["mini_hud_x"] = max(0.0, min(1.0, float(defaults["mini_hud_x"])))
-        defaults["mini_hud_y"] = max(0.0, min(1.0, float(defaults["mini_hud_y"])))
+        data["ui_scale"] = max(0.75, min(1.5, float(data["ui_scale"])))
+        data["glass_opacity"] = max(70, min(245, int(data["glass_opacity"])))
+        data["glass_blur"] = max(0, min(12, int(data["glass_blur"])))
+        data["dynamic_island_visible"] = bool(data["dynamic_island_visible"])
+        data["mini_hud_visible"] = bool(data["mini_hud_visible"])
+        data["mini_hud_x"] = max(0.0, min(1.0, float(data["mini_hud_x"])))
+        data["mini_hud_y"] = max(0.0, min(1.0, float(data["mini_hud_y"])))
     except (ValueError, TypeError):
-        return {"ui_scale": 1.0, "glass_opacity": 190, "glass_blur": 6,
-                "dynamic_island_visible": True, "mini_hud_visible": True,
-                "mini_hud_x": 0.99, "mini_hud_y": 0.98}
-    return defaults
+        return _runtime_cfg_defaults()
+    return data
+
+
+def _read_runtime_cfg_disk() -> dict:
+    path = config_path().with_name("config.json")
+    try:
+        values = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    except (OSError, ValueError, TypeError):
+        values = {}
+    return _normalize_runtime_cfg(values)
+
+
+def read_runtime_cfg() -> dict:
+    """Devolve uma cópia em memória; a primeira leitura é feita na inicialização."""
+    global _RUNTIME_CFG_DATA
+    with _RUNTIME_CFG_LOCK:
+        cached = copy.deepcopy(_RUNTIME_CFG_DATA)
+    if cached is None:
+        loaded = _read_runtime_cfg_disk()
+        with _RUNTIME_CFG_LOCK:
+            if _RUNTIME_CFG_DATA is None:
+                _RUNTIME_CFG_DATA = loaded
+            cached = copy.deepcopy(_RUNTIME_CFG_DATA)
+    return cached
+
+
+def _runtime_config_writer() -> None:
+    """Grava snapshots em sequência, sem bloquear a thread que atualiza a interface."""
+    global _RUNTIME_SAVE_PENDING, _RUNTIME_SAVE_RUNNING
+    while True:
+        with _RUNTIME_CFG_LOCK:
+            data = _RUNTIME_SAVE_PENDING
+            _RUNTIME_SAVE_PENDING = None
+            if data is None:
+                _RUNTIME_SAVE_RUNNING = False
+                return
+        try:
+            path = config_path().with_name("config.json")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                merged = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+                if not isinstance(merged, dict):
+                    merged = {}
+            except (OSError, ValueError):
+                merged = {}
+            runtime_keys = {
+                "ui_scale", "glass_opacity", "glass_blur", "dynamic_island_visible",
+                "mini_hud_visible", "mini_hud_x", "mini_hud_y",
+            }
+            for key in runtime_keys:
+                if key in data:
+                    merged[key] = data[key]
+            temp = path.with_suffix(".json.tmp")
+            temp.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+            temp.replace(path)
+        except Exception as exc:
+            print(f"[JARVIS] Não foi possível salvar config.json: {exc}")
 
 
 def patch_runtime_cfg(**fields) -> None:
-    """Salva as preferências da HUD com troca atômica do arquivo."""
-    p = config_path().with_name("config.json")
-    p.parent.mkdir(parents=True, exist_ok=True)
-    data = read_runtime_cfg()
-    data.update(fields)
-    data["ui_scale"] = max(0.75, min(1.5, float(data.get("ui_scale", 1.0))))
-    data["glass_opacity"] = max(70, min(245, int(data.get("glass_opacity", 190))))
-    data["glass_blur"] = max(0, min(12, int(data.get("glass_blur", 6))))
-    data["dynamic_island_visible"] = bool(data.get("dynamic_island_visible", True))
-    data["mini_hud_visible"] = bool(data.get("mini_hud_visible", True))
-    data["mini_hud_x"] = max(0.0, min(1.0, float(data.get("mini_hud_x", 0.99))))
-    data["mini_hud_y"] = max(0.0, min(1.0, float(data.get("mini_hud_y", 0.98))))
-    temp = p.with_suffix(".json.tmp")
-    temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    temp.replace(p)
+    """Atualiza o cache na hora e delega a gravação atômica a uma thread única."""
+    global _RUNTIME_CFG_DATA, _RUNTIME_SAVE_PENDING, _RUNTIME_SAVE_RUNNING
+    read_runtime_cfg()
+    with _RUNTIME_CFG_LOCK:
+        updated = copy.deepcopy(_RUNTIME_CFG_DATA or _runtime_cfg_defaults())
+        updated.update(fields)
+        updated = _normalize_runtime_cfg(updated)
+        _RUNTIME_CFG_DATA = updated
+        _RUNTIME_SAVE_PENDING = copy.deepcopy(updated)
+        start_writer = not _RUNTIME_SAVE_RUNNING
+        if start_writer:
+            _RUNTIME_SAVE_RUNNING = True
+    if start_writer:
+        try:
+            threading.Thread(
+                target=_runtime_config_writer,
+                name="jarvis-config-writer",
+                daemon=True,
+            ).start()
+        except Exception as exc:
+            with _RUNTIME_CFG_LOCK:
+                _RUNTIME_SAVE_RUNNING = False
+            print(f"[JARVIS] Não foi possível iniciar a gravação de config.json: {exc}")
+
+
+def preload_settings_config() -> None:
+    """Lê os arquivos necessários em segundo plano antes de montar a tela."""
+    global _RUNTIME_CFG_DATA
+    read_cfg()
+    with _RUNTIME_CFG_LOCK:
+        can_refresh = not _RUNTIME_SAVE_RUNNING and _RUNTIME_SAVE_PENDING is None
+    if can_refresh:
+        loaded = _read_runtime_cfg_disk()
+        with _RUNTIME_CFG_LOCK:
+            if not _RUNTIME_SAVE_RUNNING and _RUNTIME_SAVE_PENDING is None:
+                _RUNTIME_CFG_DATA = loaded
+    from memory.config_manager import load_api_keys
+    load_api_keys()
 
 
 apply_accent(DEFAULT_ACCENT)
 
-#by ASDcuber
+#by GDEV4Jarvis

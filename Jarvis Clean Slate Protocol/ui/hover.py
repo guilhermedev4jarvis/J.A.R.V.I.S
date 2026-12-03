@@ -34,4 +34,4 @@ class HoverAnimationMixin:
         self._go(0.0)
         super().leaveEvent(event)
 
-#by ASDcuber
+#by GDEV4Jarvis

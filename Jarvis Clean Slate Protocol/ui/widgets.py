@@ -1045,4 +1045,4 @@ class EmptyState(QWidget):
             lay.addSpacing(4)
             lay.addWidget(b, 0, Qt.AlignmentFlag.AlignHCenter)
 
-#by ASDcuber
+#by GDEV4Jarvis
