@@ -1,0 +1,5 @@
+# Android 11 / Termux minimal runtime (chat + local dashboard)
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+websockets>=12,<16
+google-genai==3.7.0

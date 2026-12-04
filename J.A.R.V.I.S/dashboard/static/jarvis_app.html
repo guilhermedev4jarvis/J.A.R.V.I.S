@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#06070f"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<link rel="manifest" href="/J.A.R.V.I.S/manifest.json">
+<meta name="theme_color" content="#3d9bff">
+<title>JARVIS — Interface Móvel</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #06070f;
+    --bg2:      #0b0d1c;
+    --panel:    rgba(16, 19, 42, 0.82);
+    --panel2:   #161a38;
+    --border:   #262b52;
+    --border-b: #3a4180;
+    --accent:   #3d9bff;
+    --accent-glow: rgba(61, 155, 255, 0.35);
+    --text:     #eef2ff;
+    --muted:    #6b74a6;
+    --green:    #5cffb0;
+    --gdim:     rgba(92, 255, 176, 0.15)<;
+    --red:      #ff5c7a;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+    background-image: radial-gradient(circle at 50% 0%, rgba(61, 155, 255, 0.1) 0%, transparent 70%);
+  }
+  
+  /* Topo HUD */
+  .top {
+    padding: 16px 20px; display: flex; align-items: center;
+    justify-content: space-between; flex-shrink: 0;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.5);
+    z-index: 10;
+  }
+  .top-actions { display:flex; align-items:center; gap:10px; }
+  .install-btn { min-height:34px; padding:0 12px; border:1px solid var(--accent); border-radius:999px; background:var(--accent-wash); color:var(--text); font:700 10px/1 inherit; letter-spacing:.08em; cursor:pointer; }
+  .install-btn:hover { box-shadow:0 0 14px var(--accent-glow); color:var(--accent); }
+  .status.reconnecting { color:var(--accent); border-color:var(--accent); }
+  .brand { font-size: 16px; font-weight: 900; letter-spacing: 5px; text-shadow: 0 0 15px var(--accent-glow); }
+  .brand em { color: var(--accent); font-style: normal; }
+
+  .status {
+    display: flex; align-items: center; gap: 7px; padding: 5px 12px;
+    border-radius: 99px; background: var(--bg2); border: 1px solid var(--border);
+    font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); transition: all 0.4s ease;
+  }
+  .status.on { background: var(--gdim); border-color: rgba(92,255,176,0.4); color: var(--green); box-shadow: 0 0 15px rgba(92,255,176,0.2); }
+  .status.off { background: rgba(255,92,122,0.1); border-color: rgba(255,92,122,0.3); color: var(--red); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); transition: background 0.3s; }
+  .status.on .dot { background: var(--green); animation: pulseDot 2s infinite; }
+  @keyframes pulseDot { 0%,100%{transform: scale(1); opacity:1} 50%{transform: scale(1.4); opacity:0.5} }
+
+  /* Corpo Principal */
+  .main { 
+    flex: 1; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; 
+    overflow-y: auto; scroll-behavior: smooth; 
+  }
+  .main::-webkit-scrollbar { width: 4px; }
+  .main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* Cards Estilo Painel Jarvis */
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .card h3 { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; font-weight: 700; }
+
+  /* Inputs e Botões */
+  input, textarea { font: inherit; border: none; outline: none; }
+  input {
+    width: 100%; background: rgba(255,255,255,0.03); color: var(--text); border-radius: 10px;
+    padding: 12px 16px; border: 1px solid var(--border); margin-bottom: 10px;
+    transition: all 0.3s ease;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); background: rgba(255,255,255,0.06); }
+  input::placeholder, textarea::placeholder { color: var(--muted); }
+
+  .btn { 
+    width: 100%; padding: 12px 18px; border-radius: 10px; font-size: 11px; font-weight: 700; 
+    letter-spacing: 1.5px; cursor: pointer; transition: all 0.25s ease; border: none;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:hover  { transform: translateY(-1px); box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 0 15px var(--accent-glow); }
+  .btn-primary:hover { filter: brightness(1.12); box-shadow: 0 0 25px var(--accent-glow); }
+
+  .btn-ghost { background: rgba(255,255,255,0.04); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+
+  .btn-danger { background: rgba(255,92,122,0.12); color: var(--red); border: 1px solid rgba(255,92,122,0.3); }
+  .btn-danger:hover { background: rgba(255,92,122,0.2); box-shadow: 0 0 15px rgba(255,92,122,0.3); }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  
+  .log {
+    flex: 1; min-height: 100px; max-height: 35vh; overflow-y: auto;
+    font-size: 12px; line-height: 1.6; color: var(--muted); white-space: pre-wrap;
+    font-family: monospace;
+  }
+
+  /* Barra de Comando Inferior */
+  .ask {
+    display: flex; gap: 10px; padding: 14px 20px 20px; flex-shrink: 0;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border); box-shadow: 0 -4px 24px rgba(0,0,0,0.5);
+    z-index: 10;
+  }
+  .ask input { margin: 0; flex: 1; }
+  .ask button { 
+    width: 48px; height: 48px; border-radius: 10px; background: var(--accent); color: #fff; 
+    font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 0 15px var(--accent-glow); flex-shrink: 0; transition: all 0.25s; border: none;
+  }
+  .ask button:hover { background: #2b82f0; box-shadow: 0 0 25px var(--accent-glow); }
+
+  .hint { font-size: 11px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  textarea { width: 100%; min-height: 90px; padding: 10px; color: var(--text); background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 10px; resize: vertical; margin: 6px 0 10px; font: 12px/1.5 monospace; }
+  .theme-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 14px; }
+  .theme-choice { min-height:42px; border:1px solid var(--border); border-radius:10px; color:var(--text); background:var(--panel2); font-weight:700; font-size:11px; cursor:pointer; }
+  .theme-choice.active { border:2px solid var(--accent); box-shadow:0 0 14px var(--accent-glow); }
+  .theme-choice:focus-visible, .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .reactor-wrap { display:grid; place-items:center; padding:18px 0 10px; }
+  .reactor { width:142px; height:142px; position:relative; display:grid; place-items:center; border-radius:50%; background:radial-gradient(circle,var(--accent-wash),transparent 68%); }
+  .reactor-core { width:48px; height:48px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff,var(--accent) 28%,var(--accent-soft) 68%,transparent 100%); box-shadow:0 0 calc(16px + var(--audio-pulse,0px)) var(--accent-glow); animation:corePulse 1.8s ease-in-out infinite; }
+  .reactor-ring { position:absolute; inset:12px; border:1px solid var(--accent); border-radius:50%; opacity:.7; animation:spin 8s linear infinite; }
+  .reactor-ring.r2 { inset:2px 26px; transform:rotate(55deg); border-style:dashed; animation-duration:11s; }
+  .reactor-ring.r3 { inset:26px 2px; transform:rotate(-45deg); opacity:.42; animation-duration:14s; }
+  @keyframes spin { to { rotate:360deg; } }
+  @keyframes corePulse { 50% { transform:scale(1.08); filter:brightness(1.2); } }
+  .reactor-label { font-size:10px; letter-spacing:2px; color:var(--muted); text-align:center; }
+  
+  .status-card { display: grid; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 11px; background: var(--bg2); }
+  .status-card strong { color: var(--text); font-weight: 700; }
+  .meter { height: 4px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.08); }
+  .meter span { display: block; width: 0; height: 100%; background: var(--accent); transition: width .12s linear; }
+
+  .top { padding-top: max(16px, env(safe-area-inset-top)); }
+  .ask { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+  /* Layout do painel conectado. As regras não afetam a tela de PIN. */
+  body.connected {
+    height:100vh;
+    height:100dvh;
+    min-height:0;
+    overflow:hidden;
+  }
+  body.connected .main {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    grid-auto-rows:max-content;
+    align-content:start;
+    flex:1 1 0;
+    min-height:0;
+    height:0;
+    width:100%;
+    max-width:960px;
+    margin:0 auto;
+    padding:clamp(12px,2.5vw,24px);
+    padding-bottom:max(100px,calc(24px + env(safe-area-inset-bottom)));
+    gap:clamp(12px,2vw,18px);
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    scroll-behavior:smooth;
+  }
+  body.connected .main > .card {
+    width:100%;
+    min-width:0;
+    min-height:0;
+    margin:0;
+    padding:clamp(14px,2vw,22px);
+    border-radius:clamp(14px,2vw,20px);
+  }
+  body.connected #ctrlCard,
+  body.connected #activityCard { grid-column:1/-1; }
+  body.connected .grid {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));
+    align-items:stretch;
+    gap:clamp(8px,1.2vw,12px);
+  }
+  body.connected .btn {
+    width:auto;
+    max-width:100%;
+  }
+  body.connected .grid .btn {
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    padding:10px 12px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    line-height:1.35;
+    letter-spacing:.06em;
+  }
+  body.connected .reactor-wrap { padding:4px 0 2px; }
+  body.connected .reactor { width:104px; height:104px; }
+  body.connected .ask {
+    position:relative;
+    z-index:20;
+    flex:0 0 auto;
+    width:100%;
+    padding:10px clamp(12px,3vw,24px) max(12px,env(safe-area-inset-bottom));
+    gap:8px;
+    background:var(--panel);
+    backdrop-filter:blur(14px);
+  }
+  body.connected .ask input {
+    flex:1 1 auto;
+    width:auto;
+    min-width:0;
+    min-height:48px;
+    margin:0;
+    font-size:16px;
+  }
+  body.connected .ask button { flex:0 0 48px; min-height:48px; }
+  body.connected .status-card { overflow-wrap:anywhere; line-height:1.5; }
+  body.connected .log {
+    min-height:140px;
+    max-height:min(36vh,320px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  @media (min-width:700px) {
+    body.connected .main {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      padding-inline:clamp(18px,3vw,32px);
+    }
+  }
+  @media (max-width:420px) {
+    body.connected .main { padding:12px 10px 100px; gap:12px; }
+    body.connected .main > .card { padding:13px; }
+    body.connected .grid .btn { font-size:10px; letter-spacing:.035em; }
+  }
+
+  /* Conversa e navegação do app autenticado */
+  [hidden] { display:none !important; }
+  body:not(.connected) .app-tabs,
+  body:not(.connected) #chatCard { display:none !important; }
+  body.connected .app-tabs {
+    display:flex; grid-column:1/-1; width:100%; gap:8px;
+    padding:4px; border:1px solid var(--border); border-radius:14px;
+    background:var(--panel); position:sticky; top:0; z-index:5;
+  }
+  body.connected .tab-button {
+    flex:1; min-height:42px; border:0; border-radius:10px;
+    color:var(--muted); background:transparent; font-family:inherit;
+    font-size:12px; font-weight:700; line-height:1.2;
+    letter-spacing:.08em; cursor:pointer;
+  }
+  body.connected .tab-button.active {
+    color:var(--text); background:var(--accent-wash);
+    box-shadow:inset 0 0 0 1px var(--accent);
+  }
+  body.connected .main[data-view="mensagens"] { grid-template-columns:minmax(0,1fr); }
+  body.connected #chatCard {
+    grid-column:1/-1; display:flex; flex-direction:column;
+    width:100%; height:min(58dvh,560px); min-height:260px; overflow:hidden;
+  }
+  body.connected #chatCard h3 { flex:0 0 auto; }
+  body.connected .chat-actions {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:8px 14px; margin-bottom:8px;
+  }
+  body.connected .chat-actions .hint { flex:1 1 220px; margin:0; }
+  body.connected .chat-actions .btn { flex:0 1 auto; }
+  body.connected #chatAudioStatus { flex:0 0 auto; margin:0 0 8px; }
+  body.connected .chat-messages {
+    display:flex; flex:1 1 auto; flex-direction:column; gap:10px;
+    min-height:0; overflow-y:auto; padding:10px 4px 4px;
+    overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  }
+  .chat-empty { margin:auto; max-width:420px; color:var(--muted); text-align:center; font-size:13px; line-height:1.6; }
+  .chat-message { display:flex; flex-direction:column; gap:4px; width:fit-content; max-width:min(88%,640px); }
+  .chat-message.user { align-self:flex-end; align-items:flex-end; }
+  .chat-message.jarvis { align-self:flex-start; align-items:flex-start; }
+  .chat-message.system { align-self:center; align-items:center; max-width:96%; }
+  .chat-author { color:var(--muted); font-size:10px; letter-spacing:.08em; }
+  .chat-bubble {
+    padding:10px 13px; border:1px solid var(--border); border-radius:14px;
+    color:var(--text); background:var(--panel2); font-size:14px; line-height:1.5;
+    white-space:pre-wrap; overflow-wrap:anywhere;
+  }
+  .chat-message.user .chat-bubble { border-color:var(--accent); background:var(--accent-wash); }
+  .chat-message.system .chat-bubble { color:var(--muted); font-size:12px; background:transparent; }
+  .phone-mic-controls { align-items:center; }
+  .phone-mic-controls .hint { margin:0; }
+  @media (max-width:520px) {
+    .top { padding-inline:12px; gap:8px; }
+    .top-actions { gap:6px; }
+    .install-btn { padding:0 8px; font-size:9px; }
+    body.connected #chatCard { height:min(56dvh,520px); }
+    body.connected .chat-actions { align-items:stretch; }
+    body.connected .chat-actions .btn { width:100%; }
+    .chat-message { max-width:94%; }
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"><em>J</em>ARVIS</div>
+    <div class="top-actions">
+      <button class="install-btn" id="installBtn" type="button" onclick="installPwa()" style="display:inline-block">＋ INSTALAR APP</button>
+      <div id="st" class="status off"><span class="dot"></span>Desconectado</div>
+    </div>
+  </div>
+
+  <div class="main" id="main">
+    <!-- Cartão de Conexão com Chave Mágica -->
+    <div class="card" id="connectCard">
+      <h3>AUTENTICAÇÃO DO SISTEMA</h3>
+      <input id="key" type="password" placeholder="PIN temporário ou senha do Jarvis" autocomplete="current-password" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')connect()" style="text-align:center; font-size:16px; letter-spacing:3px; font-weight:bold;" maxlength="64"/>
+      <button class="btn btn-primary" id="connectBtn" onclick="connect()">VALIDAR CHAVE MÁGICA</button>
+      <p class="hint">
+        Digite o PIN temporário gerado no PC ou a senha permanente do Jarvis.
+      </p>
+      <p class="hint" id="authMessage" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="app-tabs" id="appTabs" role="tablist" aria-label="Seções do Jarvis" hidden>
+      <button type="button" class="tab-button active" id="tabMessages" role="tab" aria-selected="true" onclick="switchTab('mensagens')">Mensagens</button>
+      <button type="button" class="tab-button" id="tabPanel" role="tab" aria-selected="false" onclick="switchTab('painel')">Painel</button>
+    </div>
+
+    <section class="card chat-card" id="chatCard" data-panel="mensagens" role="tabpanel" aria-labelledby="tabMessages" hidden>
+      <h3>CONVERSA COM O JARVIS</h3>
+      <div class="chat-actions">
+        <p class="hint">Envie uma mensagem ou comando. As respostas aparecem aqui em tempo real.</p>
+        <button type="button" class="btn btn-primary" onclick="playFavoriteMusic()">♫ TOCAR MINHA MÚSICA FAVORITA</button>
+      </div>
+      <p class="hint" id="chatAudioStatus" role="status">Áudio do PC ainda não conectado.</p>
+      <div class="grid phone-mic-controls">
+        <button type="button" class="btn btn-ghost" id="phoneMicBtn" onclick="togglePhoneMic()">🎙 CONVERSAR POR VOZ</button>
+        <p class="hint" id="phoneMicStatus" role="status" aria-live="polite">Microfone desligado. Toque para iniciar e permita o acesso no celular.</p>
+      </div>
+      <div class="chat-messages" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions text">
+        <div class="chat-empty" id="chatEmpty">Sua conversa aparecerá aqui. Escreva uma mensagem na barra inferior.</div>
+      </div>
+    </section>
+
+    <!-- Painel de Controle (Visível após pareamento) -->
+    <div class="card" id="ctrlCard" data-panel="painel" style="display:none">
+      <h3>CONTROLES DO NÚCLEO</h3>
+      <div class="reactor-wrap" aria-label="Núcleo visual do Jarvis">
+        <div class="reactor"><i class="reactor-ring"></i><i class="reactor-ring r2"></i><i class="reactor-ring r3"></i><div class="reactor-core"></div></div>
+      </div>
+      <div class="reactor-label" id="reactorState">NÚCLEO CONECTADO</div>
+      <div class="grid">
+        <button class="btn btn-ghost" onclick="control('mute')">Mutar / Ativar Mic</button>
+        <button class="btn btn-ghost" onclick="control('compact')">Modo Compacto</button>
+        <button class="btn btn-ghost" onclick="control('clear')">Limpar Chat</button>
+        <button class="btn btn-ghost" onclick="control('restart_audio')">Reiniciar Áudio</button>
+        <button class="btn btn-ghost" onclick="control('fullscreen')">Tela Cheia</button>
+        <button class="btn btn-ghost" onclick="control('screenshot')">Captura de Tela</button>
+        <button class="btn btn-ghost" onclick="control('settings')">Abrir Configurações</button>
+        <button class="btn btn-ghost" onclick="control('wake')">Alternar Escuta</button>
+      </div>
+      <button class="btn btn-primary" style="margin-top: 10px;" onclick="playFavoriteMusic()">♫ TOCAR MÚSICA FAVORITA</button>
+      <div class="grid" id="customCommands" style="margin-top: 10px;"></div>
+      <div class="status-card">
+        <div>Status: <strong id="jarvisState">—</strong></div>
+        <div>CPU: <strong id="cpuValue">—</strong> · RAM: <strong id="memoryValue">—</strong> · GPU: <strong id="gpuValue">—</strong></div>
+        <div class="meter"><span id="audioLevel"></span></div>
+      </div>
+      <button class="btn btn-danger" style="margin-top:12px" onclick="disconnect()">DESCONECTAR</button>
+    </div>
+
+    <!-- Streaming de Áudio do PC -->
+    <div class="card" id="audioCard" data-panel="painel">
+      <h3>TRANSMISSÃO DE ÁUDIO</h3>
+      <p class="hint">Ouve o áudio de saída do computador em tempo real.</p>
+      <p class="hint" id="audioStatus" role="status">Transmissão desligada.</p>
+      <button class="btn btn-ghost" id="audioBtn" onclick="togglePcAudio()" style="margin-top: 8px;">▶ OUVIR ÁUDIO DO PC</button>
+    </div>
+
+    <!-- Configurações e Editor -->
+    <div class="card" id="prefsCard" data-panel="painel">
+      <h3>PREFERÊNCIAS E SCRIPTS</h3>
+      <label style="font-size:11px; color:var(--muted)">Tema oficial do Jarvis</label>
+      <div class="theme-grid" id="themeGrid" aria-label="Temas do Jarvis"></div>
+      <label style="font-size:11px; color:var(--muted)">Cor de Destaque Personalizada</label>
+      <input id="accentInput" type="color" value="#3d9bff" style="padding:4px; height:40px; cursor:pointer;"/>
+      <label style="font-size:11px; color:var(--muted)">Comandos Rápidos (rotulo | comando)</label>
+      <textarea id="commandsInput" placeholder="Ex: Resumo | Faça um resumo do meu dia"></textarea>
+      <label style="font-size:11px; color:var(--muted)">Rascunhos e Notas</label>
+      <textarea id="scriptsInput" placeholder="Seus rascunhos salvos"></textarea>
+      <button class="btn btn-primary" onclick="savePwaSettings()">SALVAR ALTERAÇÕES</button>
+    </div>
+
+    <!-- Atividade ao Vivo -->
+    <div class="card" id="activityCard" data-panel="painel" style="display:flex; flex-direction:column">
+      <h3>LOG DE EVENTOS</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <div class="ask">
+    <input id="msg" placeholder="Converse com o Jarvis..." aria-label="Mensagem para o Jarvis" onkeydown="if(event.key==='Enter')sendMsg()"/>
+    <button type="button" onclick="sendMsg()" aria-label="Enviar mensagem">✦</button>
+  </div>
+
+<script>
+let ws = null, token = '', deviceToken = '', statusTimer = null, reconnectTimer = null;
+let reconnectDelay = 1000, manualDisconnect = false;
+let audioSocket = null, audioContext = null, audioCursor = 0, audioChannels = 2, audioRate = 48000, audioWatchdog = null;
+let phoneMicSocket = null, phoneMicStream = null, phoneMicContext = null, phoneMicSource = null, phoneMicProcessor = null, phoneMicGain = null;
+let localEchoes = [];
+let themeCatalog = [], themePalettes = {}, selectedTheme = 'jarvis';
+const $ = (id) => document.getElementById(id);
+
+function appendChatMessage(speaker, text) {
+  const value = String(text || '').trim();
+  if (!value) return;
+  const list = $('chatMessages');
+  if (!list) return;
+  const role = ['user', 'jarvis', 'system'].includes(speaker) ? speaker : 'system';
+  $('chatEmpty').hidden = true;
+  const row = document.createElement('div');
+  row.className = 'chat-message ' + role;
+  row.dataset.speaker = role;
+  const author = document.createElement('span');
+  author.className = 'chat-author';
+  author.textContent = role === 'user' ? 'VOCÊ' : role === 'jarvis' ? 'JARVIS' : 'SISTEMA';
+  const bubble = document.createElement('div');
+  bubble.className = 'chat-bubble';
+  bubble.textContent = value;
+  row.append(author, bubble);
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+}
+
+function switchTab(view) {
+  if (view !== 'mensagens' && view !== 'painel') return;
+  const isMessages = view === 'mensagens';
+  $('main').dataset.view = view;
+  $('appTabs').hidden = false;
+  $('chatCard').hidden = !isMessages;
+  $('ctrlCard').hidden = isMessages;
+  $('ctrlCard').style.display = isMessages ? 'none' : 'block';
+  for (const id of ['audioCard', 'prefsCard', 'activityCard']) $(id).hidden = isMessages;
+  $('tabMessages').classList.toggle('active', isMessages);
+  $('tabMessages').setAttribute('aria-selected', String(isMessages));
+  $('tabPanel').classList.toggle('active', !isMessages);
+  $('tabPanel').setAttribute('aria-selected', String(!isMessages));
+}
+
+function setAudioStatus(message) {
+  if ($('audioStatus')) $('audioStatus').textContent = message;
+  if ($('chatAudioStatus')) $('chatAudioStatus').textContent = message;
+}
+
+function log(line) {
+  const el = $('log');
+  el.textContent += '[' + new Date().toLocaleTimeString() + '] ' + line + '\n';
+  el.scrollTop = el.scrollHeight;
+}
+
+function setConnectionBadge(text, state) {
+  $('st').innerHTML = '<span class="dot"></span>' + text;
+  $('st').className = 'status ' + state;
+}
+function setOnline(on) {
+  document.body.classList.toggle('connected', Boolean(on));
+  setConnectionBadge(on ? 'Conectado' : 'Desconectado', on ? 'on' : 'off');
+  $('connectCard').style.display = on ? 'none' : 'block';
+  clearInterval(statusTimer);
+  if (on) {
+    switchTab('painel');
+    carregarStatus();
+    statusTimer = setInterval(carregarStatus, 5000);
+  } else {
+    $('appTabs').hidden = true;
+    $('chatCard').hidden = true;
+    $('ctrlCard').hidden = false;
+    $('ctrlCard').style.display = 'none';
+    for (const id of ['audioCard', 'prefsCard', 'activityCard']) $(id).hidden = false;
+  }
+}
+
+function openWs(authToken) {
+  return new Promise((resolve, reject) => {
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const socket = new WebSocket(proto + location.host + '/ws?token=' + encodeURIComponent(authToken));
+    let settled = false;
+    const finish = (handler, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      handler(value);
+    };
+    const timer = setTimeout(() => {
+      const error = new Error('Tempo limite da conexão');
+      try { socket.close(); } catch {}
+      finish(reject, error);
+    }, 6000);
+    socket.onopen = () => finish(resolve, socket);
+    socket.onerror = () => finish(reject, new Error('Falha no WebSocket'));
+    socket.onclose = event => {
+      const error = new Error('Conexão fechada');
+      error.code = event.code;
+      finish(reject, error);
+    };
+  });
+}
+function loadSavedCredentials() {
+  try { token = localStorage.getItem('jarvis_token') || sessionStorage.getItem('jarvis_token') || ''; } catch {}
+  try { deviceToken = localStorage.getItem('jarvis_device_token') || ''; } catch {}
+}
+function saveCredentials() {
+  try { if (token) localStorage.setItem('jarvis_token', token); else localStorage.removeItem('jarvis_token'); } catch {}
+  try { if (token) sessionStorage.setItem('jarvis_token', token); else sessionStorage.removeItem('jarvis_token'); } catch {}
+  try { if (deviceToken) localStorage.setItem('jarvis_device_token', deviceToken); else localStorage.removeItem('jarvis_device_token'); } catch {}
+}
+function clearCredentials() {
+  token = ''; deviceToken = '';
+  try { localStorage.removeItem('jarvis_token'); localStorage.removeItem('jarvis_device_token'); } catch {}
+  try { sessionStorage.removeItem('jarvis_token'); } catch {}
+}
+async function renewDeviceSession() {
+  if (!deviceToken) throw Object.assign(new Error('Pareamento expirado'), { status: 401 });
+  const response = await fetch('/api/device-login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ device_token: deviceToken }), cache: 'no-store'
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.ok || !data.token)
+    throw Object.assign(new Error(data.error || 'Pareamento inválido'), { status: response.status });
+  token = data.token;
+  saveCredentials();
+}
+async function connectSavedSession() {
+  if (!token && !deviceToken) throw Object.assign(new Error('Sem pareamento salvo'), { code: 4001 });
+  if (token) {
+    try { return await openWs(token); }
+    catch (error) {
+      if (error.code !== 4001 || !deviceToken) throw error;
+    }
+  }
+  await renewDeviceSession();
+  return openWs(token);
+}
+function handleForcedDisconnect(message) {
+  manualDisconnect = true;
+  clearTimeout(reconnectTimer); reconnectTimer = null;
+  stopPhoneMic(false);
+  if (audioSocket) { try { audioSocket.close(); } catch {} audioSocket = null; }
+  clearCredentials();
+  const active = ws; ws = null;
+  if (active && active.readyState < WebSocket.CLOSING) {
+    try { active.close(4003, 'Desconectado pelo Jarvis'); } catch {}
+  }
+  setOnline(false);
+  const text = message || 'O pareamento foi encerrado pelo Jarvis no computador.';
+  appendChatMessage('system', text);
+  log(text);
+}
+function scheduleReconnect() {
+  if (manualDisconnect || reconnectTimer || (!token && !deviceToken)) return;
+  setConnectionBadge('Reconectando…', 'reconnecting');
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    try {
+      ws = await connectSavedSession();
+      wireWs(ws);
+      reconnectDelay = 1000;
+      setOnline(true); ensurePcAudioOn();
+      saveCredentials();
+      log('Conexão móvel restaurada.');
+      loadPwaSettings();
+    } catch (error) {
+      if (error.status === 401) {
+        handleForcedDisconnect('O pareamento expirou ou foi removido no computador. Conecte novamente.');
+        return;
+      }
+      reconnectDelay = Math.min(reconnectDelay * 2, 8000);
+      scheduleReconnect();
+    }
+  }, reconnectDelay);
+  reconnectDelay = Math.min(reconnectDelay * 2, 8000);
+}
+
+async function connect() {
+  const pin = $('key').value.trim();
+  if (!pin) { $('authMessage').textContent = 'Digite o PIN ou a senha do Jarvis.'; return; }
+  $('authMessage').textContent = '';
+  $('connectBtn').disabled = true;
+  $('connectBtn').textContent = 'VALIDANDO...';
+  try {
+    const res = await fetch('/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pin }),
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok || !data.token) throw new Error(data.error || 'Credencial inválida');
+    token = data.token;
+    ws = await openWs(token);
+    try { localStorage.setItem('jarvis_token', token); } catch {}
+    try { sessionStorage.setItem('jarvis_token', token); } catch {}
+    wireWs(ws);
+    setOnline(true); ensurePcAudioOn();
+    $('authMessage').textContent = '';
+    log('Sistema conectado com sucesso.');
+    loadPwaSettings();
+  } catch (e) {
+    token = '';
+    const message = e.message || 'Não foi possível conectar.';
+    $('authMessage').textContent = 'Não foi possível entrar: ' + message;
+    log('Erro de autenticação: ' + message);
+    setOnline(false);
+  }
+  $('connectBtn').disabled = false;
+  $('connectBtn').textContent = 'VALIDAR CHAVE MÁGICA';
+}
+
+function wireWs(socket) {
+  socket.onmessage = (ev) => {
+    try {
+      const m = JSON.parse(ev.data);
+      if (m.type === 'status') atualizarStatus(m);
+      else if (m.type === 'sys' || m.type === 'log') {
+        log(m.text || '');
+        if (m.type === 'log' && (m.speaker === 'user' || m.speaker === 'jarvis')) {
+          const text = String(m.text || '').trim();
+          if (m.speaker === 'user') {
+            const key = text.toLocaleLowerCase('pt-BR');
+            const now = Date.now();
+            localEchoes = localEchoes.filter(item => item.until > now);
+            const echoIndex = localEchoes.findIndex(item => item.key === key);
+            if (echoIndex >= 0) localEchoes.splice(echoIndex, 1);
+            else appendChatMessage('user', text);
+          } else appendChatMessage('jarvis', text);
+        }
+      } else if (m.type === 'reply') {
+        log('JARVIS: ' + m.text);
+        appendChatMessage('jarvis', m.text);
+      }
+    } catch { log(ev.data); }
+  };
+  socket.onclose = () => {
+    token = '';
+    setOnline(false);
+    log('Sessão encerrada.');
+    appendChatMessage('system', 'A conexão com o Jarvis foi encerrada. Entre novamente para continuar.');
+  };
+}
+
+function disconnect() {
+  if (audioSocket) { audioSocket.close(); audioSocket = null; }
+  clearTimeout(audioWatchdog); audioWatchdog = null;
+  if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+  $('audioBtn').textContent = '▶ OUVIR ÁUDIO DO PC';
+  setAudioStatus('Transmissão desligada.');
+  token = '';
+  sessionStorage.removeItem('jarvis_token');
+  try { localStorage.removeItem('jarvis_token'); } catch {}
+  if (ws) ws.close();
+  setOnline(false);
+}
+
+async function control(action) {
+  if (!token) return;
+  try {
+    await fetch('/api/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ action }),
+    });
+    log('Comando enviado: ' + action);
+  } catch (e) { log('Falha ao enviar controle'); }
+}
+
+function hsvHex(h,s,v) {
+  h=((h%1)+1)%1;s=Math.max(0,Math.min(1,s));v=Math.max(0,Math.min(1,v));
+  const i=Math.floor(h*6),f=h*6-i,p=v*(1-s),q=v*(1-f*s),r=v*(1-(1-f)*s);
+  const rgb=[[v,r,p],[q,v,p],[p,v,r],[p,q,v],[r,p,v],[v,p,q]][i%6];
+  return '#'+rgb.map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('');
+}
+function customPalette(hex) {
+  const n=parseInt(hex.slice(1),16),r=((n>>16)&255)/255,g=((n>>8)&255)/255,b=(n&255)/255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  let h=0,s=max===0?0:d/max,v=max;
+  if(d){if(max===r)h=((g-b)/d+(g<b?6:0))/6;else if(max===g)h=((b-r)/d+2)/6;else h=((r-g)/d+4)/6;}
+  v=Math.max(v,.75);s=s>.08?Math.max(s,.28):s;const neutral=s<.08?0:1;
+  return {bg:hsvHex(h,.35*neutral,.06),bg2:hsvHex(h,.38*neutral,.10),
+    panel:hsvHex(h,.40*neutral,.17),panel2:hsvHex(h,.40*neutral,.23),
+    border:hsvHex(h,.38*neutral,.32),borderBright:hsvHex(h,.38*neutral,.48),
+    accent:hsvHex(h,s,v),accentSoft:hsvHex(h,.7,.22),text:'#eef2ff',
+    muted:hsvHex(h,.24*neutral,.62),green:'#5cffb0',red:'#ff5c7a'};
+}
+function applyPalette(theme, customAccent) {
+  const p = theme === 'custom' && customAccent ? customPalette(customAccent) : (themePalettes[theme] || {});
+  const accent = customAccent || p.accent || '#3d9bff';
+  const root = document.documentElement;
+  root.style.setProperty('--bg', p.bg || '#06070f');
+  root.style.setProperty('--bg2', p.bg2 || '#0b0d1c');
+  root.style.setProperty('--panel', p.panel ? hexAlpha(p.panel, .88) : 'rgba(16,19,42,.88)');
+  root.style.setProperty('--panel2', p.panel2 || '#161a38');
+  root.style.setProperty('--border', p.border || '#262b52');
+  root.style.setProperty('--border-b', p.borderBright || '#3a4180');
+  root.style.setProperty('--accent', accent);
+  root.style.setProperty('--accent-glow', hexAlpha(accent, .35));
+  root.style.setProperty('--accent-wash', hexAlpha(p.accentSoft || accent, .12));
+  root.style.setProperty('--text', p.text || '#eef2ff');
+  root.style.setProperty('--muted', p.muted || '#6b74a6');
+  root.style.setProperty('--green', p.green || '#5cffb0');
+  root.style.setProperty('--red', p.red || '#ff5c7a');
+  document.querySelector('meta[name="theme-color"]').content = p.bg || '#06070f';
+}
+function hexAlpha(hex, alpha) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return 'rgba(61,155,255,' + alpha + ')';
+  const n=parseInt(hex.slice(1),16);
+  return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+alpha+')';
+}
+function renderThemes() {
+  const grid=$('themeGrid'); if(!grid)return; grid.replaceChildren();
+  themeCatalog.forEach(item=>{
+    const b=document.createElement('button'); b.type='button'; b.className='theme-choice';
+    b.textContent=item.label; b.dataset.theme=item.key;
+    const p=themePalettes[item.key]||{};
+    b.style.background=p.panel2||item.accent||'var(--panel2)';
+    b.style.borderColor=p.accent||item.accent||'var(--border)';
+    b.onclick=()=>chooseTheme(item.key);
+    grid.appendChild(b);
+  });
+  grid.querySelectorAll('.theme-choice').forEach(b=>b.classList.toggle('active',b.dataset.theme===selectedTheme));
+}
+function applyPwaSettings(d) {
+  d=d||{}; selectedTheme=d.theme||selectedTheme||'jarvis';
+  const accent=d.accent||'#3d9bff';
+  applyPalette(selectedTheme, selectedTheme==='custom'?accent:null);
+  $('accentInput').value=/^#[0-9a-f]{6}$/i.test(accent)?accent:'#3d9bff';
+  $('commandsInput').value=(d.quick_commands||[]).map(x=>x.label+' | '+x.command).join("\\n");
+  $('scriptsInput').value=d.scripts||'';
+  const box=$('customCommands'); box.replaceChildren();
+  (d.quick_commands||[]).forEach(x=>{const b=document.createElement('button');b.className='btn btn-ghost';b.textContent=x.label;b.onclick=()=>sendCmd(x.command);box.appendChild(b);});
+  renderThemes();
+}
+async function chooseTheme(theme) {
+  selectedTheme=theme;
+  const accent=theme==='custom'?$('accentInput').value:((themePalettes[theme]||{}).accent||'#3d9bff');
+  applyPalette(theme,accent); renderThemes();
+  if(!token){log('Tema selecionado localmente; conecte para aplicar no PC.');return;}
+  try {
+    const r=await fetch('/api/pwa-theme',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({theme:theme,accent:accent})});
+    if(!r.ok)throw Error('Falha '+r.status);
+    $('accentInput').value=accent; log('Tema aplicado no Jarvis e na PWA.');
+  } catch(e){log('Não foi possível aplicar o tema no PC.');}
+}
+async function loadPwaSettings() {
+  let d={};try{d=JSON.parse(localStorage.getItem('jarvis_pwa_settings')||'{}');}catch{}
+  try {
+    const cachedCatalog=JSON.parse(localStorage.getItem("jarvis_theme_catalog")||"{}");
+    themeCatalog=cachedCatalog.themes||[];themePalettes=cachedCatalog.palettes||{};
+  } catch {}
+  if(token){
+    try{
+      const [settingsRes,themeRes]=await Promise.all([
+        fetch('/api/pwa-settings',{headers:{Authorization:'Bearer '+token}}),
+        fetch('/api/pwa-themes',{headers:{Authorization:'Bearer '+token}})
+      ]);
+      if(themeRes.ok){
+        const catalog=await themeRes.json();themeCatalog=catalog.themes||[];themePalettes=catalog.palettes||{};
+        try{localStorage.setItem("jarvis_theme_catalog",JSON.stringify(catalog));}catch{}
+        if(!d.theme)d.theme=catalog.theme||'jarvis';
+        if(!d.accent)d.accent=catalog.accent||'#3d9bff';
+      }
+      if(settingsRes.ok){const remote=await settingsRes.json();d={...d,...remote};}
+    }catch(e){log('Usando preferências locais; sincronização indisponível.');}
+  }
+  applyPwaSettings(d);
+  try{localStorage.setItem('jarvis_pwa_settings',JSON.stringify(d));}catch{}
+}
+async function savePwaSettings() {
+  const quick_commands=$('commandsInput').value.split(/\\r?\\n/).map(line=>{
+    const i=line.indexOf('|');return i<0?null:{label:line.slice(0,i).trim(),command:line.slice(i+1).trim()};
+  }).filter(x=>x&&x.label&&x.command).slice(0,20);
+  const data={theme:selectedTheme,accent:$('accentInput').value,quick_commands,scripts:$('scriptsInput').value.slice(0,12000)};
+  try{localStorage.setItem('jarvis_pwa_settings',JSON.stringify(data));}catch{}
+  if(!token){applyPwaSettings(data);log('Preferências salvas neste aparelho.');return;}
+  try{
+    const [prefs,theme]=await Promise.all([
+      fetch('/api/pwa-settings',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(data)}),
+      fetch('/api/pwa-theme',{method:'PUT',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({theme:data.theme,accent:data.accent})})
+    ]);
+    if(!prefs.ok||!theme.ok)throw Error('Falha ao salvar');
+    applyPwaSettings(data);log('Tema, comandos e preferências sincronizados com o Jarvis.');
+  }catch(e){applyPwaSettings(data);log('Salvo localmente; sincronização com o PC falhou.');}
+}
+$('accentInput').addEventListener('input',()=>{selectedTheme='custom';applyPalette('custom',$('accentInput').value);renderThemes();});
+
+
+
+// ---- PWA install ----
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if (btn) { btn.style.display = ''; btn.textContent = '＋ INSTALAR APP'; }
+});
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null;
+  const btn = document.getElementById('installBtn');
+  if (btn) btn.style.display = 'none';
+  try { log('App instalado na tela inicial.'); } catch {}
+});
+
+async function installPwa() {
+  const btn = document.getElementById('installBtn');
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    if (btn) btn.style.display = 'none';
+    try { log(choice.outcome === 'accepted' ? 'Instalação aceita.' : 'Instalação cancelada.'); } catch {}
+    return;
+  }
+  // Fallback: instruções (iOS / navegador sem beforeinstallprompt)
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const msg = isIos
+    ? 'No iPhone: toque em Compartilhar → “Adicionar à Tela de Início”.'
+    : 'Use o menu do navegador → “Instalar app” / “Adicionar à tela inicial”. Abra via HTTPS (Tailscale).';
+  alert(msg);
+  try { log(msg); } catch {}
+}
+
+// ---- Microfone do celular → PC (Jarvis escuta) ----
+async function togglePhoneMic() {
+  const btn = document.getElementById('phoneMicBtn');
+  const st = document.getElementById('phoneMicStatus');
+  if (phoneMicSocket || phoneMicStream) {
+    try { if (phoneMicProcessor) phoneMicProcessor.disconnect(); } catch {}
+    try { if (phoneMicSource) phoneMicSource.disconnect(); } catch {}
+    try { if (phoneMicContext) await phoneMicContext.close(); } catch {}
+    try { if (phoneMicStream) phoneMicStream.getTracks().forEach(tr => tr.stop()); } catch {}
+    try { if (phoneMicSocket) phoneMicSocket.close(); } catch {}
+    phoneMicSocket = null; phoneMicStream = null; phoneMicContext = null;
+    phoneMicSource = null; phoneMicProcessor = null; phoneMicGain = null;
+    if (btn) btn.textContent = '🎙 CONVERSAR POR VOZ';
+    if (st) st.textContent = 'Microfone desligado.';
+    return;
+  }
+  if (!token) {
+    if (st) st.textContent = 'Conecte-se ao Jarvis antes de usar o microfone.';
+    return;
+  }
+  try {
+    phoneMicStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
+      video: false
+    });
+  } catch (e) {
+    if (st) st.textContent = 'Permissão de microfone negada ou indisponível: ' + e.message;
+    return;
+  }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const ws = new WebSocket(proto + '//' + location.host + '/ws/phone-audio?token=' + encodeURIComponent(token));
+  phoneMicSocket = ws;
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = async () => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      phoneMicContext = new AC({ sampleRate: 16000 });
+      await phoneMicContext.resume();
+      phoneMicSource = phoneMicContext.createMediaStreamSource(phoneMicStream);
+      // ScriptProcessor 4096 @ 16k mono → int16 PCM
+      const bufferSize = 4096;
+      phoneMicProcessor = phoneMicContext.createScriptProcessor(bufferSize, 1, 1);
+      phoneMicProcessor.onaudioprocess = (ev) => {
+        if (!phoneMicSocket || phoneMicSocket.readyState !== 1) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        const pcm = new Int16Array(input.length);
+        for (let i = 0; i < input.length; i++) {
+          let s = Math.max(-1, Math.min(1, input[i]));
+          pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+        }
+        try { phoneMicSocket.send(pcm.buffer); } catch {}
+      };
+      phoneMicSource.connect(phoneMicProcessor);
+      phoneMicProcessor.connect(phoneMicContext.destination);
+      if (btn) btn.textContent = '■ PARAR MICROFONE';
+      if (st) st.textContent = 'Microfone ativo — o Jarvis no PC está ouvindo.';
+    } catch (e) {
+      if (st) st.textContent = 'Falha ao capturar áudio: ' + e.message;
+      try { ws.close(); } catch {}
+    }
+  };
+  ws.onclose = () => {
+    if (phoneMicSocket === ws) {
+      phoneMicSocket = null;
+      if (btn) btn.textContent = '🎙 CONVERSAR POR VOZ';
+      if (st) st.textContent = 'Microfone desconectado.';
+    }
+  };
+  ws.onerror = () => {
+    if (st) st.textContent = 'Erro no canal de microfone.';
+  };
+}
+
+
+function ensurePcAudioOn() {
+  try {
+    if (!token) return;
+    if (audioSocket && audioSocket.readyState === WebSocket.OPEN) return;
+    if (audioSocket) return;
+    togglePcAudio();
+  } catch (e) {}
+}
+function ensurePhoneMicPreferred() {
+  // no auto-start mic (needs user gesture on mobile); status only
+}
+
+function togglePcAudio() {
+  if (audioSocket) {
+    const active = audioSocket;
+    audioSocket = null;
+    clearTimeout(audioWatchdog);
+    audioWatchdog = null;
+    try { active.close(); } catch {}
+    if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+    $('audioBtn').textContent = '▶ OUVIR ÁUDIO DO PC';
+    setAudioStatus('Transmissão pausada.');
+    return;
+  }
+  if (!token) { setAudioStatus('Entre no app para ouvir o áudio do PC.'); return; }
+  audioChannels = 2;
+  audioRate = 48000;
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socket = new WebSocket(proto + '//' + location.host + '/ws/pc-audio?token=' + encodeURIComponent(token));
+  audioSocket = socket;
+  socket.binaryType = 'arraybuffer';
+  socket.onopen = async () => {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error('Este navegador não oferece reprodução de áudio.');
+      audioContext = new AudioContextClass({ sampleRate: audioRate });
+      await audioContext.resume();
+      audioCursor = audioContext.currentTime + 0.08;
+      $('audioBtn').textContent = '■ PARAR ÁUDIO DO PC';
+      setAudioStatus('Conectado ao Jarvis; aguardando áudio do computador…');
+      clearTimeout(audioWatchdog);
+      audioWatchdog = setTimeout(() => {
+        if (audioSocket === socket && socket.readyState === WebSocket.OPEN) {
+          setAudioStatus('Sem áudio recebido. Confira se a captura WASAPI está disponível no PC.');
+        }
+      }, 6000);
+    } catch (e) {
+      setAudioStatus('Não foi possível iniciar o player: ' + e.message);
+      try { socket.close(); } catch {}
+    }
+  };
+  socket.onmessage = ev => {
+    if (typeof ev.data === 'string') {
+      try {
+        const format = JSON.parse(ev.data);
+        if (format.type === 'audio_format') {
+          audioChannels = Math.max(1, Math.min(2, Number(format.channels) || 2));
+          audioRate = Number(format.rate) || 48000;
+          if (format.available === false) {
+            setAudioStatus('Captura de áudio indisponível no PC. Confira o dispositivo de saída WASAPI.');
+          } else {
+            setAudioStatus('Recebendo áudio do computador em tempo real.');
+          }
+        }
+      } catch {}
+      return;
+    }
+    if (!audioContext) return;
+    clearTimeout(audioWatchdog);
+    audioWatchdog = null;
+    const pcm = new Int16Array(ev.data), frames = Math.floor(pcm.length / audioChannels);
+    if (!frames) return;
+    const buffer = audioContext.createBuffer(audioChannels, frames, audioRate);
+    for (let ch = 0; ch < audioChannels; ch++) {
+      const output = buffer.getChannelData(ch);
+      for (let i = 0; i < frames; i++) output[i] = pcm[i * audioChannels + ch] / 32768;
+    }
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    if (audioCursor < audioContext.currentTime) audioCursor = audioContext.currentTime + 0.04;
+    source.start(audioCursor);
+    audioCursor += buffer.duration;
+  };
+  socket.onerror = () => setAudioStatus('Falha na conexão de áudio. Confira se o Jarvis está ativo no PC.');
+  socket.onclose = () => {
+    if (audioSocket !== socket) return;
+    audioSocket = null;
+    clearTimeout(audioWatchdog);
+    audioWatchdog = null;
+    if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+    $('audioBtn').textContent = '▶ OUVIR ÁUDIO DO PC';
+    setAudioStatus('Transmissão encerrada.');
+  };
+}
+
+function playFavoriteMusic() {
+  if (!sendCmd('Abrir https://youtu.be/pAgnJDJN4VAsi=YR0AoT9YgOMeAbUL')) return;
+  if (!audioSocket) togglePcAudio();
+}
+
+function atualizarStatus(d) {
+  if (!d) return;
+  $('jarvisState').textContent = d.label || d.state || '—';
+  $('reactorState').textContent = String(d.label || d.state || 'CONECTADO').toLocaleUpperCase('pt-BR');
+  if (typeof d.audio_level === 'number') {
+    $('audioLevel').style.width = Math.round(d.audio_level * 100) + '%';
+    document.querySelector('.reactor').style.setProperty('--audio-pulse', Math.round(d.audio_level * 28) + 'px');
+  }
+  $('cpuValue').textContent = d.cpu == null ? '—' : Math.round(d.cpu) + '%';
+  $('memoryValue').textContent = d.memory == null ? '—' : Math.round(d.memory) + '%';
+  $('gpuValue').textContent = d.gpu == null ? '—' : Math.round(d.gpu) + '%';
+}
+
+function carregarStatus() {
+  if (!token) return;
+  fetch('/api/status', { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(r => r.ok ? r.json() : null).then(atualizarStatus).catch(() => {});
+}
+
+async function autoConnect() {
+  let tok = '';
+  try { tok = localStorage.getItem('jarvis_token') || sessionStorage.getItem('jarvis_token') || ''; } catch {
+    try { tok = sessionStorage.getItem('jarvis_token') || ''; } catch {}
+  }
+  if (tok) {
+    try {
+      token = tok;
+      ws = await openWs(token);
+      wireWs(ws);
+      setOnline(true); ensurePcAudioOn();
+      log('Sessão restaurada.');
+      loadPwaSettings();
+    } catch (e) {
+      token = '';
+      try { localStorage.removeItem('jarvis_token'); } catch {}
+      try { sessionStorage.removeItem('jarvis_token'); } catch {}
+      setOnline(false);
+    }
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !manualDisconnect) {
+    if (!ws || ws.readyState !== 1) {
+      reconnectDelay = 500;
+      scheduleReconnect();
+    } else {
+      ensurePcAudioOn();
+    }
+  }
+});
+window.addEventListener('online', () => {
+  if (!manualDisconnect) {
+    reconnectDelay = 500;
+    scheduleReconnect();
+  }
+});
+
+if (location.protocol.startsWith('http')) autoConnect();
+
+function sendCmd(text) {
+  const value = String(text || '').trim();
+  if (!value) return false;
+  if (!ws || ws.readyState !== 1) {
+    log('Desconectado.');
+    appendChatMessage('system', 'Não foi possível enviar: conecte o app ao Jarvis primeiro.');
+    return false;
+  }
+  try {
+    ws.send(JSON.stringify({ type: 'command', text: value }));
+    localEchoes.push({ key: value.toLocaleLowerCase('pt-BR'), until: Date.now() + 30000 });
+    appendChatMessage('user', value);
+    log('Você: ' + value);
+    return true;
+  } catch (e) {
+    appendChatMessage('system', 'Falha ao enviar a mensagem. Confira a conexão.');
+    return false;
+  }
+}
+
+function sendMsg() {
+  const input = $('msg');
+  const value = input.value.trim();
+  if (!value) return;
+  if (sendCmd(value)) input.value = '';
+}
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+    .then(registration => registration.update())
+    .catch(() => {});
+}
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/J.A.R.V.I.S/sw.js')
+        .then((reg) => console.log('J.A.R.V.I.S. Service Worker ativo:', reg.scope))
+        .catch((err) => console.error('Erro no Service Worker:', err));
+    });
+  }
+
+</script>
+</body>
+</html>
+
