@@ -1,0 +1,7 @@
+# Termux Android 11 - minimal web + Gemini runtime (Python >=3.11)
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+cryptography>=44,<50
+google-genai==3.7.0
+python-multipart>=0.0.9,<1
+requests>=2.31,<3

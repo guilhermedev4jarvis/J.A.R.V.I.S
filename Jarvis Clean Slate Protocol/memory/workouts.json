@@ -448,6 +448,657 @@
           "lean": 32
         }
       ]
+    },
+    {
+      "id": "4cfeeeb1",
+      "date": "2026-12-03",
+      "start": "20:23",
+      "duration_s": 116,
+      "exercise": "squat",
+      "unit": "reps",
+      "value": 50,
+      "reps": 50,
+      "good_reps": 50,
+      "avg_depth": 69,
+      "avg_rep_seconds": 1.03,
+      "issues": {},
+      "sets": [
+        {
+          "n": 1,
+          "value": 50,
+          "good": 50,
+          "seconds": 116
+        }
+      ],
+      "plan": {
+        "sets": 1,
+        "per_set": 50,
+        "rest_s": 0
+      },
+      "record": false,
+      "prev_best": 50,
+      "rep_details": [
+        {
+          "n": 1,
+          "seconds": 0.61,
+          "good": true,
+          "issues": [],
+          "min_angle": 37,
+          "lean": 14
+        },
+        {
+          "n": 2,
+          "seconds": 0.73,
+          "good": true,
+          "issues": [],
+          "min_angle": 19,
+          "lean": 15
+        },
+        {
+          "n": 3,
+          "seconds": 0.67,
+          "good": true,
+          "issues": [],
+          "min_angle": 33,
+          "lean": 11
+        },
+        {
+          "n": 4,
+          "seconds": 1.13,
+          "good": true,
+          "issues": [],
+          "min_angle": 45,
+          "lean": 6
+        },
+        {
+          "n": 5,
+          "seconds": 1.2,
+          "good": true,
+          "issues": [],
+          "min_angle": 63,
+          "lean": 23
+        },
+        {
+          "n": 6,
+          "seconds": 1.2,
+          "good": true,
+          "issues": [],
+          "min_angle": 80,
+          "lean": 33
+        },
+        {
+          "n": 7,
+          "seconds": 1.14,
+          "good": true,
+          "issues": [],
+          "min_angle": 65,
+          "lean": 23
+        },
+        {
+          "n": 8,
+          "seconds": 1.05,
+          "good": true,
+          "issues": [],
+          "min_angle": 65,
+          "lean": 21
+        },
+        {
+          "n": 9,
+          "seconds": 1.0,
+          "good": true,
+          "issues": [],
+          "min_angle": 73,
+          "lean": 14
+        },
+        {
+          "n": 10,
+          "seconds": 1.14,
+          "good": true,
+          "issues": [],
+          "min_angle": 73,
+          "lean": 12
+        },
+        {
+          "n": 11,
+          "seconds": 1.14,
+          "good": true,
+          "issues": [],
+          "min_angle": 66,
+          "lean": 16
+        },
+        {
+          "n": 12,
+          "seconds": 1.07,
+          "good": true,
+          "issues": [],
+          "min_angle": 61,
+          "lean": 18
+        },
+        {
+          "n": 13,
+          "seconds": 0.86,
+          "good": true,
+          "issues": [],
+          "min_angle": 70,
+          "lean": 12
+        },
+        {
+          "n": 14,
+          "seconds": 1.01,
+          "good": true,
+          "issues": [],
+          "min_angle": 76,
+          "lean": 12
+        },
+        {
+          "n": 15,
+          "seconds": 1.0,
+          "good": true,
+          "issues": [],
+          "min_angle": 79,
+          "lean": 12
+        },
+        {
+          "n": 16,
+          "seconds": 1.07,
+          "good": true,
+          "issues": [],
+          "min_angle": 68,
+          "lean": 18
+        },
+        {
+          "n": 17,
+          "seconds": 0.74,
+          "good": true,
+          "issues": [],
+          "min_angle": 86,
+          "lean": 8
+        },
+        {
+          "n": 18,
+          "seconds": 1.19,
+          "good": true,
+          "issues": [],
+          "min_angle": 58,
+          "lean": 21
+        },
+        {
+          "n": 19,
+          "seconds": 1.08,
+          "good": true,
+          "issues": [],
+          "min_angle": 67,
+          "lean": 18
+        },
+        {
+          "n": 20,
+          "seconds": 1.15,
+          "good": true,
+          "issues": [],
+          "min_angle": 70,
+          "lean": 16
+        },
+        {
+          "n": 21,
+          "seconds": 0.94,
+          "good": true,
+          "issues": [],
+          "min_angle": 69,
+          "lean": 22
+        },
+        {
+          "n": 22,
+          "seconds": 0.93,
+          "good": true,
+          "issues": [],
+          "min_angle": 73,
+          "lean": 12
+        },
+        {
+          "n": 23,
+          "seconds": 1.08,
+          "good": true,
+          "issues": [],
+          "min_angle": 91,
+          "lean": 19
+        },
+        {
+          "n": 24,
+          "seconds": 1.0,
+          "good": true,
+          "issues": [],
+          "min_angle": 69,
+          "lean": 12
+        },
+        {
+          "n": 25,
+          "seconds": 0.86,
+          "good": true,
+          "issues": [],
+          "min_angle": 78,
+          "lean": 18
+        },
+        {
+          "n": 26,
+          "seconds": 1.07,
+          "good": true,
+          "issues": [],
+          "min_angle": 71,
+          "lean": 22
+        },
+        {
+          "n": 27,
+          "seconds": 0.96,
+          "good": true,
+          "issues": [],
+          "min_angle": 66,
+          "lean": 18
+        },
+        {
+          "n": 28,
+          "seconds": 1.07,
+          "good": true,
+          "issues": [],
+          "min_angle": 45,
+          "lean": 29
+        },
+        {
+          "n": 29,
+          "seconds": 1.21,
+          "good": true,
+          "issues": [],
+          "min_angle": 55,
+          "lean": 31
+        },
+        {
+          "n": 30,
+          "seconds": 1.01,
+          "good": true,
+          "issues": [],
+          "min_angle": 67,
+          "lean": 31
+        },
+        {
+          "n": 31,
+          "seconds": 0.93,
+          "good": true,
+          "issues": [],
+          "min_angle": 65,
+          "lean": 28
+        },
+        {
+          "n": 32,
+          "seconds": 1.07,
+          "good": true,
+          "issues": [],
+          "min_angle": 71,
+          "lean": 39
+        },
+        {
+          "n": 33,
+          "seconds": 0.87,
+          "good": true,
+          "issues": [],
+          "min_angle": 82,
+          "lean": 37
+        },
+        {
+          "n": 34,
+          "seconds": 1.08,
+          "good": true,
+          "issues": [],
+          "min_angle": 64,
+          "lean": 32
+        },
+        {
+          "n": 35,
+          "seconds": 0.8,
+          "good": true,
+          "issues": [],
+          "min_angle": 79,
+          "lean": 24
+        },
+        {
+          "n": 36,
+          "seconds": 1.2,
+          "good": true,
+          "issues": [],
+          "min_angle": 78,
+          "lean": 23
+        },
+        {
+          "n": 37,
+          "seconds": 0.92,
+          "good": true,
+          "issues": [],
+          "min_angle": 67,
+          "lean": 27
+        },
+        {
+          "n": 38,
+          "seconds": 0.8,
+          "good": true,
+          "issues": [],
+          "min_angle": 74,
+          "lean": 26
+        },
+        {
+          "n": 39,
+          "seconds": 0.89,
+          "good": true,
+          "issues": [],
+          "min_angle": 74,
+          "lean": 23
+        },
+        {
+          "n": 40,
+          "seconds": 1.07,
+          "good": true,
+          "issues": [],
+          "min_angle": 73,
+          "lean": 21
+        },
+        {
+          "n": 41,
+          "seconds": 1.07,
+          "good": true,
+          "issues": [],
+          "min_angle": 66,
+          "lean": 19
+        },
+        {
+          "n": 42,
+          "seconds": 0.93,
+          "good": true,
+          "issues": [],
+          "min_angle": 76,
+          "lean": 26
+        },
+        {
+          "n": 43,
+          "seconds": 3.05,
+          "good": true,
+          "issues": [],
+          "min_angle": 67,
+          "lean": 42
+        },
+        {
+          "n": 44,
+          "seconds": 1.0,
+          "good": true,
+          "issues": [],
+          "min_angle": 76,
+          "lean": 30
+        },
+        {
+          "n": 45,
+          "seconds": 0.94,
+          "good": true,
+          "issues": [],
+          "min_angle": 87,
+          "lean": 36
+        },
+        {
+          "n": 46,
+          "seconds": 0.88,
+          "good": true,
+          "issues": [],
+          "min_angle": 82,
+          "lean": 23
+        },
+        {
+          "n": 47,
+          "seconds": 0.86,
+          "good": true,
+          "issues": [],
+          "min_angle": 83,
+          "lean": 23
+        },
+        {
+          "n": 48,
+          "seconds": 1.01,
+          "good": true,
+          "issues": [],
+          "min_angle": 78,
+          "lean": 20
+        },
+        {
+          "n": 49,
+          "seconds": 0.71,
+          "good": true,
+          "issues": [],
+          "min_angle": 74,
+          "lean": 21
+        },
+        {
+          "n": 50,
+          "seconds": 0.91,
+          "good": true,
+          "issues": [],
+          "min_angle": 93,
+          "lean": 34
+        }
+      ]
+    },
+    {
+      "id": "1e019b77",
+      "date": "2026-12-03",
+      "start": "20:26",
+      "duration_s": 29,
+      "exercise": "pushup",
+      "unit": "reps",
+      "value": 3,
+      "reps": 3,
+      "good_reps": 3,
+      "avg_elbow_depth": 80,
+      "avg_rep_seconds": 0.69,
+      "issues": {},
+      "sets": [
+        {
+          "n": 1,
+          "value": 3,
+          "good": 3,
+          "seconds": 29
+        }
+      ],
+      "plan": {
+        "sets": 1,
+        "per_set": 50,
+        "rest_s": 0
+      },
+      "record": false,
+      "prev_best": 0,
+      "rep_details": [
+        {
+          "n": 1,
+          "min_elbow": 87,
+          "body_line": 168,
+          "seconds": 0.7,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 2,
+          "min_elbow": 73,
+          "body_line": 174,
+          "seconds": 0.69,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 3,
+          "min_elbow": 80,
+          "body_line": 173,
+          "seconds": 0.68,
+          "good": true,
+          "issues": []
+        }
+      ]
+    },
+    {
+      "id": "724db6bd",
+      "date": "2026-12-03",
+      "start": "20:26",
+      "duration_s": 85,
+      "exercise": "pushup",
+      "unit": "reps",
+      "value": 16,
+      "reps": 16,
+      "good_reps": 14,
+      "avg_elbow_depth": 39,
+      "avg_rep_seconds": 0.9,
+      "issues": {
+        "sagging hips": 2
+      },
+      "sets": [
+        {
+          "n": 1,
+          "value": 16,
+          "good": 14,
+          "seconds": 85
+        }
+      ],
+      "plan": {
+        "sets": 1,
+        "per_set": 20,
+        "rest_s": 0
+      },
+      "record": true,
+      "prev_best": 3,
+      "rep_details": [
+        {
+          "n": 1,
+          "min_elbow": 95,
+          "body_line": 165,
+          "seconds": 0.95,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 2,
+          "min_elbow": 69,
+          "body_line": 154,
+          "seconds": 1.58,
+          "good": false,
+          "issues": [
+            "sagging hips"
+          ]
+        },
+        {
+          "n": 3,
+          "min_elbow": 93,
+          "body_line": 164,
+          "seconds": 1.28,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 4,
+          "min_elbow": 55,
+          "body_line": 169,
+          "seconds": 0.67,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 5,
+          "min_elbow": 29,
+          "body_line": 163,
+          "seconds": 0.82,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 6,
+          "min_elbow": 13,
+          "body_line": 171,
+          "seconds": 0.89,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 7,
+          "min_elbow": 38,
+          "body_line": 166,
+          "seconds": 0.65,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 8,
+          "min_elbow": 38,
+          "body_line": 166,
+          "seconds": 0.67,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 9,
+          "min_elbow": 14,
+          "body_line": 161,
+          "seconds": 0.83,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 10,
+          "min_elbow": 36,
+          "body_line": 157,
+          "seconds": 0.8,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 11,
+          "min_elbow": 26,
+          "body_line": 166,
+          "seconds": 1.01,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 12,
+          "min_elbow": 15,
+          "body_line": 167,
+          "seconds": 0.71,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 13,
+          "min_elbow": 21,
+          "body_line": 168,
+          "seconds": 1.13,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 14,
+          "min_elbow": 27,
+          "body_line": 149,
+          "seconds": 0.7,
+          "good": false,
+          "issues": [
+            "sagging hips"
+          ]
+        },
+        {
+          "n": 15,
+          "min_elbow": 43,
+          "body_line": 165,
+          "seconds": 0.9,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 16,
+          "min_elbow": 16,
+          "body_line": 166,
+          "seconds": 0.75,
+          "good": true,
+          "issues": []
+        }
+      ]
     }
   ]
 }
