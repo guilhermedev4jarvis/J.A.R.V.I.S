@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "home": "Minha casa",
+  "rooms": {
+    "Quarto": {
+      "width_m": 4.0,
+      "height_m": 7.0,
+      "layout_x": 0.0,
+      "layout_z": 0.0,
+      "polygon": [
+        {
+          "x": 0.0,
+          "z": 0.0
+        },
+        {
+          "x": 4.0,
+          "z": 0.0
+        },
+        {
+          "x": 4.0,
+          "z": 7.0
+        },
+        {
+          "x": 0.0,
+          "z": 7.0
+        }
+      ],
+      "objects": []
+    }
+  },
+  "selected_room": "Quarto",
+  "position": {
+    "room": "Quarto",
+    "x": 0.5,
+    "y": 0.5
+  },
+  "connections": [],
+  "history": []
+}

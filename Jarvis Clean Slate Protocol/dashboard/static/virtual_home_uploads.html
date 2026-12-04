@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b12">
+<title>J.A.R.V.I.S. — Imagens do ambiente</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#111723;--panel2:#151f2e;--line:#26364b;--text:#edf3fb;--muted:#8e9caf;--accent:#65b8ff;--good:#56d6a0;--danger:#ff737e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#142a40 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
+.shell{max-width:1180px;margin:0 auto;padding:28px 22px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}.brand{display:flex;align-items:center;gap:13px}.orb{width:42px;height:42px;border:1px solid #4e8cb8;border-radius:50%;display:grid;place-items:center;color:var(--accent);box-shadow:0 0 24px #398ed533;font-weight:700}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:.18em;text-transform:uppercase}.brand h1{font-size:20px;margin:1px 0 0}.back{color:var(--muted);text-decoration:none;border:1px solid var(--line);padding:9px 13px;border-radius:10px}.back:hover{color:var(--text);border-color:var(--accent)}
+.intro{margin:0 0 22px}.intro h2{font-size:clamp(24px,4vw,34px);margin:0 0 7px}.intro p{color:var(--muted);margin:0;max-width:760px}.panel{background:linear-gradient(145deg,#131c29,#0e141e);border:1px solid var(--line);border-radius:17px;padding:20px;margin:16px 0;box-shadow:0 16px 45px #0003}.fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}.field input,.field select{width:100%;background:#090f18;border:1px solid #2a3b50;color:var(--text);padding:12px;border-radius:10px;outline:none}.field input:focus,.field select:focus{border-color:var(--accent)}
+.drop{border:1.5px dashed #41617c;border-radius:15px;min-height:190px;padding:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px;background:#0a121d;cursor:pointer;transition:.18s}.drop.over{border-color:var(--accent);background:#10243a}.drop .up{font-size:30px;color:var(--accent)}.drop strong{font-size:16px}.drop small{color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.btn{border:1px solid var(--line);background:#182536;color:var(--text);border-radius:10px;padding:10px 15px;cursor:pointer;font-weight:600}.btn.primary{background:linear-gradient(135deg,#237ab7,#315a9a);border-color:#4d9bd5}.btn.danger{background:#311a22;border-color:#6b303b;color:#ffadb2}.btn:disabled{opacity:.45;cursor:not-allowed}.status{min-height:22px;color:var(--muted);margin-top:12px}.status.good{color:var(--good)}.status.bad{color:var(--danger)}.preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px;margin-top:15px}.preview-card{background:#0a111a;border:1px solid var(--line);border-radius:12px;overflow:hidden}.preview-card img{width:100%;height:100px;object-fit:cover;display:block}.preview-card div{padding:7px 9px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}.section-head h3{margin:0;font-size:18px}.counter{font-size:12px;color:var(--muted)}.group{margin:18px 0 25px}.group h4{font-size:13px;letter-spacing:.05em;color:#b9c9dc;margin:0 0 10px}.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:13px}.tile{overflow:hidden;border:1px solid var(--line);border-radius:13px;background:#0b121d}.tile img{width:100%;height:145px;object-fit:cover;display:block;background:#05080d}.tile-info{padding:10px}.tile-name{font-size:12px;overflow-wrap:anywhere;margin-bottom:5px}.tile-meta{font-size:11px;color:var(--muted)}.tile-actions{display:flex;gap:7px;margin-top:9px}.tile-actions .btn{padding:6px 9px;font-size:11px;flex:1}.empty{padding:22px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center}.note{font-size:12px;color:var(--muted);margin-top:12px}.bar{height:7px;background:#1b293a;border-radius:8px;overflow:hidden;margin-top:12px}.bar span{display:block;width:0;height:100%;background:linear-gradient(90deg,#3989c8,#72d8bc);transition:width .15s}.hidden{display:none!important}
+@media(max-width:720px){.shell{padding:18px 13px 48px}.top{align-items:flex-start}.fields{grid-template-columns:1fr}.panel{padding:15px}.back{font-size:12px}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.tile img{height:120px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand"><div class="orb">J</div><div><div class="eyebrow">J.A.R.V.I.S. · CONSTRUTOR DE AMBIENTES</div><h1>Biblioteca de imagens</h1></div></div>
+    <a class="back" href="/">← Voltar ao J.A.R.V.I.S.</a>
+  </header>
+  <section class="intro"><h2>Envie as imagens pelo site</h2><p>Adicione fotos do cômodo, das paredes, dos móveis e referências. As imagens ficam associadas ao projeto e ao cômodo selecionados para você continuar o planejamento em outro momento.</p></section>
+  <section class="panel">
+    <div class="fields">
+      <div class="field"><label for="project">Projeto</label><input id="project" value="projeto-quarto" maxlength="48" placeholder="Ex.: minha-casa"></div>
+      <div class="field"><label for="room">Cômodo</label><input id="room" value="quarto" maxlength="48" placeholder="Ex.: quarto"></div>
+      <div class="field"><label for="category">Tipo de imagem</label><select id="category"><option value="room">Fotos do cômodo</option><option value="walls">Paredes</option><option value="furniture">Móveis</option><option value="references">Referências</option></select></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="section-head"><h3>Adicionar imagens</h3><span class="counter">Até 20 arquivos por envio</span></div>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Selecionar imagens">
+      <div class="up">＋</div><strong>Arraste imagens para esta área</strong><small>ou toque/clique para selecionar na galeria do celular ou computador</small><small>JPG, PNG, WEBP, GIF, BMP, TIFF e AVIF · Até 15 MB por imagem</small>
+    </div>
+    <input id="picker" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff,image/avif" multiple class="hidden">
+    <div id="previews" class="preview"></div>
+    <div class="bar"><span id="progress"></span></div>
+    <div class="actions"><button id="send" class="btn primary" disabled>Enviar imagens</button><button id="clear" class="btn" disabled>Limpar seleção</button><button id="refresh" class="btn">Atualizar galeria</button></div>
+    <div id="status" class="status" aria-live="polite">Aguardando seleção de imagens.</div>
+    <div class="note">Limites de segurança: 15 MB por imagem e 300 MB armazenados por cômodo. Arquivos SVG e outros formatos executáveis não são aceitos.</div>
+  </section>
+  <section class="panel">
+    <div class="section-head"><h3>Imagens salvas</h3><span id="total" class="counter">0 imagens</span></div>
+    <div id="gallery"><div class="empty">Entre no J.A.R.V.I.S. e atualize a galeria para carregar suas imagens.</div></div>
+  </section>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const picker = $('picker'), drop = $('drop'), previews = $('previews');
+  let selected = [], replaceTarget = null, previewUrls = [];
+  const token = () => sessionStorage.getItem('jarvis_token') || localStorage.getItem('jarvis_token') || '';
+  const headers = () => ({'Authorization': 'Bearer ' + token()});
+  const project = () => $('project').value.trim() || 'projeto';
+  const room = () => $('room').value.trim() || 'comodo';
+  const category = () => $('category').value;
+  const setStatus = (message, kind='') => { $('status').textContent = message; $('status').className = 'status ' + kind; };
+  const fmt = bytes => bytes < 1024*1024 ? (bytes/1024).toFixed(0)+' KB' : (bytes/1024/1024).toFixed(1)+' MB';
+  function clearPreviews(){ previewUrls.forEach(URL.revokeObjectURL); previewUrls=[]; previews.innerHTML=''; }
+  function drawPreviews(){
+    clearPreviews();
+    selected.forEach(file => { const url=URL.createObjectURL(file); previewUrls.push(url); const card=document.createElement('div'); card.className='preview-card'; const img=document.createElement('img'); img.src=url; img.alt=file.name; const label=document.createElement('div'); label.textContent=file.name+' · '+fmt(file.size); card.append(img,label); previews.append(card); });
+    $('send').disabled = selected.length===0 || !token(); $('clear').disabled = selected.length===0;
+  }
+  function choose(files){
+    const accepted=Array.from(files||[]).filter(f=>f.type.startsWith('image/'));
+    if(accepted.length===0){setStatus('Selecione arquivos de imagem válidos.','bad');return;}
+    if(replaceTarget && accepted.length>1) accepted.splice(1);
+    selected = replaceTarget ? accepted.slice(0,1) : selected.concat(accepted).slice(0,20);
+    drawPreviews(); setStatus(selected.length+' imagem(ns) pronta(s) para envio.');
+  }
+  drop.addEventListener('click',()=>picker.click());
+  drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();picker.click();}});
+  picker.addEventListener('change',()=>{choose(picker.files);picker.value='';if(!replaceTarget)picker.multiple=true;});
+  ['dragenter','dragover'].forEach(name=>drop.addEventListener(name,e=>{e.preventDefault();drop.classList.add('over');}));
+  ['dragleave','drop'].forEach(name=>drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove('over');}));
+  drop.addEventListener('drop',e=>choose(e.dataTransfer.files));
+  $('clear').addEventListener('click',()=>{selected=[];replaceTarget=null;drawPreviews();setStatus('Seleção limpa.');});
+  $('refresh').addEventListener('click',loadGallery);
+  $('send').addEventListener('click',upload);
+  async function upload(){
+    if(!token()){setStatus('Sessão não encontrada. Volte ao J.A.R.V.I.S. e entre novamente.','bad');return;}
+    if(!selected.length)return;
+    const data=new FormData(); data.append('project_id',project()); data.append('room_id',room()); data.append('category',category());
+    if(replaceTarget)data.append('replace_id',replaceTarget);
+    selected.forEach(file=>data.append('files',file,file.name));
+    $('send').disabled=true; $('progress').style.width='15%'; setStatus('Enviando imagens…');
+    try{
+      const response=await fetch('/api/virtual-home/uploads',{method:'POST',headers:headers(),body:data});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'Falha no envio.');
+      $('progress').style.width='100%'; setStatus(result.message||'Imagens enviadas.','good'); selected=[];replaceTarget=null;picker.multiple=true;drawPreviews();await loadGallery();
+    }catch(error){setStatus(error.message||'Falha ao enviar imagens.','bad');}
+    finally{ $('send').disabled=selected.length===0; setTimeout(()=>$('progress').style.width='0%',1000); }
+  }
+  async function loadGallery(){
+    if(!token()){setStatus('Sessão não encontrada. Entre pelo dashboard do J.A.R.V.I.S. para carregar a galeria.','bad');return;}
+    $('gallery').innerHTML='<div class="empty">Carregando imagens…</div>';
+    try{
+      const url='/api/virtual-home/uploads?project_id='+encodeURIComponent(project())+'&room_id='+encodeURIComponent(room());
+      const response=await fetch(url,{headers:headers()}); const data=await response.json();
+      if(!response.ok)throw new Error(data.error||'Não foi possível carregar a galeria.');
+      renderGallery(data); $('total').textContent=Object.values(data.images).reduce((n,arr)=>n+arr.length,0)+' imagens · '+fmt(data.used_bytes);
+    }catch(error){$('gallery').innerHTML='<div class="empty"></div>'; $('gallery').firstChild.textContent=error.message;}
+  }
+  async function renderGallery(data){
+    const root=$('gallery');root.innerHTML='';let count=0;
+    for(const [key,label] of Object.entries(data.categories)){
+      const items=data.images[key]||[];if(!items.length)continue;count+=items.length;
+      const group=document.createElement('div');group.className='group';const title=document.createElement('h4');title.textContent=label+' · '+items.length;group.append(title);
+      const grid=document.createElement('div');grid.className='gallery';group.append(grid);root.append(group);
+      for(const item of items){
+        const tile=document.createElement('article');tile.className='tile';const img=document.createElement('img');img.alt=item.name;
+        try{const res=await fetch(item.url,{headers:headers()});if(!res.ok)throw new Error('imagem indisponível');const blob=await res.blob();const objectUrl=URL.createObjectURL(blob);img.src=objectUrl;img.onload=()=>URL.revokeObjectURL(objectUrl);}catch(_){img.alt='Não foi possível carregar a prévia';}
+        const info=document.createElement('div');info.className='tile-info';const name=document.createElement('div');name.className='tile-name';name.textContent=item.name;const meta=document.createElement('div');meta.className='tile-meta';meta.textContent=fmt(item.size);
+        const actions=document.createElement('div');actions.className='tile-actions';const replace=document.createElement('button');replace.className='btn';replace.textContent='Substituir';replace.addEventListener('click',()=>{replaceTarget=item.id;selected=[];picker.multiple=false;picker.click();setStatus('Escolha a nova imagem para substituir '+item.name+'.');});
+        const del=document.createElement('button');del.className='btn danger';del.textContent='Remover';del.addEventListener('click',()=>removeImage(key,item.id,item.name));
+        actions.append(replace,del);info.append(name,meta,actions);tile.append(img,info);grid.append(tile);
+      }
+    }
+    if(!count){root.innerHTML='<div class="empty">Nenhuma imagem salva neste cômodo ainda. Selecione os arquivos acima para começar.</div>';}
+  }
+  async function removeImage(cat,id,name){
+    if(!confirm('Remover a imagem “'+name+'”?'))return;
+    try{const url='/api/virtual-home/uploads/'+encodeURIComponent(project())+'/'+encodeURIComponent(room())+'/'+cat+'/'+id;const res=await fetch(url,{method:'DELETE',headers:headers()});const data=await res.json();if(!res.ok)throw new Error(data.error||'Não foi possível remover.');setStatus('Imagem removida.','good');await loadGallery();}
+    catch(error){setStatus(error.message,'bad');}
+  }
+  $('project').addEventListener('change',loadGallery);$('room').addEventListener('change',loadGallery);
+  $('category').addEventListener('change',()=>{if(selected.length)setStatus('A categoria foi alterada. As imagens selecionadas serão enviadas como '+$('category').selectedOptions[0].text+'.');});
+  if(!token())setStatus('Faça login no dashboard do J.A.R.V.I.S. e abra esta página na mesma sessão.','bad');else loadGallery();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+{
+  "sessions": [
+    {
+      "date": "2026-12-03",
+      "start": "21:40",
+      "duration_s": 91,
+      "exercise": "triceps_extension",
+      "group": "Tríceps",
+      "equipment": "both",
+      "mode": "manual",
+      "reps": 4,
+      "good_reps": 4,
+      "avg_rep_seconds": 2.15,
+      "issues": {},
+      "rep_details": [
+        {
+          "n": 1,
+          "seconds": 1.08,
+          "metric_extreme": 163.848,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 2,
+          "seconds": 4.55,
+          "metric_extreme": 171.062,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 3,
+          "seconds": 1.07,
+          "metric_extreme": 172.561,
+          "good": true,
+          "issues": []
+        },
+        {
+          "n": 4,
+          "seconds": 1.88,
+          "metric_extreme": 163.878,
+          "good": true,
+          "issues": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+Adicione em config\api_keys.json (não apague as outras chaves):
+
+  "clap_peak": 0.14,
+  "clap_min_gap": 0.12,
+  "clap_max_gap": 1.0,
+  "clap_cooldown": 2.0,
+  "clap_reject_voice": true,
+  "screen_watch_interval_sec": 0,
+  "screen_watch_dir": "Documents/Jarvis/screen_watch",
+  "audio_stream_enabled": true,
+  "audio_loopback_device": null
+
+Palmas:
+  clap_peak — quanto maior, menos sensível (0.08 sensível, 0.25 difícil)
+  clap_reject_voice — true evita confundir fala com palma
+
+Tela:
+  screen_watch_interval_sec — 0 desliga; 30 = a cada 30s; 300 = a cada 5 min
+  screenshots em Documents\Jarvis\screen_watch
+
+Áudio PWA:
+  audio_stream_enabled true
+  audio_loopback_device = índice WASAPI (py -c "import sounddevice as sd; print(sd.query_devices())")
+
+Teclado:
+  Diga "digite ..." ou "escreva ..." — Jarvis usa computer_control type/smart_type
+  (acentos pt-BR via Ctrl+V)
