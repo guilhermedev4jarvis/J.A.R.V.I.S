@@ -1,4 +1,3 @@
-# Auditoria: GDEV4Jarvis
 from __future__ import annotations
 
 import base64
@@ -23,8 +22,8 @@ from PyQt6.QtWidgets import (
 import ui.theme as ui_theme
 from ui.fx import GL_ENABLED, Backdrop, GlassCard, GlowButton, ModalLayer, Stage3D, Toggle, fade_in, slide_to
 from ui.metrics import _metrics
-from ui.panels import APP_VERSION, ConfirmPanel, RemotePanel, RuntimeHudPanel, SettingsPanel, SetupPanel
-from ui.theme import C, DAY_THEME, DEFAULT_ACCENT, THEMES, T, apply_accent, apply_theme, auto_theme_key, build_qss, current_theme, patch_cfg, patch_runtime_cfg, qcol, read_cfg, read_runtime_cfg, rgba
+from ui.panels import APP_VERSION, ConfirmPanel, RemotePanel, SettingsPanel, SetupPanel
+from ui.theme import C, DAY_THEME, DEFAULT_ACCENT, THEMES, T, apply_accent, apply_theme, auto_theme_key, build_qss, current_theme, patch_cfg, qcol, read_cfg, rgba
 from ui.video_extras import PlayerButton, PlayButton, PlayerSettings, VideosOverlay
 from ui.toasts import ToastCenter
 from ui.pages import DashboardPage, InputBar, LogoMark, NavItem, PhonePage, Sidebar
@@ -528,16 +527,8 @@ class MiniJarvis(QWidget):
 
     def __init__(self, parent):
         super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self.setFixedSize(self.W, self.H)
-        self.setCursor(Qt.CursorShape.OpenHandCursor)
-        preferencias = read_runtime_cfg()
-        self._hud_enabled = bool(preferencias.get("mini_hud_visible", True))
-        self._position_x = float(preferencias.get("mini_hud_x", 0.99))
-        self._position_y = float(preferencias.get("mini_hud_y", 0.98))
-        self._active = False
-        self._drag_offset = None
-        self._drag_origin = None
-        self._dragging = False
         self.state = "LISTENING"
         self._target = 0.0
         self._lvl = 0.0
@@ -551,8 +542,7 @@ class MiniJarvis(QWidget):
             self._target = level
 
     def activate(self, on: bool):
-        self._active = bool(on)
-        if self._active and self._hud_enabled:
+        if on:
             self.place()
             self.show()
             self.raise_()
@@ -561,60 +551,10 @@ class MiniJarvis(QWidget):
             self._timer.stop()
             self.hide()
 
-    def set_enabled(self, on: bool):
-        self._hud_enabled = bool(on)
-        self.activate(self._active)
-
     def place(self):
-        parent = self.parentWidget()
-        if parent is not None:
-            max_x = max(0, parent.width() - self.width())
-            max_y = max(0, parent.height() - self.height())
-            x = round(max_x * self._position_x)
-            y = round(max_y * self._position_y)
-            self.move(max(0, min(max_x, x)), max(0, min(max_y, y)))
-
-    def mousePressEvent(self, evento):
-        if evento.button() == Qt.MouseButton.LeftButton:
-            parent = self.parentWidget()
-            if parent is not None:
-                posicao = parent.mapFromGlobal(evento.globalPosition().toPoint())
-                self._drag_offset = posicao - self.pos()
-                self._drag_origin = evento.globalPosition().toPoint()
-                self._dragging = False
-                self.setCursor(Qt.CursorShape.ClosedHandCursor)
-
-    def mouseMoveEvent(self, evento):
-        if self._drag_offset is None or not (evento.buttons() & Qt.MouseButton.LeftButton):
-            return
-        origem = self._drag_origin or evento.globalPosition().toPoint()
-        if (evento.globalPosition().toPoint() - origem).manhattanLength() < 6:
-            return
-        parent = self.parentWidget()
-        if parent is None:
-            return
-        self._dragging = True
-        posicao = parent.mapFromGlobal(evento.globalPosition().toPoint()) - self._drag_offset
-        max_x = max(0, parent.width() - self.width())
-        max_y = max(0, parent.height() - self.height())
-        self.move(max(0, min(max_x, posicao.x())), max(0, min(max_y, posicao.y())))
-
-    def mouseReleaseEvent(self, evento):
-        if evento.button() == Qt.MouseButton.LeftButton:
-            parent = self.parentWidget()
-            if self._dragging and parent is not None:
-                max_x = max(1, parent.width() - self.width())
-                max_y = max(1, parent.height() - self.height())
-                self._position_x = max(0.0, min(1.0, self.x() / max_x))
-                self._position_y = max(0.0, min(1.0, self.y() / max_y))
-                preferencias = getattr(self.window(), "_runtime_preferences", None)
-                if isinstance(preferencias, dict):
-                    preferencias.update(mini_hud_x=self._position_x, mini_hud_y=self._position_y)
-                patch_runtime_cfg(mini_hud_x=self._position_x, mini_hud_y=self._position_y)
-            self._drag_offset = None
-            self._drag_origin = None
-            self._dragging = False
-            self.setCursor(Qt.CursorShape.OpenHandCursor)
+        p = self.parentWidget()
+        if p is not None:
+            self.move(p.width() - self.W - 18, p.height() - self.H - 16)
 
     def _tick(self):
         self._lvl += (self._target - self._lvl) * 0.4
@@ -1301,8 +1241,6 @@ class MainWindow(QMainWindow):
     _state_sig = pyqtSignal(str)
     _content_sig = pyqtSignal(str, str)
     _reconfig_sig = pyqtSignal()
-    _settings_ready_sig = pyqtSignal(int, object)
-    _pwa_theme_sig = pyqtSignal(str, str)
     _cam_stream_sig = pyqtSignal(bool)
     _cam_frame_sig = pyqtSignal(bytes)
     _cam_img_sig = pyqtSignal(object)
@@ -1338,16 +1276,10 @@ class MainWindow(QMainWindow):
     _space_sig = pyqtSignal(object)
     _module_sig = pyqtSignal(str, str)
     _face_seen_sig = pyqtSignal(object)
-    _remote_control_sig = pyqtSignal(str)
-    _remote_audio_sig = pyqtSignal(float)
 
     def __init__(self):
         super().__init__()
-        from ui.i18n import instalar_traducoes
-        instalar_traducoes()
         cfg = read_cfg()
-        self._runtime_preferences = read_runtime_cfg()
-        self._runtime_preferences.setdefault("accent_color", cfg.get("ui_color") or C.PRI)
         self.assistant_name = (cfg.get("assistant_name") or "JARVIS").strip() or "JARVIS"
         self.user_name = cfg.get("user_name") or ""
         col = (cfg.get("ui_color") or "").strip()
@@ -1407,13 +1339,9 @@ class MainWindow(QMainWindow):
         self._t0 = time.time()
         self._confirm_panel = None
         self._settings_open = False
-        self._settings_loading = False
-        self._settings_request_id = 0
         self._page = "home"
         self._settings_page = "general"
         self._last_clip = ""
-        self.on_audio_device_change = None
-        self.on_remote_state_update = None
 
         self.backdrop = Backdrop()
         self.setCentralWidget(self.backdrop)
@@ -1428,22 +1356,10 @@ class MainWindow(QMainWindow):
         self.stage.show_status = False
         self.stage.on_gpu_event = self._on_gpu_event
         self.stage.quality = str(cfg.get("quality") or "auto")
-        self._modules: dict = {}
         self._build()
         self.modal = ModalLayer(self.backdrop)
         self.modal.closed.connect(self._on_modal_closed)
         self.modal.opened.connect(lambda: self._pause_scene(True))
-        self._apply_runtime_preferences(self._runtime_preferences, persist=False)
-        from PyQt6.QtGui import QShortcut
-        self._hud_shortcut = QShortcut(QKeySequence("Ctrl+E"), self)
-        self._hud_shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
-        self._hud_shortcut.activated.connect(self.open_hud_editor)
-        self._remote_control_sig.connect(self._run_remote_control)
-        self._remote_audio_level = 0.0
-        self._remote_audio_timer = QTimer(self)
-        self._remote_audio_timer.setSingleShot(True)
-        self._remote_audio_timer.timeout.connect(self._publish_remote_audio)
-        self._remote_audio_sig.connect(self._queue_remote_audio)
 
         self._log_sig.connect(self._on_log)
         self._state_sig.connect(self._apply_state)
@@ -1470,8 +1386,6 @@ class MainWindow(QMainWindow):
         self._wake_dl_sig.connect(self._on_wake_dl)
         self._update_sig.connect(self._on_update)
         self._toast_sig.connect(self._toast)
-        self._settings_ready_sig.connect(self._finish_settings_load)
-        self._pwa_theme_sig.connect(self._apply_pwa_theme)
         self._phone_event_sig.connect(self._on_phone_event)
         self._profile_sig.connect(self.apply_profile)
         self._tasks_sig.connect(lambda: self.dash.tasks.reload())
@@ -1490,6 +1404,7 @@ class MainWindow(QMainWindow):
         self._space_sig.connect(self._on_space_hands)
         self._module_sig.connect(self._run_module_cmd)
         self._hand_overlay = None
+        self._modules: dict = {}
         self._locked = False
         self._lock_screen = None
         self._lock_prev_muted = False
@@ -1547,128 +1462,6 @@ class MainWindow(QMainWindow):
         self.stage.voice_ring = bool(on)
         patch_cfg(voice_ring=bool(on))
 
-    def open_hud_editor(self):
-        if self.modal.is_open():
-            return
-        painel = RuntimeHudPanel(self._runtime_preferences)
-        painel.preferences_changed.connect(lambda dados: self._apply_runtime_preferences(dados, persist=True))
-        self.modal.present(painel, 520, 430)
-
-    def _apply_runtime_preferences(self, preferences: dict, persist: bool = False):
-        cor_anterior = self._runtime_preferences.get("accent_color") or C.PRI
-        self._runtime_preferences.update(preferences)
-        escala = max(0.75, min(1.5, float(self._runtime_preferences.get("ui_scale", 1.0))))
-        opacity = max(70, min(245, int(self._runtime_preferences.get("glass_opacity", 190))))
-        blur = max(0, min(12, int(self._runtime_preferences.get("glass_blur", 6))))
-        cor = str(self._runtime_preferences.get("accent_color") or C.PRI).strip()
-        cor_nova = QColor(cor)
-        if not cor_nova.isValid():
-            cor_nova = QColor(cor_anterior)
-            cor = cor_nova.name()
-            self._runtime_preferences["accent_color"] = cor
-        if cor_nova.isValid() and cor_nova.name().lower() != QColor(C.PRI).name().lower():
-            anterior = C.PRI
-            if apply_accent(cor_nova.name()):
-                for card in self.findChildren(GlassCard):
-                    if card.accent and QColor(card.accent) == QColor(anterior):
-                        card.accent = C.PRI
-                    card.set_appearance(opacity, blur)
-                self.setStyleSheet(build_qss())
-        for card in self.findChildren(GlassCard):
-            card.set_appearance(opacity, blur)
-        from ui.runtime_scale import aplicar_escala
-        aplicar_escala(self, escala)
-        screen = QApplication.primaryScreen().availableGeometry()
-        largura = min(screen.width(), round(1200 * escala))
-        altura = min(screen.height(), round(780 * escala))
-        self.setMinimumSize(min(screen.width(), round(960 * escala)), min(screen.height(), round(640 * escala)))
-        self.resize(max(self.minimumWidth(), largura), max(self.minimumHeight(), altura))
-        self.move(screen.x() + (screen.width() - self.width()) // 2,
-                  screen.y() + (screen.height() - self.height()) // 2)
-        if getattr(self, "modal", None) is not None and self.modal.isVisible():
-            self.modal.setGeometry(self.backdrop.rect())
-            self.modal._place()
-
-        ilha_visivel = bool(self._runtime_preferences.get("dynamic_island_visible", True))
-        self._set_dynamic_island_visible(ilha_visivel)
-        mini_visivel = bool(self._runtime_preferences.get("mini_hud_visible", True))
-        mini = getattr(self, "mini", None)
-        if mini is not None:
-            mini.set_enabled(mini_visivel)
-        if persist:
-            self._runtime_preferences.update(ui_scale=escala, glass_opacity=opacity,
-                                             glass_blur=blur, accent_color=cor_nova.name(),
-                                             dynamic_island_visible=ilha_visivel,
-                                             mini_hud_visible=mini_visivel)
-            if not hasattr(self, "_hud_save_timer"):
-                self._hud_save_timer = QTimer(self)
-                self._hud_save_timer.setSingleShot(True)
-                self._hud_save_timer.timeout.connect(lambda: patch_runtime_cfg(**self._runtime_preferences))
-            self._hud_save_timer.start(350)
-            if bool(read_cfg().get("dynamic_island", True)) != ilha_visivel:
-                patch_cfg(dynamic_island=ilha_visivel)
-
-    def _set_dynamic_island_visible(self, visible: bool):
-        ilha = self._modules.get("island")
-        if visible:
-            if ilha is None:
-                QTimer.singleShot(0, self._start_island)
-        elif ilha is not None:
-            try:
-                ilha.stop()
-            except Exception:
-                pass
-            self._modules.pop("island", None)
-
-    def request_remote_control(self, action: str):
-        self._remote_control_sig.emit(str(action))
-
-    def _run_remote_control(self, action: str):
-        if action == "mute":
-            self.toggle_mute()
-        elif action == "compact":
-            if self._compact is not None and self._compact.isVisible():
-                self.exit_compact()
-            else:
-                self.enter_compact()
-        elif action == "clear":
-            self.chat.clear()
-            self._toast("Conversa limpa")
-        elif action == "restart_audio":
-            if callable(self.on_audio_device_change):
-                self.on_audio_device_change()
-        elif action == "fullscreen":
-            self.toggle_fullscreen()
-        elif action == "screenshot":
-            self.take_screenshot()
-        elif action == "settings":
-            self.open_settings("general")
-        elif action == "wake" and callable(self.on_wake_manual):
-            self.on_wake_manual()
-
-    def _remote_state(self, state: str, label: str):
-        callback = self.on_remote_state_update
-        if callable(callback):
-            try:
-                callback(state, label, float(getattr(self.stage, "_amp", 0.0)))
-            except Exception:
-                pass
-
-    def _queue_remote_audio(self, level: float):
-        self._remote_audio_level = max(0.0, min(1.0, float(level)))
-        if not self._remote_audio_timer.isActive():
-            self._remote_audio_timer.start(140)
-
-    def _publish_remote_audio(self):
-        callback = self.on_remote_state_update
-        if callable(callback):
-            try:
-                from ui.i18n import traduzir
-                callback(self.stage.state, traduzir("MUTED" if self._muted else self.stage.state),
-                         self._remote_audio_level)
-            except Exception:
-                pass
-
     def set_boot_intro(self, on: bool):
         patch_cfg(boot_intro=bool(on))
         self._toast("Boot intro: on" if on else "Boot intro: off")
@@ -1712,15 +1505,15 @@ class MainWindow(QMainWindow):
         tf.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 4)
         self.title.setFont(tf)
         bcol.addWidget(self.title)
-        sub_l = QLabel("Seu assistente de IA")
+        sub_l = QLabel("Your AI Assistant")
         sub_l.setStyleSheet(f"color: {C.TEXT_DIM}; font-size: 10px;")
         bcol.addWidget(sub_l)
         brand.addWidget(self.brand_txt, 1)
         sl.addLayout(brand)
         sl.addSpacing(14)
         self.nav: dict = {}
-        for key, icon, label in (("home", "home", "Início"), ("chat", "chat", "Conversa"), ("dashboard", "dashboard", "Painel"),
-                                 ("phone", "phone", "Telefone"), ("smarthome", "house", "Casa Inteligente"), ("space", "hand", "Espaço Gestual"), ("voice", "mic", "Voz e IA"), ("settings", "gear", "Configurações")):
+        for key, icon, label in (("home", "home", "Home"), ("chat", "chat", "Chat"), ("dashboard", "dashboard", "Dashboard"),
+                                 ("phone", "phone", "Phone"), ("smarthome", "house", "Smart Home"), ("space", "hand", "Hand Space"), ("voice", "mic", "Voice & AI"), ("settings", "gear", "Settings")):
             b = NavItem(icon, label)
             b.setFixedHeight(46)
             b.clicked.connect(lambda _=False, k=key: self._nav(k))
@@ -1750,7 +1543,7 @@ class MainWindow(QMainWindow):
         sl.addSpacing(4)
 
         crow = QHBoxLayout()
-        self.compact_lbl = QLabel("Modo compacto")
+        self.compact_lbl = QLabel("Compact Mode")
         self.compact_lbl.setStyleSheet(f"color: {C.TEXT_MED};")
         crow.addWidget(self.compact_lbl)
         crow.addStretch()
@@ -1758,13 +1551,10 @@ class MainWindow(QMainWindow):
         self.compact_toggle.toggled.connect(self._compact_toggled)
         crow.addWidget(self.compact_toggle)
         sl.addLayout(crow)
-        self.hud_editor_button = IconButton("gear", 34, tip="Personalizar HUD · Ctrl+E")
-        self.hud_editor_button.clicked.connect(self.open_hud_editor)
-        sl.addWidget(self.hud_editor_button, 0, Qt.AlignmentFlag.AlignHCenter)
         sl.addSpacing(4)
         self.ver_lbl = QLabel(f"v{APP_VERSION}")
         self.ver_lbl.setStyleSheet(f"color: {C.TEXT_MED}; font-size: 10px;")
-        self.by_lbl = QLabel("by GDEV4Jarvis")
+        self.by_lbl = QLabel("by ASDcuber521")
         self.by_lbl.setStyleSheet(f"color: {C.TEXT_DIM}; font-size: 10px; letter-spacing: 1px;")
         sl.addWidget(self.ver_lbl)
         sl.addWidget(self.by_lbl)
@@ -1788,7 +1578,7 @@ class MainWindow(QMainWindow):
         self.hero_title.setFont(hf)
         self.hero_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         hv.addWidget(self.hero_title)
-        tag = QLabel("Sempre aqui. Sempre ouvindo.")
+        tag = QLabel("Always here. Always listening.")
         tag.setAlignment(Qt.AlignmentFlag.AlignCenter)
         tag.setStyleSheet(f"color: {C.PRI}; font-size: 14px; letter-spacing: 1px;")
         hv.addWidget(tag)
@@ -1805,7 +1595,7 @@ class MainWindow(QMainWindow):
         chips = QHBoxLayout()
         chips.setSpacing(10)
         chips.addStretch()
-        for label, kind in (("Abrir aplicativos", "apps"), ("Pesquisar na web", "web"), ("Informações do sistema", "sys"), ("Criar tarefa", "task")):
+        for label, kind in (("Open apps", "apps"), ("Search web", "web"), ("System info", "sys"), ("Create task", "task")):
             c = GlowButton(label, "ghost", pill=True)
             c.setMinimumHeight(38)
             c.clicked.connect(lambda _=False, k=kind: self._chip(k))
@@ -2227,58 +2017,14 @@ class MainWindow(QMainWindow):
     def open_settings(self, page: str = "general"):
         if self.modal.is_open():
             return
-        self._settings_page = page
-        if self._settings_loading:
-            return
-
         self._settings_open = True
-        self._settings_loading = True
-        self._settings_request_id += 1
-        request_id = self._settings_request_id
-        self._toast("Carregando configurações…")
-
-        def preload():
-            try:
-                ui_theme.preload_settings_config()
-                error = None
-            except Exception as exc:
-                error = str(exc)
-            try:
-                self._settings_ready_sig.emit(request_id, error)
-            except RuntimeError:
-                # A janela pode ter sido fechada antes do fim da leitura.
-                pass
-
-        threading.Thread(
-            target=preload,
-            name="jarvis-settings-loader",
-            daemon=True,
-        ).start()
-
-    def _finish_settings_load(self, request_id: int, error) -> None:
-        if request_id != self._settings_request_id:
-            return
-        self._settings_loading = False
-        if not self._settings_open:
-            return
-        if error is not None:
-            self._settings_open = False
-            self._toast(f"Não foi possível carregar as configurações: {error}")
-            return
-        try:
-            panel = SettingsPanel(self, initial_page=self._settings_page)
-            self.modal.present(panel, 900, 620)
-            self._sync_nav()
-        except Exception as exc:
-            self._settings_open = False
-            self._toast(f"Erro ao abrir configurações: {exc}")
+        self._settings_page = page
+        panel = SettingsPanel(self)
+        panel.show_page(page)
+        self.modal.present(panel, 900, 620)
+        self._sync_nav()
 
     def close_modal(self):
-        if self._settings_loading and not self.modal.is_open():
-            self._settings_request_id += 1
-            self._settings_loading = False
-            self._settings_open = False
-            return
         self.modal.dismiss()
 
     def _pause_scene(self, on: bool):
@@ -2293,8 +2039,6 @@ class MainWindow(QMainWindow):
     def _on_modal_closed(self):
         self._pause_scene(False)
         self._settings_open = False
-        self._settings_loading = False
-        self._settings_request_id += 1
         self._sync_nav()
 
     def set_accent(self, hx: str, save: bool = True):
@@ -2344,16 +2088,6 @@ class MainWindow(QMainWindow):
             if col and col.lower() != DEFAULT_ACCENT:
                 apply_accent(col)
         self._repaint_theme()
-
-    def request_pwa_theme(self, theme: str, accent: str = ""):
-        """Solicitação remota de tema; a alteração real ocorre na thread da UI."""
-        self._pwa_theme_sig.emit(str(theme or ""), str(accent or ""))
-
-    def _apply_pwa_theme(self, theme: str, accent: str):
-        if theme == "custom":
-            self.set_accent(accent, save=True)
-        elif theme in THEMES:
-            self.set_theme(theme)
 
     def _auto_theme_tick(self):
         """Once a minute: switch only when day turns into night or back, so a theme picked by hand is not overridden at once."""
@@ -2759,9 +2493,7 @@ class MainWindow(QMainWindow):
 
     def _start_island(self):
         """The Dynamic Island: a small pill at the top of the screen with the time, the weather and Spotify."""
-        if (not read_cfg().get("dynamic_island", True)
-                or not read_runtime_cfg().get("dynamic_island_visible", True)
-                or self._modules.get("island") is not None):
+        if not read_cfg().get("dynamic_island", True) or self._modules.get("island") is not None:
             return
         try:
             from ui.dynamic_island import DynamicIsland
@@ -3194,11 +2926,9 @@ class MainWindow(QMainWindow):
         if getattr(self, "chat", None) is not None:
             self.chat.set_typing(s in ("THINKING", "PROCESSING") and not self._muted)        # the "typing…" dots in the conversation
         self.mini.state = "MUTED" if self._muted else s
-        from ui.i18n import traduzir
-        label = traduzir("MUTED" if self._muted else s)
-        col = getattr(C, self._STATE_COL.get("MUTED" if self._muted else s, "PRI"))
+        label = "MUTED" if self._muted else s
+        col = getattr(C, self._STATE_COL.get(label, "PRI"))
         self.pill.set(label, col)
-        self._remote_state(s, label)
 
     def write_log(self, text: str):
         self._log_sig.emit(str(text))
@@ -3207,17 +2937,15 @@ class MainWindow(QMainWindow):
         text = text.strip()
         if not text:
             return
-        from ui.i18n import traduzir
         if text.startswith("You:"):
-            self.add_activity("Você perguntou: " + text[4:].strip())
+            self.add_activity("You asked: " + text[4:].strip())
         elif text.startswith("SYS:"):
-            self.add_activity(traduzir(text[4:].strip()))
+            self.add_activity(text[4:].strip())
         if text.startswith("SYS:"):
-            self.chat.add("sys", "", traduzir(text[4:].strip()))
+            self.chat.add("sys", "", text[4:].strip())
         elif text.startswith("ERR:"):
-            mensagem = traduzir(text[4:].strip())
-            self.chat.add("err", "", mensagem)
-            self._toast("⚠ " + mensagem[:90])
+            self.chat.add("err", "", text[4:].strip())
+            self._toast("⚠ " + text[4:].strip()[:90])
         elif text.startswith("[Phone]"):
             self.chat.add("sys", "", text)
         else:
@@ -4152,9 +3880,7 @@ class _Root:
         self._app = app
 
     def mainloop(self):
-        # Não forçar sys.exit aqui: o main.py encerra o runner no finally.
-        code = self._app.exec()
-        return code
+        sys.exit(self._app.exec())
 
 
 class JarvisUI:
@@ -4162,7 +3888,6 @@ class JarvisUI:
         "on_text_command", "on_remote_clicked", "on_interrupt", "on_voice_change", "on_audio_device_change",
         "get_plugins", "get_plugin_settings", "on_wake_toggle", "on_wake_manual", "on_wake_install",
         "on_push_to_talk", "ptt_hold", "wake_get_state", "on_phone_command", "face_command",
-        "on_remote_state_update", "request_remote_control",
     }
 
     def __init__(self):
@@ -4175,10 +3900,6 @@ class JarvisUI:
         object.__setattr__(self, "_app", QApplication.instance() or QApplication(sys.argv))
         self._app.setApplicationName("Jarvis")
         self._app.setFont(font(10))
-        try:
-            self._app.setQuitOnLastWindowClosed(False)
-        except Exception:
-            pass
         object.__setattr__(self, "_win", MainWindow())
         object.__setattr__(self, "root", _Root(self._app))
         self._extra: dict = {}
@@ -4230,7 +3951,6 @@ class JarvisUI:
 
     def set_audio_level(self, level: float):
         self._win.stage.set_audio_level(level)
-        self._win._remote_audio_sig.emit(float(level))
         if self._win._cam_full:
             self._win.mini.push(float(level))
         if self._win._compact is not None:
@@ -4334,4 +4054,4 @@ class JarvisUI:
     def quit_app(self):
         self._win._quit_sig.emit()
 
-#by GDEV4Jarvis
+#by ASDcuber

@@ -263,9 +263,6 @@ class GlassCard(QWidget):
         super().__init__(parent)
         self.radius = radius
         self.tint = tint
-        self.blur_strength = 6
-        self._blurred_backdrop = None
-        self._blurred_key = None
         self.accent = accent
         self._bd: Backdrop | None = None
         self._hv = 0.0
@@ -277,29 +274,6 @@ class GlassCard(QWidget):
 
     def inner_radius(self, pad: float) -> float:
         return T.nest(self.radius, pad)
-
-    def set_appearance(self, opacity: int, blur: int) -> None:
-        self.tint = max(0, min(255, int(opacity)))
-        self.blur_strength = max(0, min(12, int(blur)))
-        self._blurred_key = None
-        self.update()
-
-    def _backdrop_image(self, backdrop: Backdrop):
-        source = backdrop.small()
-        if source is None or source.isNull() or self.blur_strength <= 0:
-            return source
-        key = (backdrop._small_t, self.blur_strength, source.width(), source.height())
-        if key != self._blurred_key:
-            divisor = 1.0 + self.blur_strength * 0.16
-            small = source.scaled(max(2, int(source.width() / divisor)),
-                                  max(2, int(source.height() / divisor)),
-                                  Qt.AspectRatioMode.IgnoreAspectRatio,
-                                  Qt.TransformationMode.SmoothTransformation)
-            self._blurred_backdrop = small.scaled(source.size(),
-                                                  Qt.AspectRatioMode.IgnoreAspectRatio,
-                                                  Qt.TransformationMode.SmoothTransformation)
-            self._blurred_key = key
-        return self._blurred_backdrop
 
     def enterEvent(self, e):
         super().enterEvent(e)
@@ -380,7 +354,7 @@ class GlassCard(QWidget):
         path.addRoundedRect(r, self.radius, self.radius)
         p.setClipPath(path)
         bd = self._find_bd()
-        img = self._backdrop_image(bd) if bd is not None else None
+        img = bd.small() if bd is not None else None
         if img is not None and not img.isNull() and bd.width() > 0:
             try:
                 tl = self.mapTo(bd, QPoint(0, 0))
@@ -746,7 +720,7 @@ class Stage3D(QWidget):
         self._ticks = np.linspace(0, 2 * math.pi, 72, endpoint=False)
         self._tm = QTimer(self)
         self._tm.timeout.connect(self._step)
-        self._tm.start(16)
+        self._tm.start(24)
 
     def model_names(self) -> list:
         names = list(self._order)
@@ -808,16 +782,16 @@ class Stage3D(QWidget):
             pass
 
     def _targets(self):
-        if self._meta("palette", "gold") == "gold":
+        if self._meta("palette", "") == "gold":
             if self.muted:
-                return QColor("#ff6b4a"), QColor("#c74b2b")
+                return QColor(C.RED), QColor("#ff8a5c")
             if self.speaking:
-                return QColor("#ffcc00"), QColor("#ff8c00")
+                return QColor("#ffd27a"), QColor("#ff7a1f")
             if self.state in ("THINKING", "PROCESSING"):
                 return QColor("#ffb020"), QColor("#ff5a1f")
             if self.state == "SLEEPING":
                 return QColor("#9c7a3c"), QColor("#7a4a22")
-            return QColor("#ffcc00"), QColor("#ff8c00")
+            return QColor("#ffb02e"), QColor("#ff7a1a")
         if self.muted:
             return QColor(C.RED), QColor(C.RED)
         if self.speaking:
@@ -859,12 +833,11 @@ class Stage3D(QWidget):
             elif i >= len(frames):
                 self._visemes = None
                 self._vis_i = None
-        self._live *= math.exp(-dt * 7.5)
-        self._amp += (self._live - self._amp) * (1.0 - math.exp(-dt * 12.0))
+        self._live *= 0.86
+        self._amp += (self._live - self._amp) * 0.4
         if v_open is not None:
-            suavizacao = 1.0 - math.exp(-dt * 18.0)
-            self._vo += (max(0.0, min(1.0, v_open)) - self._vo) * suavizacao
-            self._vw += (max(-1.0, min(1.0, v_wide or 0.0)) - self._vw) * suavizacao
+            self._vo += (max(0.0, min(1.0, v_open)) - self._vo) * 0.45
+            self._vw += (max(-1.0, min(1.0, v_wide or 0.0)) - self._vw) * 0.45
         else:
             self._vo *= 0.85
             self._vw *= 0.85
@@ -889,16 +862,18 @@ class Stage3D(QWidget):
             self._next_ripple = now + 0.75
         self._ripples = [r for r in self._ripples if self._t - r < 2.2]
 
-        active = (self.speaking or self.state in ("THINKING", "PROCESSING") or self._amp > 0.02
-                  or self._ring_a > 0.02 or self._drag is not None or bool(self._ripples)
-                  or self._visemes is not None)
+        active = (self.speaking or self._amp > 0.02 or self._ring_a > 0.02 or self._drag is not None
+                  or bool(self._ripples) or self._visemes is not None)
         try:
             focused = self.window().isActiveWindow()
         except Exception:
             focused = True
-        want = 16 if active else (40 if self.state == "LISTENING" else 96)
+        if self.lite:
+            want = 45 if active else 110
+        else:
+            want = 38 if active else 90
         if not active and self.state == "SLEEPING":
-            want = 160
+            want = max(want, 160)
         if not focused or self.paused or not self.isVisible():
             want = 200
         if self._tm.interval() != want:
@@ -1246,35 +1221,6 @@ class Stage3D(QWidget):
             p.drawPolyline(poly)
         p.restore()
 
-    def _orbit_rings(self, p, cx: float, cy: float, R: float) -> None:
-        """Desenha órbitas elípticas independentes que respiram com o áudio."""
-        if self.lite:
-            return
-        amplitude = self._amp
-        main, acc = self._col("m"), self._col("a")
-        p.save()
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        for index, (raio, velocidade, inclinacao) in enumerate(((1.39, 0.22, 0.82),
-                                                                 (1.58, -0.16, 0.67),
-                                                                 (1.76, 0.11, 0.91))):
-            fase = self._t * velocidade + index * 2.1
-            rx = R * raio * (1.0 + amplitude * 0.035)
-            ry = rx * inclinacao
-            cor = main if index == 0 else acc
-            cor.setAlpha(34 + int(amplitude * 45))
-            p.setPen(QPen(cor, 1.0 if index else 1.3))
-            pontos = 22
-            for trecho in range(2 if index == 0 else 1):
-                inicio = fase + trecho * math.pi
-                caminho = QPolygonF()
-                for passo in range(pontos):
-                    angulo = inicio + passo * (1.25 / (pontos - 1))
-                    ondulacao = amplitude * R * 0.025 * math.sin(angulo * 4 + fase)
-                    caminho.append(QPointF(cx + (rx + ondulacao) * math.cos(angulo),
-                                           cy + (ry + ondulacao) * math.sin(angulo)))
-                p.drawPolyline(caminho)
-        p.restore()
-
     def _draw_model(self, p, name, cx, cy, R, yaw, pitch, amp):
         m = self._models.get(name)
         if m is None:
@@ -1332,7 +1278,6 @@ class Stage3D(QWidget):
         yaw, pitch = self._yaw + self._look[0] * 2.0, self._pitch + self._look[1]
         if self._meta("hud", "1") != "0":
             self._hud_rings(p, cx, cy, R * 1.62)
-        self._orbit_rings(p, cx, cy, R)
         self._voice_ring(p, cx, cy, R)
         if self._meta("rim", "0") != "0" and not self.lite:
             rim = QRadialGradient(cx, cy, R * 1.22)
@@ -1344,7 +1289,7 @@ class Stage3D(QWidget):
             p.drawEllipse(QPointF(cx, cy), R * 1.22, R * 1.22)
         self._draw_model(p, self.model, cx, cy, R, yaw, pitch, amp)
         if self._meta("glow", "1") != "0":
-            cr = R * (0.24 + amp * 0.18) * (1.25 if self._meta("palette", "gold") == "gold" else 1.0)
+            cr = R * (0.24 + amp * 0.18) * (1.25 if self._meta("palette", "") == "gold" else 1.0)
             cg = QRadialGradient(cx, cy, cr)
             cg.setColorAt(0, QColor(255, 255, 255, 230))
             cg.setColorAt(0.25, QColor(main.red(), main.green(), main.blue(), 200))
@@ -1380,15 +1325,12 @@ class Stage3D(QWidget):
 
     def _paint_status(self, p, W, H, band_h, amp):
         main, acc = self._col("m"), self._col("a")
-        nomes = {"INITIALISING": "INICIALIZANDO", "LISTENING": "OUVINDO",
-                 "THINKING": "PENSANDO", "PROCESSING": "PROCESSANDO",
-                 "SPEAKING": "FALANDO", "SLEEPING": "EM ESPERA", "MUTED": "MUTADO"}
         if self.muted:
-            txt = nomes["MUTED"]
+            txt = "MUTED"
         elif self.speaking:
-            txt = nomes["SPEAKING"]
+            txt = "SPEAKING"
         else:
-            txt = nomes.get(self.state, self.state)
+            txt = self.state
         f = QFont("Segoe UI", 10, QFont.Weight.DemiBold)
         f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 4)
         p.setFont(f)
@@ -1423,4 +1365,4 @@ class Stage3D(QWidget):
             p.setBrush(br)
             p.drawRoundedRect(QRectF(x0 + i * (bw + gap), by + 20 - h, bw, h), bw / 2, bw / 2)
 
-#by GDEV4Jarvis
+#by ASDcuber

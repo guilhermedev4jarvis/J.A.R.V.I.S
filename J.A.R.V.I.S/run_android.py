@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """J.A.R.V.I.S Android/Termux runtime.
 
 This entry point intentionally does not import main.py, PyQt6, sounddevice,
@@ -30,7 +30,7 @@ KEY_FILE = CONFIG_DIR / "api_keys.json"
 
 # Bind only to loopback. The mobile browser reaches the app through 127.0.0.1.
 os.environ["JARVIS_BIND_HOST"] = "127.0.0.1"
-os.environ.setdefault("JARVIS_TLS", "1")
+os.environ.setdefault("JARVIS_TLS", "0")
 os.environ.setdefault("JARVIS_ANDROID", "1")
 
 
@@ -65,7 +65,7 @@ def _get_api_keys() -> tuple[str, str]:
         print("[JARVIS] Nenhuma chave Gemini encontrada em config/api_keys.json.")
         key = getpass.getpass("Cole sua chave Gemini/Vertex Express (entrada oculta): ").strip()
         if not key:
-            raise RuntimeError("A chave da API é obrigatória para iniciar o chat.")
+            raise RuntimeError("A chave da API Ã© obrigatÃ³ria para iniciar o chat.")
         cfg["gemini_api_key"] = key
         _write_config(cfg)
     return key, live_key
@@ -104,7 +104,7 @@ def _start_termux_audio() -> str:
         os.environ["PULSE_SINK"] = sink
         print(f"[AUDIO] PulseAudio ativo; sink selecionado: {sink}")
     else:
-        print("[AUDIO] Sink AAudio/PulseAudio não detectado; usando o áudio do navegador Android.")
+        print("[AUDIO] Sink AAudio/PulseAudio nÃ£o detectado; usando o Ã¡udio do navegador Android.")
 
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg:
@@ -114,13 +114,13 @@ def _start_termux_audio() -> str:
                 text=True, timeout=5, check=False,
             )
             if "pulse" in (devices.stdout + devices.stderr).lower():
-                print("[AUDIO] FFmpeg com saída PulseAudio disponível (fallback opcional).")
+                print("[AUDIO] FFmpeg com saÃ­da PulseAudio disponÃ­vel (fallback opcional).")
             else:
-                print("[AUDIO] FFmpeg instalado sem saída PulseAudio; o áudio do HUD continua disponível.")
+                print("[AUDIO] FFmpeg instalado sem saÃ­da PulseAudio; o Ã¡udio do HUD continua disponÃ­vel.")
         except (OSError, subprocess.SubprocessError):
             pass
     else:
-        print("[AUDIO] FFmpeg não instalado; o áudio do HUD continua disponível.")
+        print("[AUDIO] FFmpeg nÃ£o instalado; o Ã¡udio do HUD continua disponÃ­vel.")
     return sink
 
 
@@ -138,7 +138,7 @@ class FfmpegPulsePlayer:
                 text=True, timeout=5, check=False,
             )
             if "pulse" not in (devices.stdout + devices.stderr).lower():
-                print("[AUDIO] FFmpeg não oferece saída PulseAudio; usando o navegador.")
+                print("[AUDIO] FFmpeg nÃ£o oferece saÃ­da PulseAudio; usando o navegador.")
                 return
             self.process = subprocess.Popen(
                 [ffmpeg, "-hide_banner", "-loglevel", "error",
@@ -147,10 +147,10 @@ class FfmpegPulsePlayer:
                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 bufsize=0,
             )
-            print(f"[AUDIO] Saída local FFmpeg/PulseAudio ativa em {sink}.")
+            print(f"[AUDIO] SaÃ­da local FFmpeg/PulseAudio ativa em {sink}.")
         except OSError as exc:
             self.process = None
-            print(f"[AUDIO] FFmpeg/PulseAudio indisponível ({exc}); usando saída no navegador.")
+            print(f"[AUDIO] FFmpeg/PulseAudio indisponÃ­vel ({exc}); usando saÃ­da no navegador.")
 
     def write(self, pcm: bytes) -> None:
         proc = self.process
@@ -220,7 +220,7 @@ class AndroidJarvis:
         self.gtypes = gtypes
         self.pulse_player = FfmpegPulsePlayer(pulse_sink)
         self.text_client = create_gemini_client(timeout_ms=60_000, key=api_key)
-        self.text_model = "gemini-2.5-flash"
+        self.text_model = "gemini-3.8-flash"
         self.history: list[dict[str, Any]] = []
         self.history_lock = threading.Lock()
         self.live_client = None
@@ -244,7 +244,7 @@ class AndroidJarvis:
             )
         else:
             self.live_error = (
-                "A chave AQ. do Vertex AI Express autentica o chat, mas não o Gemini Live. "
+                "A chave AQ. do Vertex AI Express autentica o chat, mas nÃ£o o Gemini Live. "
                 "Adicione gemini_live_api_key (chave Gemini Developer API) para habilitar voz ao vivo."
             )
 
@@ -259,11 +259,11 @@ class AndroidJarvis:
 
     def _generate_text_sync(self, prompt: str) -> str:
         system = (
-            "Você é J.A.R.V.I.S., um assistente de IA executado em um celular Android 11 "
-            "via Termux. Responda em português do Brasil por padrão, com clareza. "
-            "Você não está no Windows nem em um PC: não alegue controlar recursos que "
-            "não estejam disponíveis no Android. Para comandos que exigem uma ação "
-            "nativa, explique a limitação em vez de afirmar que executou."
+            "VocÃª Ã© J.A.R.V.I.S., um assistente de IA executado em um celular Android 11 "
+            "via Termux. Responda em portuguÃªs do Brasil por padrÃ£o, com clareza. "
+            "VocÃª nÃ£o estÃ¡ no Windows nem em um PC: nÃ£o alegue controlar recursos que "
+            "nÃ£o estejam disponÃ­veis no Android. Para comandos que exigem uma aÃ§Ã£o "
+            "nativa, explique a limitaÃ§Ã£o em vez de afirmar que executou."
         )
         with self.history_lock:
             history = list(self.history[-12:])
@@ -305,11 +305,11 @@ class AndroidJarvis:
         lowered = command.strip().casefold()
         if lowered in {"ajuda android", "/ajuda", "comandos android"}:
             return (
-                "Comandos locais disponíveis: /status, /hora, /bateria e /abrir https://site. "
-                "Outras mensagens são enviadas ao Gemini."
+                "Comandos locais disponÃ­veis: /status, /hora, /bateria e /abrir https://site. "
+                "Outras mensagens sÃ£o enviadas ao Gemini."
             )
-        if lowered in {"/hora", "que horas são", "horas"}:
-            return datetime.now().astimezone().strftime("Agora são %H:%M:%S de %d/%m/%Y.")
+        if lowered in {"/hora", "que horas sÃ£o", "horas"}:
+            return datetime.now().astimezone().strftime("Agora sÃ£o %H:%M:%S de %d/%m/%Y.")
         if lowered in {"/status", "status android"}:
             return f"J.A.R.V.I.S. ativo no Android/Termux. Python {sys.version.split()[0]}."
         if lowered in {"/bateria", "bateria"}:
@@ -322,16 +322,16 @@ class AndroidJarvis:
                 )
                 out, _ = await asyncio.wait_for(proc.communicate(), timeout=8)
                 data = json.loads(out.decode("utf-8", "replace"))
-                return f"Bateria: {data.get('percentage', '?')}%; estado: {data.get('status', 'indisponível')}."
+                return f"Bateria: {data.get('percentage', '?')}%; estado: {data.get('status', 'indisponÃ­vel')}."
             except Exception as exc:
-                return f"Não consegui consultar a bateria: {exc}"
+                return f"NÃ£o consegui consultar a bateria: {exc}"
         if lowered.startswith("/abrir "):
             url = command.split(None, 1)[1].strip()
             if not url.startswith(("https://", "http://")):
-                return "Por segurança, use um endereço que comece com https:// ou http://."
+                return "Por seguranÃ§a, use um endereÃ§o que comece com https:// ou http://."
             if _open_android_url(url):
-                return "Solicitei ao Android que abrisse o endereço no navegador."
-            return "Não encontrei termux-open-url nem o comando am para abrir o endereço."
+                return "Solicitei ao Android que abrisse o endereÃ§o no navegador."
+            return "NÃ£o encontrei termux-open-url nem o comando am para abrir o endereÃ§o."
         return None
 
     async def command_worker(self) -> None:
@@ -416,8 +416,8 @@ class AndroidJarvis:
             input_audio_transcription=self.gtypes.AudioTranscriptionConfig(),
             output_audio_transcription=self.gtypes.AudioTranscriptionConfig(),
             system_instruction=(
-                "Você é J.A.R.V.I.S. Fale em português do Brasil. Seja objetivo, "
-                "natural e útil. Você está conversando com o usuário pelo celular Android."
+                "VocÃª Ã© J.A.R.V.I.S. Fale em portuguÃªs do Brasil. Seja objetivo, "
+                "natural e Ãºtil. VocÃª estÃ¡ conversando com o usuÃ¡rio pelo celular Android."
             ),
         )
         while not self._stop.is_set():
@@ -430,7 +430,7 @@ class AndroidJarvis:
                     await self.dashboard.broadcast({
                         "type": "sys", "text": "Gemini Live conectado. Ative o microfone no HUD para conversar por voz."
                     })
-                    print("[LIVE] Sessão de voz conectada.")
+                    print("[LIVE] SessÃ£o de voz conectada.")
                     sender = asyncio.create_task(self._send_phone_audio(session))
                     receiver = asyncio.create_task(self._receive_live(session))
                     done, pending = await asyncio.wait(
@@ -449,7 +449,7 @@ class AndroidJarvis:
                 self.live_ready.clear()
                 self.live_session = None
                 self.dashboard._pc_audio_available = False
-                print(f"[LIVE] Indisponível: {exc}")
+                print(f"[LIVE] IndisponÃ­vel: {exc}")
                 await self.dashboard.broadcast({
                     "type": "sys", "text": f"Gemini Live desconectado: {str(exc)[:350]}. O chat de texto continua ativo."
                 })
@@ -478,7 +478,7 @@ async def _main() -> None:
         from dashboard.server import DashboardServer
     except Exception as exc:
         raise RuntimeError(
-            "Dependências Android ausentes. Execute: pip install -r android/requirements-termux.txt"
+            "DependÃªncias Android ausentes. Execute: pip install -r android/requirements-termux.txt"
         ) from exc
 
     from fastapi import Request
@@ -488,7 +488,7 @@ async def _main() -> None:
     if api_key.startswith("AQ.") and not live_key:
         print("[GEMINI] Chave Vertex Express AQ. detectada: chat de texto habilitado; Live requer chave separada.")
     elif live_key:
-        print("[GEMINI] Chave de Live configurada; tentativa de conexão WebSocket ativada.")
+        print("[GEMINI] Chave de Live configurada; tentativa de conexÃ£o WebSocket ativada.")
 
     pulse_sink = _start_termux_audio()
     dashboard = DashboardServer()
@@ -524,8 +524,8 @@ async def _main() -> None:
     try:
         ready = await asyncio.to_thread(_wait_for_port, "127.0.0.1", 8000, 25.0)
         if not ready:
-            raise RuntimeError("O servidor HTTPS não abriu a porta 8000. Verifique config/certs/ e as dependências.")
-        local_url = f"https://127.0.0.1:8000/?token={session_token}"
+            raise RuntimeError("O servidor HTTPS nÃ£o abriu a porta 8000. Verifique config/certs/ e as dependÃªncias.")
+        local_url = f"http://127.0.0.1:8000/?token={session_token}"
         print("\n" + "=" * 60)
         print("J.A.R.V.I.S. ANDROID / TERMUX")
         print("Dashboard: " + local_url)
@@ -536,7 +536,7 @@ async def _main() -> None:
         print("Pressione CTRL+C para encerrar.")
         print("=" * 60 + "\n")
         if not _open_android_url(local_url):
-            print("[ANDROID] Não consegui abrir o navegador automaticamente. Copie o endereço acima.")
+            print("[ANDROID] NÃ£o consegui abrir o navegador automaticamente. Copie o endereÃ§o acima.")
         await runtime.run()
     finally:
         await dashboard.stop()
@@ -550,7 +550,7 @@ def main() -> int:
         asyncio.run(_main())
         return 0
     except KeyboardInterrupt:
-        print("\n[JARVIS] Encerrado pelo usuário.")
+        print("\n[JARVIS] Encerrado pelo usuÃ¡rio.")
         return 0
     except Exception as exc:
         print(f"\n[JARVIS] Falha ao iniciar Android: {exc}")
@@ -559,3 +559,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -603,4 +603,4 @@ class DynamicIsland(QWidget):
                     _txt(p, QRectF(r.left(), r.top() + 46, r.width(), 16), f'{dd["hi"]}° / {dd["lo"]}°', 8, "#ffffff", QFont.Weight.DemiBold, _AL.AlignHCenter)
         else:
             _txt(p, QRectF(ox + W - 200, 20, 180, 30), "Weather…", 10, C.TEXT_DIM, None, _AL.AlignRight)
-#by GDEV4Jarvis
+#by ASDcuber

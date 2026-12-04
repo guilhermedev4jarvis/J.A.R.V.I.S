@@ -25,15 +25,18 @@
     "favorite_youtube_url": {
       "value": "https://youtu.be/pAgnJDJN4VA?si=YR0AoT9YgOMeAbUL",
       "updated": "2026-12-02"
+    },
+    "desired_exercises": {
+      "value": "calves, glutes, back, shoulders, traps, biceps, triceps, chest",
+      "updated": "2026-12-03"
+    },
+    "workout_routine": {
+      "value": "Monday: legs. Tuesday: upper body. Wednesday: rest. Thursday: legs. Friday: upper body. Saturday and Sunday: optional.",
+      "updated": "2026-12-04"
     }
   },
   "projects": {},
-  "relationships": {
-    "brother_workout_plan": {
-      "value": "50 squats",
-      "updated": "2026-12-03"
-    }
-  },
+  "relationships": {},
   "wishes": {},
   "notes": {
     "google_drive_path_hint": {
@@ -45,31 +48,29 @@
       "updated": "2026-12-02"
     },
     "futebol_schedule": {
-      "value": "Every Tuesday and Thursday at 3:10 PM",
+      "value": "Weekly futebol practice, reminder for practice (15:30) on Tue/Thu, starting Feb 2027",
       "updated": "2026-12-03"
     }
   },
   "sessions": [
     {
       "date": "2026-12-03",
-      "summary": "O usuário buscou novas ideias para aprimorar o assistente e adicionou uma tarefa para corrigir o sistema de áudio de um PWA. Ele também questionou a capacidade do assistente de digitar e monitorar sua tela, recebendo esclarecimentos sobre as limitações e alternativas de ajuda.",
+      "summary": "O usuário informou que está testando um modelo 3D e, posteriormente, buscou ajuda para resolver um erro de acesso. Foi explicado que o problema se deve à falta de login na página principal do sistema.",
       "language": "Portuguese"
     },
     {
-      "date": "2026-12-03",
-      "summary": "O usuário interagiu com seu assistente para realizar e monitorar uma série de 50 agachamentos. Ele também solicitou a criação de uma tarefa para melhorar o contador de exercícios.",
-      "language": "Portuguese"
-    },
-    {
-      "date": "2026-12-03",
-      "summary": "O usuário configurou e iniciou treinos de agachamento e flexão para o irmão, monitorados pelo assistente por meio da câmera. Durante as atividades, o usuário também solicitou a reprodução de sua música favorita e de um vídeo sobre Gerson.",
+      "date": "2026-12-04",
+      "summary": "O usuário solicitou o salvamento de sua rotina de treinamento semanal, detalhando os grupos musculares e dias específicos, incluindo treino de futebol. O assistente confirmou que os dados foram salvos.",
       "language": "Portuguese"
     }
   ],
-  "hobbies": {
-    "brother_pushup_record": {
-      "value": "4 reps",
-      "updated": "2026-12-03"
+  "hobbies": {},
+  "monitors": {
+    "asdcuber_jarvis": {
+      "topic": "ASDcuber/Jarvis",
+      "added": "2026-12-03",
+      "last_check": "2026-12-04",
+      "last_hash": ""
     }
   }
 }

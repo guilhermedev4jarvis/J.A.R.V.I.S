@@ -639,4 +639,4 @@ def DynamicIsland():
         print(f"[JARVIS] Dynamic Island: Qt Quick unavailable ({e}) - using the widget version.")
         from ui.dynamic_island_legacy import DynamicIsland as Legacy
         return Legacy()
-#by GDEV4Jarvis
+#by ASDcuber

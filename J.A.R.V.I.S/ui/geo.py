@@ -77,4 +77,4 @@ def depth_bucket(z: np.ndarray, buckets: int = 4, zr: float = 1.6) -> np.ndarray
     zn = np.clip((z + zr) / (2 * zr), 0.0, 0.999)
     return (zn * buckets).astype(np.int64)
 
-# by GDEV4Jarvis
+# by ASDcuber521

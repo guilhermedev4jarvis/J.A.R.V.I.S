@@ -1,55 +1,9 @@
-const CACHE_JARVIS = 'jarvis-pwa-v4';
-const ARQUIVOS_BASE = ['/jarvis-app', '/manifest.json', '/static/jarvis-icon.svg'];
-
-self.addEventListener('install', evento => {
-  evento.waitUntil((async () => {
-    const cache = await caches.open(CACHE_JARVIS);
-    await Promise.allSettled(ARQUIVOS_BASE.map(async url => {
-      try {
-        const resposta = await fetch(url, { cache: 'no-store' });
-        if (resposta.ok) await cache.put(url, resposta);
-      } catch (_) {}
-    }));
-    await self.skipWaiting();
-  })());
+// Service worker do /holo: cache apenas do shell estático (rede primeiro). Nunca guarda token nem chamadas /api, /ws.
+const C = "holo-v1", SHELL = ["/holo", "/holo/manifest.json", "/holo/static/css/holo.css", "/holo/static/js/app.js", "/holo/static/js/gestures.js", "/holo/static/js/panels.js", "/holo/static/js/diagram.js", "/holo/static/js/live.js", "/holo/static/js/hands.js", "/holo/static/js/scene.js", "/holo/static/js/music.js", "/holo/static/js/share.js", "/holo/static/js/lib.js"];
+self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting())));
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin || !u.pathname.startsWith("/holo") || u.pathname.includes("/model/")) return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request)));
 });
-
-self.addEventListener('activate', evento => {
-  evento.waitUntil((async () => {
-    const chaves = await caches.keys();
-    await Promise.all(chaves.filter(chave => chave !== CACHE_JARVIS).map(chave => caches.delete(chave)));
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener('fetch', evento => {
-  const requisicao = evento.request;
-  const endereco = new URL(requisicao.url);
-  if (requisicao.method !== 'GET' || endereco.origin !== self.location.origin || endereco.search) return;
-
-  const pagina = requisicao.mode === 'navigate'
-    || ['/', '/app', '/jarvis-app', '/login'].includes(endereco.pathname);
-  const recurso = endereco.pathname === '/manifest.json'
-    || endereco.pathname === '/static/jarvis-icon.svg';
-  if (!pagina && !recurso) return;
-
-  const chave = pagina ? '/jarvis-app' : requisicao;
-  evento.respondWith((async () => {
-    try {
-      // Network-first para HTML: as alterações aparecem ao recarregar.
-      const resposta = await fetch(requisicao, { cache: 'no-store' });
-      if (resposta.ok) {
-        const cache = await caches.open(CACHE_JARVIS);
-        await cache.put(chave, resposta.clone());
-      }
-      return resposta;
-    } catch (_) {
-      const guardado = await caches.match(chave);
-      if (guardado) return guardado;
-      return new Response('Sem conexão e sem versão armazenada.', {
-        status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
-      });
-    }
-  })());
-});
-

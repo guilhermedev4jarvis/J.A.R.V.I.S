@@ -1,4 +1,3 @@
-# Auditoria: GDEV4Jarvis
 from __future__ import annotations
 
 import threading
@@ -7,7 +6,7 @@ import time
 from PyQt6.QtCore import QRectF, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QKeySequence, QPixmap
 from PyQt6.QtWidgets import (
-    QApplication, QColorDialog, QComboBox, QFrame, QHBoxLayout, QKeySequenceEdit, QLabel, QLineEdit, QPushButton,
+    QApplication, QComboBox, QFrame, QHBoxLayout, QKeySequenceEdit, QLabel, QLineEdit, QPushButton,
     QSlider, QStackedWidget, QVBoxLayout, QWidget,
 )
 
@@ -209,7 +208,7 @@ class SettingsPanel(GlassCard):
              ("voice", "Voice & AI", "mic"), ("gestures", "Gestures", "cube"), ("modules", "Modules", "stats"), ("face", "Face ID", "cube"), ("plugins", "Plugins", "stats"),
              ("nudges", "Nudges", "stats"), ("memory", "Memory", "chat"), ("about", "About", "home"))
 
-    def __init__(self, win, parent=None, initial_page="general"):
+    def __init__(self, win, parent=None):
         super().__init__(parent, radius=26, tint=190)
         self.win = win
         root = QHBoxLayout(self)
@@ -254,7 +253,7 @@ class SettingsPanel(GlassCard):
         self._stack = QStackedWidget()
         root.addWidget(self._stack, 1)
         self._pages: dict[str, QWidget] = {}
-        self.show_page(initial_page)
+        self.show_page("general")
 
     def _style_nav(self, cur: str):
         for k, b in self._nav.items():
@@ -993,7 +992,7 @@ class SettingsPanel(GlassCard):
 
     def _page_about(self, lay):
         w = self.win
-        lay.addWidget(_hdr(f"{w.assistant_name}", f"{APP_VERSION}  ·  by GDEV4Jarvis"))
+        lay.addWidget(_hdr(f"{w.assistant_name}", f"{APP_VERSION}  ·  by ASDcuber521"))
         try:
             from core.updater import get_local_version
             ver = get_local_version()
@@ -1086,7 +1085,7 @@ class SetupPanel(GlassCard):
         self.key.returnPressed.connect(self._go)
         lay.addWidget(go)
         lay.addStretch()
-        by = QLabel("by GDEV4Jarvis")
+        by = QLabel("by ASDcuber521")
         by.setAlignment(Qt.AlignmentFlag.AlignCenter)
         by.setStyleSheet(f"color: {C.TEXT_DIM};")
         lay.addWidget(by)
@@ -1131,109 +1130,6 @@ class ConfirmPanel(GlassCard):
         lay.addLayout(row)
 
 
-class RuntimeHudPanel(GlassCard):
-    preferences_changed = pyqtSignal(dict)
-
-    def __init__(self, preferences: dict, parent=None):
-        super().__init__(parent, radius=26, tint=205, accent=C.PRI)
-        self._preferences = dict(preferences)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(28, 24, 28, 22)
-        lay.setSpacing(12)
-        title = QLabel("Personalizar a HUD")
-        title.setFont(font(18, QFont.Weight.Bold))
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lay.addWidget(title)
-
-        self.scale_value = QLabel()
-        self.scale = self._slider(75, 150, round(float(preferences.get("ui_scale", 1.0)) * 100))
-        self.scale.valueChanged.connect(self._emit_preferences)
-        lay.addLayout(self._row("Escala dos blocos", self.scale, self.scale_value))
-
-        self.opacity_value = QLabel()
-        self.opacity = self._slider(70, 245, int(preferences.get("glass_opacity", 190)))
-        self.opacity.valueChanged.connect(self._emit_preferences)
-        lay.addLayout(self._row("Opacidade do vidro", self.opacity, self.opacity_value))
-
-        self.blur_value = QLabel()
-        self.blur = self._slider(0, 12, int(preferences.get("glass_blur", 6)))
-        self.blur.valueChanged.connect(self._emit_preferences)
-        lay.addLayout(self._row("Desfoque do vidro", self.blur, self.blur_value))
-
-        color_row = QHBoxLayout()
-        color_row.addWidget(QLabel("Cor de destaque"))
-        self.accent = QLineEdit(str(preferences.get("accent_color") or C.PRI))
-        self.accent.setMaxLength(7)
-        self.accent.setPlaceholderText("#3d9bff")
-        choose = GlowButton("Escolher cor", "ghost")
-        choose.clicked.connect(self._choose_color)
-        self.accent.editingFinished.connect(self._emit_preferences)
-        color_row.addWidget(self.accent, 1)
-        color_row.addWidget(choose)
-        lay.addLayout(color_row)
-
-        island_row = QHBoxLayout()
-        island_row.addWidget(QLabel("Exibir Ilha Dinâmica"), 1)
-        self.island = Toggle(bool(preferences.get("dynamic_island_visible", True)))
-        self.island.toggled.connect(self._emit_preferences)
-        island_row.addWidget(self.island)
-        lay.addLayout(island_row)
-
-        mini_row = QHBoxLayout()
-        mini_row.addWidget(QLabel("Exibir orbe compacto na câmera"), 1)
-        self.mini = Toggle(bool(preferences.get("mini_hud_visible", True)))
-        self.mini.toggled.connect(self._emit_preferences)
-        mini_row.addWidget(self.mini)
-        lay.addLayout(mini_row)
-
-        hint = QLabel("Arraste a ilha para reposicioná-la e puxe para baixo para fixá-la. Arraste o orbe da câmera para salvar sua posição.")
-        hint.setWordWrap(True)
-        hint.setStyleSheet(f"color: {C.TEXT_DIM}; font-size: 10px;")
-        lay.addWidget(hint)
-        lay.addStretch()
-        self._refresh_labels()
-
-    @staticmethod
-    def _slider(minimum: int, maximum: int, value: int) -> QSlider:
-        slider = QSlider(Qt.Orientation.Horizontal)
-        slider.setRange(minimum, maximum)
-        slider.setValue(max(minimum, min(maximum, value)))
-        return slider
-
-    @staticmethod
-    def _row(title: str, slider: QSlider, value: QLabel) -> QHBoxLayout:
-        row = QHBoxLayout()
-        row.addWidget(QLabel(title), 2)
-        row.addWidget(slider, 4)
-        value.setMinimumWidth(48)
-        value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        row.addWidget(value)
-        return row
-
-    def _choose_color(self):
-        current = QColor(self.accent.text().strip())
-        chosen = QColorDialog.getColor(current if current.isValid() else QColor(C.PRI), self, "Cor de destaque")
-        if chosen.isValid():
-            self.accent.setText(chosen.name())
-            self._emit_preferences()
-
-    def _refresh_labels(self):
-        self.scale_value.setText(f"{self.scale.value() / 100:.2f}×")
-        self.opacity_value.setText(f"{self.opacity.value()} / 255")
-        self.blur_value.setText(f"{self.blur.value()} px")
-
-    def _emit_preferences(self, *_):
-        self._refresh_labels()
-        self.preferences_changed.emit({
-            "ui_scale": self.scale.value() / 100,
-            "glass_opacity": self.opacity.value(),
-            "glass_blur": self.blur.value(),
-            "accent_color": self.accent.text().strip(),
-            "dynamic_island_visible": self.island.isChecked(),
-            "mini_hud_visible": self.mini.isChecked(),
-        })
-
-
 class RemotePanel(GlassCard):
 
     def __init__(self, info: tuple, refresh, parent=None):
@@ -1244,11 +1140,11 @@ class RemotePanel(GlassCard):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(30, 26, 30, 24)
         lay.setSpacing(8)
-        t = QLabel("Controle remoto")
+        t = QLabel("Remote control")
         t.setFont(font(18, QFont.Weight.Bold))
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lay.addWidget(t)
-        s = QLabel("Escaneie com o celular para controlar este computador")
+        s = QLabel("Scan with your phone to control this PC")
         s.setAlignment(Qt.AlignmentFlag.AlignCenter)
         s.setStyleSheet(f"color: {C.TEXT_DIM};")
         lay.addWidget(s)
@@ -1268,11 +1164,6 @@ class RemotePanel(GlassCard):
         self.secure.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.secure.setStyleSheet(f"color: {C.TEXT_DIM}; font-size: 9px;")
         lay.addWidget(self.secure)
-        self.tailnet = QLabel()
-        self.tailnet.setWordWrap(True)
-        self.tailnet.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.tailnet.setStyleSheet(f"color: {C.TEXT_DIM}; font-size: 9px;")
-        lay.addWidget(self.tailnet)
         self.key = QLabel()
         self.key.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.key.setFont(font(20, QFont.Weight.Bold))
@@ -1284,9 +1175,9 @@ class RemotePanel(GlassCard):
         lay.addWidget(self.timer)
         lay.addStretch()
         row = QHBoxLayout()
-        cp = GlowButton("Copiar chave", "ghost")
+        cp = GlowButton("Copy key", "ghost")
         cp.clicked.connect(lambda: QApplication.clipboard().setText(self.key.text()))
-        nk = GlowButton("Nova chave", "primary")
+        nk = GlowButton("New key", "primary")
         nk.clicked.connect(self._new)
         row.addWidget(cp)
         row.addWidget(nk)
@@ -1298,16 +1189,12 @@ class RemotePanel(GlassCard):
 
     def _apply(self, info):
         url, key, auto, manual, fingerprint = (list(info) + ["", "", "", "", ""])[:5]
-        detalhes_tailnet = str(info[5]) if len(info) > 5 else ""
         self.url.setText(manual or url)
-        if str(manual or url).startswith("https://") and fingerprint:
-            self.secure.setText("🔒 Conexão HTTPS. Confira a impressão digital SHA-256 na primeira conexão."
-                                + f"\nSHA-256  {fingerprint}")
-        elif str(manual or url).startswith("https://"):
-            self.secure.setText("🔒 Conexão HTTPS com certificado confiável pelo navegador.")
+        if str(manual or url).startswith("https://"):
+            self.secure.setText("🔒 Encrypted (HTTPS). Your phone will pin this certificate on first pairing."
+                                + (f"\nSHA-256  {fingerprint}" if fingerprint else ""))
         else:
-            self.secure.setText("⚠ HTTP sem certificado TLS. Ative HTTPS para instalar a PWA.")
-        self.tailnet.setText(detalhes_tailnet)
+            self.secure.setText("⚠ Plain HTTP — set JARVIS_TLS=1 for an encrypted link.")
         self.key.setText(str(key))
         self._expiry = time.time() + 600
         self._qr(auto or url)
@@ -1326,7 +1213,7 @@ class RemotePanel(GlassCard):
             self.qr.setPixmap(px.scaled(176, 176, Qt.AspectRatioMode.KeepAspectRatio,
                                         Qt.TransformationMode.SmoothTransformation))
         except Exception:
-            self.qr.setText("Instale o pacote\nqrcode[pil]")
+            self.qr.setText("pip install\nqrcode[pil]")
 
     def _new(self):
         try:
@@ -1338,6 +1225,6 @@ class RemotePanel(GlassCard):
 
     def _tick(self):
         left = max(0, int(self._expiry - time.time()))
-        self.timer.setText(f"A chave expira em {left // 60}:{left % 60:02d}")
+        self.timer.setText(f"Key expires in {left // 60}:{left % 60:02d}")
 
-# by GDEV4Jarvis
+# by ASDcuber521

@@ -243,4 +243,4 @@ class ToastCenter(QObject):
         t.fade(0.0, 90 if fast else T.D_FAST + 60, gone)
         self.relayout()
 
-#by GDEV4Jarvis
+#by ASDcuber

@@ -305,10 +305,9 @@ class StatePill(QWidget):
         return QSize(0, 32)
 
     def set(self, text: str, color: str):
-        from ui.i18n import traduzir
-        self._text = traduzir(text)
+        self._text = text
         self._color = QColor(color)
-        self.setToolTip(self._text.title())
+        self.setToolTip(text.title())
         self.update()
 
     def _tick(self):
@@ -1045,4 +1044,4 @@ class EmptyState(QWidget):
             lay.addSpacing(4)
             lay.addWidget(b, 0, Qt.AlignmentFlag.AlignHCenter)
 
-#by GDEV4Jarvis
+#by ASDcuber

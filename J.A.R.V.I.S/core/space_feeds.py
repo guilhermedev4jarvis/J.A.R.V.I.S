@@ -1,4 +1,4 @@
-"""What the Calendar, Mail and Expenses cards of Hand Space show. Everything is built as plain text for the text card. Auditoria: GDEV4Jarvis.
+"""What the Calendar, Mail and Expenses cards of Hand Space show. Everything is built as plain text for the text card.
 
 Runs in a worker thread (these calls wait for the network), never in the window's thread.
 
@@ -350,11 +350,10 @@ def _where(city: str):
     if key in _GEO:
         return _GEO[key]
     if key:
-        consulta = re.sub(r"\s*\([^)]*\)\s*$", "", city).strip()
-        res = (_http_json("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + quote(consulta)).get("results") or [None])[0]
+        res = (_http_json("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + quote(city)).get("results") or [None])[0]
         if not res:
             raise LookupError(city)
-        out = (float(res["latitude"]), float(res["longitude"]), clean(city, 40))
+        out = (float(res["latitude"]), float(res["longitude"]), clean(res.get("name"), 40))
     else:
         d = _http_json("https://ipapi.co/json/")
         out = (float(d["latitude"]), float(d["longitude"]), clean(d.get("city") or d.get("region"), 40) or "Here")
@@ -501,4 +500,3 @@ def handle(req: tuple, gw=None, fin=None):
     return "toast", "Not something I can do."
 
 #by ASDcuber
-

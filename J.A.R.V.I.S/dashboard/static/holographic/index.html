@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02060c">
+<link rel="manifest" href="/holo/manifest.json">
+<link rel="stylesheet" href="/holo/static/css/holo.css">
+<title>J.A.R.V.I.S. — Interface Holográfica</title>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="stage"></div>
+<video id="cam" muted playsinline></video>
+<div id="cursors"></div>
+<div id="hud">
+  <div id="orb" class="idle" title="Estado do J.A.R.V.I.S."></div>
+  <div id="status">Desconectado</div>
+  <div id="caption"></div>
+  <div id="gesture"></div>
+</div>
+<nav id="dock" aria-label="Controles">
+  <button id="bMic" title="Microfone (M)" aria-pressed="false">🎙<span>Voz</span></button>
+  <button id="bCam" title="Câmera e gestos" aria-pressed="false">✋<span>Gestos</span></button>
+  <button id="bShare" title="Compartilhar tela (Shift+S)">🖥<span>Tela</span></button>
+  <button id="bMusic" title="Modo música" aria-pressed="false">🎵<span>Música</span></button>
+  <button id="bHist" title="Histórico da conversa">🕘<span>Histórico</span></button>
+  <button id="bUndo" title="Restaurar painel fechado (Ctrl+Z)">↶<span>Desfazer</span></button>
+  <button id="bSet" title="Configurações">⚙<span>Ajustes</span></button>
+  <button id="bFull" title="Tela cheia (F)">⛶<span>Tela cheia</span></button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="file" type="file" accept="image/*" hidden>
+
+<dialog id="login"><form method="dialog" id="loginForm">
+  <h2>J.A.R.V.I.S.</h2><p>Informe o código de pareamento mostrado no J.A.R.V.I.S.</p>
+  <input id="pin" autocomplete="one-time-code" autocapitalize="characters" placeholder="CÓDIGO"><p id="loginErr" class="err"></p>
+  <button id="loginGo" value="ok">Entrar</button></form></dialog>
+
+<dialog id="confirm"><h3>Confirmar ação</h3><p>O J.A.R.V.I.S. quer executar no computador:</p><pre id="confText"></pre>
+  <div class="row"><button id="confNo">Recusar</button><button id="confYes" class="primary">Confirmar</button></div></dialog>
+
+<dialog id="settings"><h3>Ajustes</h3>
+  <label>Volume da voz <input id="sVol" type="range" min="0" max="1" step="0.05" value="1"></label>
+  <label>Volume da música <input id="sMVol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+  <label>Microfone <select id="sMic"></select></label>
+  <label>Saída de áudio <select id="sOut"></select></label>
+  <label>Instrumento <select id="sInst"></select></label>
+  <label>Sensibilidade da pinça <input id="sPinch" type="range" min="0.2" max="0.6" step="0.02" value="0.32"></label>
+  <label><input id="sClap" type="checkbox"> Detectar palmas para o modo música</label>
+  <label>Sensibilidade das palmas <input id="sClapS" type="range" min="0.1" max="0.9" step="0.05" value="0.5"></label>
+  <label><input id="sSkel" type="checkbox" checked> Mostrar esqueleto das mãos</label>
+  <label><input id="sCont" type="checkbox"> Conversa contínua (microfone sempre aberto)</label>
+  <div class="row"><button id="sCal">Calibrar gestos</button><button id="sClose" class="primary">Fechar</button></div></dialog>
+
+<div id="calib" hidden><div><h2 id="calT"></h2><p id="calP"></p><div id="calBar"><i></i></div><button id="calX">Cancelar</button></div></div>
+<script type="module" src="/holo/static/js/app.js"></script>
+</body></html>

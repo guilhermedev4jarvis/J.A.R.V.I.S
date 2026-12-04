@@ -1,7 +1,3 @@
-# Autor: GDEV4Jarvis
-# Projeto: JARVIS Clean Slate Protocol
-# Auditoria: GDEV4Jarvis`r`n# Protege os filtros de eventos contra widgets Qt já destruídos.
-
 from __future__ import annotations
 
 import math
@@ -9,7 +5,6 @@ import random
 import re
 import time
 
-from PyQt6 import sip
 from PyQt6.QtCore import (
     QElapsedTimer, QEasingCurve, QEvent, QObject, QPoint, QPointF, QPropertyAnimation, QRect, QRectF, Qt, QTimer,
     QVariantAnimation,
@@ -450,19 +445,9 @@ def _tip() -> _Glass:
     return t
 
 
-def _qt_valido(obj) -> bool:
-    """Retorna se a referência Python ainda aponta para um objeto Qt válido."""
-    if obj is None:
-        return False
-    try:
-        return not sip.isdeleted(obj)
-    except (RuntimeError, AttributeError, TypeError):
-        return False
-
-
 def _ring() -> _Ring:
     r = _STATE.get("ring")
-    if not _qt_valido(r):
+    if r is None:
         r = _STATE["ring"] = _Ring()
     return r
 
@@ -516,13 +501,6 @@ def _keys_for(o: QWidget, text: str):
 
 class _Hub(QObject):
     def eventFilter(self, o, ev):
-        try:
-            return self._processar_evento(o, ev)
-        except (RuntimeError, AttributeError):
-            # O widget ou evento Qt pode ser destruído antes da referência Python.
-            return False
-
-    def _processar_evento(self, o, ev):
         t = ev.type()
         if t not in _WATCH:
             return False
@@ -544,16 +522,16 @@ class _Hub(QObject):
             return False
         if t == _FOUT:
             r = _STATE.get("ring")
-            if _qt_valido(r) and r.cur is o:
+            if r is not None and r.cur is o:
                 r.drop()
             return False
         if t == _HIDE:
             r = _STATE.get("ring")
-            if _qt_valido(r) and r.cur is o:
+            if r is not None and r.cur is o:
                 r.drop()
             return False
         tp = _STATE.get("tip")
-        if _qt_valido(tp) and tp.isVisible():
+        if tp is not None and tp.isVisible():
             if t != _ET.Leave or o is tp.owner:
                 tp.hide()
         return False
@@ -579,11 +557,9 @@ class _Hub(QObject):
         return True
 
     def _focus_in(self, o, ev):
-        if not _qt_valido(o) or not _qt_valido(ev):
-            return
         if ev.reason() not in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
             r = _STATE.get("ring")
-            if _qt_valido(r) and r.isVisible():
+            if r is not None and r.isVisible():
                 r.drop()
             return
         if not isinstance(o, QWidget) or isinstance(o, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox, QComboBox)):
@@ -609,5 +585,4 @@ def install(app: QApplication) -> None:
     clock.start()
     _STATE["clock"] = clock
 
-# Autor: GDEV4Jarvis
-
+#by ASDcuber

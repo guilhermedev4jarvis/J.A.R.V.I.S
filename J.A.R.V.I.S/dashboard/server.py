@@ -18,11 +18,9 @@ import json
 import re
 import secrets
 import socket
-import subprocess
 import string
 import sys
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 _DEPS_OK = False
@@ -452,105 +450,30 @@ def _local_ip() -> str:
 
 def _bind_host() -> str:
     configured = os.environ.get("JARVIS_BIND_HOST", "").strip()
-    if configured:
-        return configured
-    tail_ip, _ = _tailscale_info()
-    return tail_ip or _local_ip()
-
-
-_TAILSCALE_CACHE = {"at": 0.0, "value": ("", "")}
-
-
-def _tailscale_info() -> tuple[str, str]:
-    """Detecta o endereço privado e o nome MagicDNS desta máquina."""
-    now = time.monotonic()
-    if now - _TAILSCALE_CACHE["at"] < 30:
-        return _TAILSCALE_CACHE["value"]
-    endereco, nome = "", ""
-    try:
-        resposta = subprocess.run(["tailscale", "ip", "-4"], capture_output=True,
-                                  text=True, timeout=2, check=False)
-        import ipaddress
-        for linha in resposta.stdout.splitlines():
-            candidata = linha.strip()
-            try:
-                ip = ipaddress.ip_address(candidata)
-                if ip in ipaddress.ip_network("100.64.0.0/10"):
-                    endereco = str(ip)
-                    break
-            except ValueError:
-                continue
-        if endereco:
-            estado = subprocess.run(["tailscale", "status", "--json"], capture_output=True,
-                                    text=True, timeout=3, check=False)
-            dados = json.loads(estado.stdout or "{}")
-            nome = str((dados.get("Self") or {}).get("DNSName") or "").rstrip(".")
-            if not nome.endswith(".ts.net"):
-                nome = ""
-    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
-        pass
-    _TAILSCALE_CACHE.update(at=now, value=(endereco, nome))
-    return endereco, nome
-
-
-def _certificado_cobre_nome(caminho: Path, nome: str) -> bool:
-    """Confere se o certificado atual contém o nome MagicDNS solicitado."""
-    try:
-        from cryptography import x509
-        cert = x509.load_pem_x509_certificate(caminho.read_bytes())
-        san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-        return nome.lower() in {v.lower() for v in san.get_values_for_type(x509.DNSName)}
-    except Exception:
-        return False
-
-
-def _emitir_certificado_tailscale(nome: str) -> tuple[Path, Path] | None:
-    """Solicita um certificado HTTPS válido para o nome privado do dispositivo."""
-    if not nome:
-        return None
-    pasta = BASE_DIR / "config" / "certs"
-    cert, chave = pasta / "tailscale.crt", pasta / "tailscale.key"
-    try:
-        if _certificado_cobre_nome(cert, nome):
-            from cryptography import x509
-            atual = x509.load_pem_x509_certificate(cert.read_bytes())
-            if (atual.not_valid_after_utc - datetime.now(timezone.utc)).total_seconds() > 172800:
-                return cert, chave
-        pasta.mkdir(parents=True, exist_ok=True)
-        resultado = subprocess.run(
-            ["tailscale", "cert", f"--cert-file={cert}", f"--key-file={chave}",
-             "--min-validity=48h", nome], capture_output=True, text=True, timeout=18, check=False)
-        if resultado.returncode == 0 and cert.is_file() and chave.is_file() and _certificado_cobre_nome(cert, nome):
-            return cert, chave
-    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
-        pass
-    return None
+    return configured or _local_ip()
 
 
 def _cert_covers_current_ip(crt_p) -> bool:
-    """Confere se o certificado atende ao endereço usado pelo servidor."""
+    """True when the saved certificate lists this PC's current LAN address."""
     try:
         import ipaddress
         from cryptography import x509
-        host = _bind_host()
+        lan = _local_ip()
+        if lan.startswith("127."):
+            return True
         cert = x509.load_pem_x509_certificate(Path(crt_p).read_bytes())
         san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-        try:
-            endereco = ipaddress.ip_address(host)
-            return endereco in san.get_values_for_type(x509.IPAddress)
-        except ValueError:
-            return host.lower() in {v.lower() for v in san.get_values_for_type(x509.DNSName)}
+        return ipaddress.IPv4Address(lan) in san.get_values_for_type(x509.IPAddress)
     except Exception:
         return True   # unreadable / unexpected: keep what the user has rather than loop
 
 
-def cert_fingerprint(certificate_path: Path | None = None) -> str:
+def cert_fingerprint() -> str:
     """SHA-256 fingerprint of the dashboard certificate (AA:BB:…), or '' if there is none."""
     try:
         import hashlib
         import ssl
-        path = certificate_path or (BASE_DIR / "config" / "certs" / "jarvis.crt")
-        pem = path.read_text(encoding="ascii")
+        pem = (BASE_DIR / "config" / "certs" / "jarvis.crt").read_text(encoding="ascii")
         digest = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest().upper()
         return ":".join(digest[i:i + 2] for i in range(0, len(digest), 2))
     except Exception:
@@ -607,17 +530,12 @@ def _ensure_certs() -> bool:
 
         alt = [x509.DNSName("localhost"),
                x509.IPAddress(ipaddress.IPv4Address("127.0.0.1"))]
-        for candidata in (_local_ip(), _tailscale_info()[0], _bind_host()):
-            try:
-                endereco = ipaddress.ip_address(candidata)
-                item = x509.IPAddress(endereco)
-                if item not in alt:
-                    alt.append(item)
-            except ValueError:
-                if "." in candidata and not candidata.startswith("0."):
-                    item = x509.DNSName(candidata)
-                    if item not in alt:
-                        alt.append(item)
+        try:
+            lan = _local_ip()
+            if not lan.startswith("127."):
+                alt.append(x509.IPAddress(ipaddress.IPv4Address(lan)))
+        except Exception:
+            pass
 
         now = datetime.datetime.now(datetime.timezone.utc)
         cert = (
@@ -663,9 +581,7 @@ def _read(name: str) -> str:
 class DashboardServer:
 
     def __init__(self):
-        self._tailscale_ip, self._tailscale_dns = _tailscale_info()
-        self._ip                          = self._tailscale_ip or _local_ip()
-        self._pwa_master_password = os.environ.get("JARVIS_APP_PASSWORD", "123gui834").strip()
+        self._ip                          = _local_ip()
         self._tokens: set[str]            = set()
         self._token_keys: dict[str, str]  = {}
         self._aes_cache:  dict[str, bytes]= {}
@@ -676,20 +592,10 @@ class DashboardServer:
         self._command_queue               = asyncio.Queue()
         self._wake_callback               = None
         self._connect_callback            = None
-        self._control_callback            = None
-        self._ui_state                    = {"state": "INITIALISING", "label": "INICIALIZANDO", "audio_level": 0.0}
-        self._certificate_paths           = None
-        self._tls_magicdns                = False
         self._pending_keys: dict[str, float] = {}
         self._device_sessions: dict[str, dict] = {}
-        self._device_sessions_path = BASE_DIR / "config" / "paired_devices.json"
-        self._device_session_hashes = self._load_device_session_hashes()
         self._last_screen_frame = None
         self._phone_audio_queue: asyncio.Queue    = asyncio.Queue(maxsize=200)
-        self._pc_audio_clients: set[WebSocket] = set()
-        self._pc_audio_channels = 2
-        self._pc_audio_available = False
-        self._theme_callback = None
         self._shared_files: dict[str, tuple[Path, str, float]] = {}   # token -> (path, name, expiry)
         self.last_call: dict               = {}
         self._uploads_dir                 = UPLOADS_DIR
@@ -706,40 +612,6 @@ class DashboardServer:
         return key
 
     @staticmethod
-    def _device_digest(device_token: str) -> str:
-        return hashlib.sha256(device_token.encode("utf-8")).hexdigest()
-
-    def _load_device_session_hashes(self) -> set[str]:
-        try:
-            data = json.loads(self._device_sessions_path.read_text(encoding="utf-8"))
-            values = data.get("tokens", []) if isinstance(data, dict) else []
-            return {v for v in values if isinstance(v, str) and re.fullmatch(r"[0-9a-f]{64}", v)}
-        except (OSError, ValueError, TypeError):
-            return set()
-
-    def _save_device_session_hashes(self) -> None:
-        try:
-            path = self._device_sessions_path
-            path.parent.mkdir(parents=True, exist_ok=True)
-            temp = path.with_suffix(".json.tmp")
-            temp.write_text(json.dumps({"version": 1, "tokens": sorted(self._device_session_hashes)}, indent=2), encoding="utf-8")
-            os.replace(temp, path)
-            try: os.chmod(path, 0o600)
-            except OSError: pass
-        except OSError as exc:
-            print(f"[Dashboard] Não foi possível salvar os pareamentos: {exc}")
-
-    def _remember_device_token(self, device_token: str, session_key: str) -> None:
-        self._device_sessions[device_token] = {"session_key": session_key}
-        self._device_session_hashes.add(self._device_digest(device_token))
-        self._save_device_session_hashes()
-
-    def _forget_device_token(self, device_token: str) -> None:
-        self._device_sessions.pop(device_token, None)
-        self._device_session_hashes.discard(self._device_digest(device_token))
-        self._save_device_session_hashes()
-
-    @staticmethod
     def _ssl_enabled() -> bool:
         """HTTPS is on by default; JARVIS_TLS=0 turns it off (plain HTTP, trusted LAN only)."""
         return os.environ.get('JARVIS_TLS', '1').strip().lower() not in ('0', 'false', 'no', 'off')
@@ -748,64 +620,13 @@ class DashboardServer:
         active = getattr(self, '_tls_active', None)
         scheme = 'https' if (self._ssl_enabled() if active is None else active) else 'http'
         host = _bind_host()
-        if self._tls_magicdns and self._tailscale_dns:
-            host = self._tailscale_dns
         advertised = self._ip if host in ('0.0.0.0', '::') else host
         if ':' in advertised and not advertised.startswith('['):
             advertised = '[' + advertised + ']'
         return f'{scheme}://{advertised}:{PORT}'
 
-    def get_tailscale_ip_url(self) -> str:
-        scheme = 'https' if getattr(self, '_tls_active', self._ssl_enabled()) else 'http'
-        return f'{scheme}://{self._tailscale_ip}:{PORT}' if self._tailscale_ip else ''
-
-    def tailnet_summary(self) -> str:
-        if not self._tailscale_ip:
-            return "Tailscale não detectado neste dispositivo."
-        nome = f" · MagicDNS: {self._tailscale_dns}" if self._tailscale_dns else ""
-        if not getattr(self, "_tls_active", self._ssl_enabled()):
-            seguranca = "HTTP sem certificado TLS"
-        else:
-            seguranca = "HTTPS válido para MagicDNS" if self._tls_magicdns else "HTTPS com certificado local"
-        return f"Acesso privado Tailscale · IP {self._tailscale_ip}{nome} · {seguranca}"
-
-    def set_control_callback(self, callback) -> None:
-        self._control_callback = callback
-
-    def set_theme_callback(self, callback) -> None:
-        self._theme_callback = callback
-
-    def send_pc_audio(self, pcm: bytes) -> None:
-        loop = getattr(self, "_loop", None)
-        if loop is None or not loop.is_running() or not self._pc_audio_clients:
-            return
-        loop.call_soon_threadsafe(lambda: asyncio.create_task(self._broadcast_pc_audio(pcm)))
-
-    async def _broadcast_pc_audio(self, pcm: bytes) -> None:
-        stale = set()
-        for client in tuple(self._pc_audio_clients):
-            try:
-                await client.send_bytes(pcm)
-            except Exception:
-                stale.add(client)
-        self._pc_audio_clients.difference_update(stale)
-
-    def update_ui_state(self, state: str, label: str, audio_level: float = 0.0) -> None:
-        try:
-            level = max(0.0, min(1.0, float(audio_level)))
-        except (TypeError, ValueError):
-            level = 0.0
-        self._ui_state = {"state": str(state), "label": str(label), "audio_level": level}
-        loop = getattr(self, "_loop", None)
-        if loop is not None and loop.is_running():
-            payload = {"type": "status", **self._ui_state}
-            loop.call_soon_threadsafe(lambda: asyncio.create_task(self.broadcast(payload)))
-
     def fingerprint(self) -> str:
-        if not getattr(self, '_tls_active', False) or self._tls_magicdns:
-            return ""
-        caminho = self._certificate_paths[0] if self._certificate_paths else None
-        return cert_fingerprint(caminho)
+        return cert_fingerprint() if getattr(self, '_tls_active', False) else ""
 
     def share_file(self, path, ttl: int = 900) -> tuple[str, str]:
         """Let a paired phone download one local file through a short-lived, single-purpose link.
@@ -939,38 +760,6 @@ class DashboardServer:
             print(f"[Dashboard] send_to_phones_sync failed: {e}")
             return 0
 
-    async def disconnect_devices(self) -> int:
-        """Revoga pareamentos persistentes e encerra todas as conexões móveis."""
-        clients = set(self._clients) | set(self._pc_audio_clients)
-        notice = {"type": "disconnect", "text": "Conexão encerrada pelo Jarvis no computador."}
-        for ws in tuple(clients):
-            try: await ws.send_json(notice)
-            except Exception: pass
-        self._tokens.clear()
-        self._token_keys.clear()
-        self._aes_cache.clear()
-        self._device_sessions.clear()
-        self._device_session_hashes.clear()
-        self._save_device_session_hashes()
-        self._shared_files.clear()
-        if clients:
-            await asyncio.gather(
-                *(ws.close(code=4003, reason="Desconectado pelo Jarvis") for ws in clients),
-                return_exceptions=True,
-            )
-        self._clients.clear()
-        self._pc_audio_clients.clear()
-        self._phone_devices.clear()
-        self._emit_phone_devices()
-        return len(clients)
-
-    def disconnect_devices_sync(self, timeout: float = 8.0) -> int:
-        """Versão thread-safe para o botão da interface PyQt."""
-        loop = getattr(self, "_loop", None)
-        if loop is None or not loop.is_running(): return 0
-        future = asyncio.run_coroutine_threadsafe(self.disconnect_devices(), loop)
-        return int(future.result(timeout=timeout) or 0)
-
     def _build_app(self) -> "FastAPI":
         app = FastAPI(docs_url=None, redoc_url=None)
 
@@ -986,74 +775,39 @@ class DashboardServer:
             from fastapi.responses import RedirectResponse
             return RedirectResponse(_CRYPTOJS_CDN)
 
-        @app.get("/manifest.json")
-        async def pwa_manifest():
-            path = STATIC_DIR / "manifest.json"
-            if not path.exists():
-                return JSONResponse({"error": "Manifesto da PWA indisponível"}, status_code=404)
-            return FileResponse(str(path), media_type="application/manifest+json",
-                                headers={"Cache-Control": "no-cache"})
-
-        @app.get("/sw.js")
-        async def pwa_service_worker():
-            path = STATIC_DIR / "sw.js"
-            if not path.exists():
-                return HTMLResponse("", status_code=404)
-            return FileResponse(str(path), media_type="application/javascript",
-                                headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
-
         @app.get("/login", response_class=HTMLResponse)
         async def login_page():
-            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>",
-                                headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>")
 
         @app.get("/jarvis-app", response_class=HTMLResponse)
         @app.get("/app", response_class=HTMLResponse)
         async def jarvis_mobile_app():
             """Phone companion — authenticated WebSocket link to the desktop."""
-            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>",
-                                headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>")
 
         @app.get("/", response_class=HTMLResponse)
         async def index():
-            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>",
-                                headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+            return HTMLResponse(self._jarvis_app_html or "<h1>Jarvis App missing</h1>")
 
         @app.post("/login")
         async def login(req: Request):
-            body = await req.json()
-            credential = str(
-                body.get("password") or body.get("pin") or body.get("key") or ""
-            ).strip()
-            entered_pin = credential.upper()
-            now = time.time()
-            valid_pin = (
-                entered_pin in self._pending_keys
-                and self._pending_keys[entered_pin] > now
-            )
-            valid_password = bool(self._pwa_master_password) and secrets.compare_digest(
-                credential.casefold(), self._pwa_master_password.casefold()
-            )
-            if valid_pin or valid_password:
-                if valid_pin:
-                    del self._pending_keys[entered_pin]
-                session_key = entered_pin if valid_pin else self._pwa_master_password
+            body    = await req.json()
+            entered = str(body.get("pin") or body.get("key") or "").strip().upper()
+            now     = time.time()
+            if entered in self._pending_keys and self._pending_keys[entered] > now:
+                del self._pending_keys[entered]
                 tok = secrets.token_urlsafe(32)
                 self._tokens.add(tok)
-                self._token_keys[tok] = session_key
-                device_token = secrets.token_urlsafe(32)
-                self._remember_device_token(device_token, session_key)
-                self._aes_key(session_key)
+                self._token_keys[tok] = entered
+                self._aes_key(entered)
                 if self._connect_callback:
                     self._connect_callback()
                 asyncio.create_task(self.broadcast(
-                    {"type": "sys", "text": "Conexão remota estabelecida."}
+                    {"type": "sys", "text": "Remote connection established."}
                 ))
-                return JSONResponse({"ok": True, "token": tok, "device_token": device_token})
-            return JSONResponse(
-                {"ok": False, "error": "PIN inválido/expirado ou senha incorreta."},
-                status_code=401,
-            )
+                return JSONResponse({"ok": True, "token": tok})
+            return JSONResponse({"ok": False, "error": "Invalid or expired key"},
+                                status_code=401)
 
         @app.get("/auto-login")
         async def auto_login(key: str = ""):
@@ -1078,12 +832,12 @@ class DashboardServer:
             self._tokens.add(tok)
             self._token_keys[tok] = key
             self._aes_key(key)
-            self._remember_device_token(dev_tok, key)
+            self._device_sessions[dev_tok] = {"session_key": key}
 
             if self._connect_callback:
                 self._connect_callback()
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "Conexão remota estabelecida pelo QR code."}
+                {"type": "sys", "text": "Remote connection established via QR code."}
             ))
 
             return HTMLResponse(f"""<!DOCTYPE html>
@@ -1112,14 +866,9 @@ class DashboardServer:
             except Exception:
                 return JSONResponse({"ok": False}, status_code=400)
             dev_tok = (body.get("device_token") or "").strip()
-            if not dev_tok: return JSONResponse({"ok": False}, status_code=401)
-            session = self._device_sessions.get(dev_tok)
-            if session is not None:
-                session_key = session["session_key"]
-            elif self._device_digest(dev_tok) in self._device_session_hashes:
-                session_key = self._pwa_master_password
-            else:
+            if not dev_tok or dev_tok not in self._device_sessions:
                 return JSONResponse({"ok": False}, status_code=401)
+            session_key = self._device_sessions[dev_tok]["session_key"]
             tok = secrets.token_urlsafe(32)
             self._tokens.add(tok)
             self._token_keys[tok] = session_key
@@ -1127,27 +876,18 @@ class DashboardServer:
             if self._connect_callback:
                 self._connect_callback()
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "Dispositivo conhecido reconectado automaticamente."}
+                {"type": "sys", "text": "Known device reconnected automatically."}
             ))
             return JSONResponse({"ok": True, "token": tok, "key": session_key})
 
-        @app.post("/api/device-logout")
-        async def device_logout(req: Request):
-            if not _auth(req): return JSONResponse({"error": "Não autorizado"}, status_code=401)
-            try: body = await req.json()
-            except Exception: body = {}
-            dev_tok = str(body.get("device_token") or "").strip()
-            if dev_tok: self._forget_device_token(dev_tok)
-            tok = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
-            self._tokens.discard(tok)
-            self._token_keys.pop(tok, None)
-            return JSONResponse({"ok": True})
-
         @app.post("/api/revoke-devices")
         async def revoke_devices(req: Request):
-            if not _auth(req): return JSONResponse({"error": "Não autorizado"}, status_code=401)
-            count = await self.disconnect_devices()
-            return JSONResponse({"ok": True, "revoked_connections": count})
+            """Invalidate all persistent device tokens (admin action)."""
+            if not _auth(req):
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            count = len(self._device_sessions)
+            self._device_sessions.clear()
+            return JSONResponse({"ok": True, "revoked": count})
 
         @app.post("/api/command")
         async def command(req: Request):
@@ -1168,48 +908,6 @@ class DashboardServer:
                     self._wake_callback()
             return JSONResponse({"ok": True})
 
-        @app.get("/api/status")
-        async def api_status(req: Request):
-            if not _auth(req):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
-            payload = dict(self._ui_state)
-            try:
-                import psutil
-                payload["cpu"] = float(psutil.cpu_percent(interval=None))
-                payload["memory"] = float(psutil.virtual_memory().percent)
-            except Exception:
-                payload["cpu"] = None
-                payload["memory"] = None
-            try:
-                import pynvml
-                pynvml.nvmlInit()
-                gpu = pynvml.nvmlDeviceGetUtilizationRates(pynvml.nvmlDeviceGetHandleByIndex(0))
-                payload["gpu"] = float(gpu.gpu)
-                pynvml.nvmlShutdown()
-            except Exception:
-                payload["gpu"] = None
-            payload["connected_devices"] = len(self._clients)
-            return JSONResponse(payload, headers={"Cache-Control": "no-store"})
-
-        @app.post("/api/control")
-        async def api_control(req: Request):
-            if not _auth(req):
-                return JSONResponse({"error": "Unauthorized"}, status_code=401)
-            try:
-                body = await req.json()
-            except Exception:
-                return JSONResponse({"error": "Solicitação inválida"}, status_code=400)
-            action = str(body.get("action") or "").strip().lower()
-            if action not in {"mute", "compact", "clear", "restart_audio", "fullscreen", "screenshot", "settings", "wake"}:
-                return JSONResponse({"error": "Controle não permitido"}, status_code=400)
-            if self._control_callback is None:
-                return JSONResponse({"error": "Controle indisponível"}, status_code=503)
-            try:
-                self._control_callback(action)
-            except Exception:
-                return JSONResponse({"error": "Falha no controle"}, status_code=500)
-            return JSONResponse({"ok": True, "action": action})
-
         @app.post("/api/wake")
         async def wake_ep(req: Request):
             if not _auth(req):
@@ -1217,151 +915,6 @@ class DashboardServer:
             if self._wake_callback:
                 self._wake_callback()
             return JSONResponse({"ok": True})
-
-        @app.get("/api/pwa-themes")
-        async def pwa_themes(req: Request):
-            if not _auth(req):
-                return JSONResponse({"error": "Não autorizado"}, status_code=401)
-            import colorsys
-            from ui.theme import THEMES, THEME_ORDER
-            from memory.config_manager import load_api_keys
-            cfg = load_api_keys()
-            base = {"TEXT":"#eef2ff","GREEN":"#5cffb0","AMBER":"#ffc857","RED":"#ff5c7a"}
-            palettes = {}
-            for key in THEME_ORDER:
-                item = THEMES[key]
-                color = item["accent"].lstrip("#")
-                h, sat, val = colorsys.rgb_to_hsv(*(int(color[i:i+2],16)/255 for i in (0,2,4)))
-                val = max(val, .75)
-                sat = max(sat, .28) if sat > .08 else sat
-                rgb = lambda hh, ss, vv: "#{:02x}{:02x}{:02x}".format(
-                    *(int(c*255+.5) for c in colorsys.hsv_to_rgb(hh % 1, max(0,min(1,ss)), max(0,min(1,vv)))))
-                neutral = 0.0 if sat < .08 else 1.0
-                pal = {
-                    "PRI":rgb(h,sat,val),"BG":rgb(h,.35*neutral,.06),"BG2":rgb(h,.38*neutral,.10),
-                    "PANEL":rgb(h,.40*neutral,.17),"PANEL2":rgb(h,.40*neutral,.23),
-                    "BORDER":rgb(h,.38*neutral,.32),"BORDER_B":rgb(h,.38*neutral,.48),
-                    "TEXT_MED":rgb(h,.14*neutral,.86),"TEXT_DIM":rgb(h,.24*neutral,.62),
-                    **base,
-                }
-                pal.update(item["over"])
-                palettes[key] = {
-                    "bg":pal["BG"],"bg2":pal["BG2"],"panel":pal["PANEL"],"panel2":pal["PANEL2"],
-                    "border":pal["BORDER"],"borderBright":pal["BORDER_B"],"accent":pal["PRI"],
-                    "accentSoft":pal.get("PRI_GHO",pal["PRI"]),"text":pal.get("TEXT","#eef2ff"),
-                    "muted":pal.get("TEXT_DIM","#6b74a6"),"green":pal["GREEN"],"red":pal["RED"],
-                }
-            custom = str(cfg.get("ui_color", "#3d9bff")).lower()
-            if not re.fullmatch(r"#[0-9a-f]{6}", custom): custom = "#3d9bff"
-            color = custom.lstrip("#")
-            h, sat, val = colorsys.rgb_to_hsv(*(int(color[i:i+2],16)/255 for i in (0,2,4)))
-            val = max(val, .75)
-            sat = max(sat, .28) if sat > .08 else sat
-            rgb = lambda hh, ss, vv: "#{:02x}{:02x}{:02x}".format(
-                *(int(c*255+.5) for c in colorsys.hsv_to_rgb(hh % 1, max(0,min(1,ss)), max(0,min(1,vv)))))
-            neutral = 0.0 if sat < .08 else 1.0
-            palettes["custom"] = {"bg":rgb(h,.35*neutral,.06),"bg2":rgb(h,.38*neutral,.10),
-                "panel":rgb(h,.40*neutral,.17),"panel2":rgb(h,.40*neutral,.23),
-                "border":rgb(h,.38*neutral,.32),"borderBright":rgb(h,.38*neutral,.48),
-                "accent":rgb(h,sat,val),"accentSoft":rgb(h,.7,.22),
-                "text":"#eef2ff","muted":rgb(h,.24*neutral,.62),"green":"#5cffb0","red":"#ff5c7a"}
-            catalog = [{"key": key, "label": THEMES[key]["label"], "accent": THEMES[key]["accent"]}
-                       for key in THEME_ORDER]
-            catalog.append({"key":"custom","label":"Personalizado","accent":custom})
-            return JSONResponse({"themes": catalog, "palettes": palettes,
-                                 "theme": cfg.get("ui_theme", "jarvis"),
-                                 "accent": cfg.get("ui_color", "#3d9bff")})
-
-        @app.put("/api/pwa-theme")
-        async def pwa_theme_put(req: Request):
-            if not _auth(req):
-                return JSONResponse({"error": "Não autorizado"}, status_code=401)
-            try:
-                body = await req.json()
-                theme = str(body.get("theme", "")).strip().lower()
-                accent = str(body.get("accent", "")).strip().lower()
-                from ui.theme import THEMES
-                if theme and theme not in THEMES and theme != "custom":
-                    return JSONResponse({"error": "Tema inválido"}, status_code=400)
-                if theme == "custom" and not accent:
-                    return JSONResponse({"error": "Informe uma cor personalizada"}, status_code=400)
-                if accent and not re.fullmatch(r"#[0-9a-f]{6}", accent):
-                    return JSONResponse({"error": "Cor inválida"}, status_code=400)
-                from memory.config_manager import CONFIG_FILE, _secure_write, load_api_keys
-                current = load_api_keys()
-                current["ui_theme"] = "" if theme == "custom" else theme
-                current["ui_color"] = accent or THEMES[theme]["accent"]
-                _secure_write(CONFIG_FILE, json.dumps(current, ensure_ascii=False, indent=2))
-                if self._theme_callback:
-                    self._theme_callback(theme, accent)
-                return JSONResponse({"ok": True, "theme": theme, "accent": current["ui_color"]})
-            except Exception as exc:
-                return JSONResponse({"error": f"Não foi possível aplicar o tema: {exc}"}, status_code=500)
-
-        @app.get("/api/pwa-settings")
-        async def pwa_settings_get(req: Request):
-            if not _auth(req):
-                return JSONResponse({"error": "Não autorizado"}, status_code=401)
-            from core.common_utils import project_root
-            path = project_root() / "config" / "config.json"
-            try:
-                data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-            except (OSError, ValueError):
-                data = {}
-            value = data.get("pwa_customizations", {})
-            return JSONResponse(value if isinstance(value, dict) else {})
-
-        @app.put("/api/pwa-settings")
-        async def pwa_settings_put(req: Request):
-            if not _auth(req):
-                return JSONResponse({"error": "Não autorizado"}, status_code=401)
-            body = await req.json()
-            commands = body.get("quick_commands", [])
-            if not isinstance(commands, list) or len(commands) > 20:
-                return JSONResponse({"error": "Limite de comandos inválido"}, status_code=400)
-            clean = []
-            for item in commands:
-                if not isinstance(item, dict):
-                    continue
-                label = str(item.get("label", "")).strip()[:40]
-                command = str(item.get("command", "")).strip()[:300]
-                if label and command:
-                    clean.append({"label": label, "command": command})
-            prefs = {
-                "accent": str(body.get("accent", "#3d9bff"))[:16],
-                "theme": str(body.get("theme", "jarvis"))[:24],
-                "quick_commands": clean,
-                "scripts": str(body.get("scripts", ""))[:12000],
-            }
-            from core.common_utils import project_root
-            path = project_root() / "config" / "config.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            try:
-                data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-                if not isinstance(data, dict): data = {}
-            except (OSError, ValueError):
-                data = {}
-            data["pwa_customizations"] = prefs
-            temp = path.with_suffix(".json.tmp")
-            temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-            temp.replace(path)
-            return JSONResponse({"ok": True, "settings": prefs})
-
-        @app.websocket("/ws/pc-audio")
-        async def pc_audio_ws(websocket: WebSocket, token: str = ""):
-            if not token or token not in self._tokens:
-                await websocket.close(code=4001)
-                return
-            await websocket.accept()
-            self._pc_audio_clients.add(websocket)
-            try:
-                await websocket.send_json({"type": "audio_format", "rate": 48000, "channels": self._pc_audio_channels, "encoding": "s16le", "available": self._pc_audio_available})
-                while True:
-                    await websocket.receive_text()
-            except (WebSocketDisconnect, RuntimeError):
-                pass
-            finally:
-                self._pc_audio_clients.discard(websocket)
 
         @app.websocket("/ws/phone-audio")
         async def phone_audio_ws(websocket: WebSocket, token: str = ""):
@@ -1371,7 +924,7 @@ class DashboardServer:
                 return
             await websocket.accept()
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "Microfone do celular ativo."}
+                {"type": "sys", "text": "Phone microphone live."}
             ))
             try:
                 while True:
@@ -1507,10 +1060,6 @@ class DashboardServer:
                 return
             await websocket.accept()
             self._clients.add(websocket)
-            try:
-                await websocket.send_json({"type": "status", **self._ui_state})
-            except Exception:
-                pass
             client_ip = None
             try:
                 if websocket.client:
@@ -1546,7 +1095,7 @@ class DashboardServer:
                 except Exception:
                     pass
             asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": f"Cliente remoto conectado ({len(self._clients)})."}
+                {"type": "sys", "text": f"Remote client online ({len(self._clients)})."}
             ))
             for entry in self._history[-50:]:
                 try:
@@ -1556,7 +1105,6 @@ class DashboardServer:
             try:
                 while True:
                     data = await websocket.receive_json()
-                    if tok not in self._tokens: break
                     if data.get("type") == "command":
                         enc = data.get("enc", "")
                         t   = self._decrypt(tok, enc) if enc else (data.get("text") or "").strip()
@@ -1566,7 +1114,7 @@ class DashboardServer:
                                 self._wake_callback()
                     elif data.get("type") == "hello":
                         asyncio.create_task(self.broadcast(
-                            {"type": "sys", "text": "Aplicativo JARVIS conectado e pronto."}
+                            {"type": "sys", "text": "Jarvis App linked and ready."}
                         ))
                     elif data.get("type") == "home":
                         # Local-first smart home: the PC is the hub, the phone just sends commands over this socket.
@@ -1614,7 +1162,7 @@ class DashboardServer:
                     self._emit_phone_devices()
                 self._clients.discard(websocket)
                 asyncio.create_task(self.broadcast(
-                    {"type": "sys", "text": f"Cliente remoto desconectado ({len(self._clients)} restante(s))."}
+                    {"type": "sys", "text": f"Remote client offline ({len(self._clients)} left)."}
                 ))
 
         @app.get("/plugin-store")
@@ -1691,6 +1239,12 @@ class DashboardServer:
                 return JSONResponse({"ok": False, "error": "no frame"})
             return JSONResponse({"ok": True, "frame": fr})
 
+        try:
+            from dashboard import holographic as _holo
+            _holo.register(app, self, STATIC_DIR, BASE_DIR / "config" / "models")
+        except Exception as _e:
+            print(f"[Holo] interface holográfica indisponível: {_e}")
+
         return app
 
     async def _serve_alias(self) -> None:
@@ -1708,35 +1262,35 @@ class DashboardServer:
         host = _bind_host()
         tls = self._ssl_enabled()
         options = {}
-        if tls and self._tailscale_dns:
-            par = await asyncio.to_thread(_emitir_certificado_tailscale, self._tailscale_dns)
-            if par:
-                self._certificate_paths = par
-                self._tls_magicdns = True
-        if tls and self._certificate_paths is None:
-            if _ensure_certs():
-                self._certificate_paths = (BASE_DIR / "config" / "certs" / "jarvis.crt",
-                                           BASE_DIR / "config" / "certs" / "jarvis.key")
-            else:
-                print('[Dashboard] Certificado HTTPS indisponível; o acesso remoto não será iniciado.')
-                self._tls_active = False
-                return
+        if tls and not _ensure_certs():
+            print('[Dashboard] HTTPS certificate unavailable (pip install cryptography) — falling back to plain HTTP.')
+            tls = False
         self._tls_active = tls
         if tls:
-            cert, chave = self._certificate_paths
-            options = dict(ssl_keyfile=str(chave), ssl_certfile=str(cert))
-            if self._tls_magicdns:
-                print('[Dashboard] HTTPS válido para MagicDNS: ' + self._tailscale_dns)
-            else:
-                print('[Dashboard] HTTPS com certificado local. SHA-256: ' + cert_fingerprint(cert))
+            options = dict(ssl_keyfile=str(BASE_DIR / 'config/certs/jarvis.key'),
+                           ssl_certfile=str(BASE_DIR / 'config/certs/jarvis.crt'))
+            print('[Dashboard] HTTPS on. Certificate fingerprint (SHA-256): ' + cert_fingerprint())
         elif host not in ('127.0.0.1', 'localhost', '::1'):
             print('[Dashboard] WARNING: LAN HTTP is unencrypted. Use only a trusted LAN.')
         _quiet_shutdown_noise()
         cfg = uvicorn.Config(self.app, host=host, port=PORT, log_level='warning', **options)
         self._server = uvicorn.Server(cfg)
         print('[Dashboard] ' + self.get_url())
+        # Padrão (sem JARVIS_BIND_HOST) = só o IP da LAN: localhost recusava conexão.
+        # Mantém o mesmo endereço e a MESMA porta e acrescenta o loopback.
+        socks = None
+        if host not in ('127.0.0.1', 'localhost', '::1', '0.0.0.0', '::'):
+            try:
+                socks = [cfg.bind_socket(),
+                         uvicorn.Config(self.app, host='127.0.0.1', port=PORT, log_level='warning', **options).bind_socket()]
+                print(f'[Dashboard] Também em {"https" if tls else "http"}://localhost:{PORT}')
+            except SystemExit:
+                raise
+            except Exception as e:
+                print(f'[Dashboard] loopback indisponível ({e}); servindo só em {host}')
+                socks = None
         try:
-            await self._server.serve()
+            await self._server.serve(sockets=socks)
         finally:
             if _ACTIVE_DASHBOARD is self:
                 _ACTIVE_DASHBOARD = None
